@@ -152,9 +152,6 @@
       "horizontal_overflow": false
     }
   ],
-  "errors": [
-    "desktop console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "phone console: Failed to load resource: the server responded with a status of 404 (Not Found)"
-  ],
+  "errors": [],
   "problems": []
 }

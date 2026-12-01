@@ -27,6 +27,12 @@
   review, weevils, fruit set; locked Yield layer for Module 2), block side panel, period filter. New endpoint
   /api/feature1/block-summary (blocks without data return nulls, not zeros). Blocks are a schematic grid until
   block boundaries (GIS) are supplied. 31 backend tests, browser check 27/27.
+- Third UI revision (user: v1 was good, but no sidebar and different colours, no dark): v1 pages kept, white top
+  navigation, "Ocean blue" light-only theme, block map as a tab.
+- Feature 1 completion: first-run admin setup screen, start.bat / backup.bat, tools/backup.py, requirements.txt,
+  app/.env.example, "Get started" checklist, USER_GUIDE.md, FEATURE1_COMPLETION_REPORT.md.
+  Final tests: 32 backend, 16 E2E (real model), 29 browser – all pass.
+- Real database not created yet: on first `start.bat` the app asks to create the administrator.
 - Remaining user inputs: agronomist review, real estate names/blocks/coordinates, local photos, create real admin user.
 - Licence notes: free Open-Meteo API is non-commercial (paid key for commercial); detector is torchvision (BSD).
 - Real database not created yet - user must create their admin user (see report §5).

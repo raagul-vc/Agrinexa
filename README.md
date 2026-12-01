@@ -2,7 +2,9 @@
 
 Independent project. Does not modify Palm AI, ALM AI, `Palmvision ai` or any other existing folder.
 
-Current scope: **Feature 1 – Pollination Intelligence (prototype): inflorescence detection & counting + expert review.**
+Current scope: **Feature 1 – Pollination Intelligence – complete as a working prototype** (inflorescence detection &
+counting, field census, expert review, weather, block map). Start: double-click `start.bat`. Back up: `backup.bat`.
+Read first: `docs/USER_GUIDE.md`, `docs/FEATURE1_COMPLETION_REPORT.md`, `docs/PROGRESS.md`.
 
 ```
 app/backend/agrinexa/   FastAPI backend (shared platform core + feature1 router)
