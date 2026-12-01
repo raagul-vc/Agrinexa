@@ -1,0 +1,106 @@
+{
+  "image_dataset_classes": {
+    "D2a_ganoderma_v1": {
+      "Ganoderma": 1391
+    },
+    "D2b_ganoderma_v2": {
+      "survey_negative_normal_palm": 8678,
+      "ganoderma_affected_palm": 722
+    },
+    "D5_peru_anomaly": {
+      "PalmSan": 311,
+      "PalmAnom": 238
+    },
+    "D4_tenera_folders": {
+      "TestDamaged": 3,
+      "TestEmpty": 3,
+      "TestOverripe": 14,
+      "TestRipe": 41,
+      "TestUnripe": 34,
+      "TrainDamaged": 12,
+      "TrainEmpty": 9,
+      "TrainOverripe": 60,
+      "TrainRipe": 160,
+      "TrainUnripe": 130
+    },
+    "D6_mopad_like_train": [
+      "Dead",
+      "Grass",
+      "Healthy",
+      "Small",
+      "Yellow"
+    ]
+  },
+  "flower_or_pollination_class_hits": {
+    "D2a_ganoderma_v1": [],
+    "D2b_ganoderma_v2": [],
+    "D5_peru_anomaly": [],
+    "D4_tenera_folders": [],
+    "D6_mopad_like_train": []
+  },
+  "T1_productivity": {
+    "productivity_rows": 6552,
+    "blocks": 42,
+    "years": "2012-2024",
+    "expected_rows_42x156": 6552,
+    "duplicate_block_month_keys": 0,
+    "empty_cells_by_column": {},
+    "zero_productivity_rows": 1800,
+    "negative_rows": 0,
+    "rows_where_FFB_t_div_area_ne_productivity": 0,
+    "plant_status": {
+      "TM-Utama": 3192,
+      "TBM": 1800,
+      "TM-1": 372,
+      "TM-2": 372,
+      "TM-Tua": 444,
+      "TM-3": 372
+    },
+    "seed_type": {
+      "PPKS": 2340,
+      "PPKS/Sofc": 3120,
+      "Lonsum": 1092
+    },
+    "leaf_events": 256,
+    "leaf_years": {
+      "2015": 24,
+      "2016": 28,
+      "2017": 28,
+      "2018": 35,
+      "2019": 36,
+      "2020": 34,
+      "2021": 37,
+      "2022": 34
+    },
+    "soil_events": 23,
+    "soil_years": {
+      "2017": 9,
+      "2020": 14
+    },
+    "fruit_set_or_pollination_columns": []
+  },
+  "W1_nasa_power": {
+    "header": [
+      "NASA/POWER Source Native Resolution Monthly and Annual ",
+      "Dates (month/day/year): 01/01/2012 through 12/31/2024 in LST",
+      "Location: Latitude  -2.207   Longitude 113.9126 ",
+      "Elevation from MERRA-2: Average for 0.5 x 0.625 degree lat/lon region = 33.04 meters",
+      "The value for missing source data that cannot be computed or is outside of the sources availability range: -999 ",
+      "Parameter(s): ",
+      "ALLSKY_SFC_SW_DWN     CERES SYN1deg All Sky Surface Shortwave Downward Irradiance (MJ/m^2/day) ",
+      "PRECTOTCORR_SUM       MERRA-2 Precipitation Corrected Sum (mm/day) ",
+      "RH2M                  MERRA-2 Relative Humidity at 2 Meters (%) ",
+      "T2M                   MERRA-2 Temperature at 2 Meters (C) ",
+      "WS2M                  MERRA-2 Wind Speed at 2 Meters (m/s) "
+    ],
+    "parameters": {
+      "ALLSKY_SFC_SW_DWN": 13,
+      "PRECTOTCORR_SUM": 13,
+      "RH2M": 13,
+      "T2M": 13,
+      "WS2M": 13
+    },
+    "years": "2012-2024",
+    "missing_month_values": {}
+  }
+}

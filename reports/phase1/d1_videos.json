@@ -1,0 +1,7928 @@
+{
+ "summary": {
+  "videos": 440,
+  "probe_failed": 0,
+  "folders": {
+   "raw-ffb-plantation/additional-raw-ffb-vids": 41,
+   "raw-ffb-plantation/main-raw-videos": 399
+  },
+  "resolution": {
+   "832x480 rot=0": 3,
+   "848x480 rot=0": 16,
+   "640x352 rot=0": 407,
+   "368x656 rot=other": 14
+  },
+  "codec": {
+   "avc1": 440
+  },
+  "fps": {
+   "30.04": 76,
+   "30.03": 37,
+   "60.01": 35,
+   "30.02": 34,
+   "30.01": 34,
+   "29.99": 29,
+   "30.0": 25,
+   "29.98": 21
+  },
+  "duration_s": {
+   "min": 8.64,
+   "median": 25.344,
+   "max": 91.179,
+   "total_h": 3.45
+  },
+  "total_frames": 400500,
+  "names_with_counts": 440,
+  "names_mentioning_flower": 200,
+  "flower_count_in_names_distribution": {
+   "1": 121,
+   "2": 58,
+   "3": 20,
+   "4": 1
+  },
+  "name_examples_unparsed": []
+ },
+ "videos": [
+  {
+   "duration_s": 13.675,
+   "w": 832,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 820,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/ Mentah 3 kurang masak 1 abnormal 1 .mp4",
+   "bytes": 2682131,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 28.139,
+   "w": 832,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1688,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/ Mentah 5 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 5537410,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 35.797,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 2147,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 1 kurang masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 14782471,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 16.213,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 971,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 1 kurang masak 2 abnormal 1.mp4",
+   "bytes": 6685400,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 1
+   }
+  },
+  {
+   "duration_s": 11.755,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 703,
+   "fps": 59.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 1 masak 2 abnormal 1.mp4",
+   "bytes": 4850484,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 1,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 12.587,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 754,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 2 kurang masak 1 masak 1 abnormal 1 a.mp4",
+   "bytes": 5198969,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 14.251,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 853,
+   "fps": 59.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 2 masak 1 abnormal 2 a.mp4",
+   "bytes": 5881221,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 19.499,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1168,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 2, kurang masak 1, bunga 1, abnormal 1.mp4",
+   "bytes": 8042578,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.23,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1334,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 2, kurang masak 2, bunga 1, abnormal 1.mp4",
+   "bytes": 8966143,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 14.4,
+   "w": 832,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 863,
+   "fps": 60.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3 kurang masak 1 abnormal 1.mp4",
+   "bytes": 3626867,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 23.531,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1410,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3 masak 1 abnormal 2.mp4",
+   "bytes": 9706842,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.23,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1334,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3, kurang masak 1, abnormal 1, bunga 1.mp4",
+   "bytes": 8971797,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 3,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.413,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1465,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3, kurang masak 2, abnormal 1.mp4",
+   "bytes": 9684085,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 14.997,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 898,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3, masak 1, abnormal 1.mp4",
+   "bytes": 6188901,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 28.075,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1683,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4 kurang masak 1 masak 1 abnormal 1 .mp4",
+   "bytes": 11584022,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 23.275,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1395,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4 kurang masak 1 masak 2 abnormal 1.mp4",
+   "bytes": 9607453,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 15.189,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 910,
+   "fps": 60.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4 masak 1 abnormal 1.mp4",
+   "bytes": 6288470,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 27.328,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1639,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4 masak 2 abnormal 1.mp4",
+   "bytes": 11290507,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 34.24,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2053,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4 masak 4 abnormal 1.mp4",
+   "bytes": 14133269,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 4
+   }
+  },
+  {
+   "duration_s": 21.914,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1315,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4, kurang masak 1, abnormal 2,bunga 1.mp4",
+   "bytes": 8864805,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 4,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.869,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1371,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5 kurang masak 1 abnormal 1.mp4",
+   "bytes": 9438912,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 27.008,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1619,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5 kurang masak 1 masak 1 abnormal 1 .mp4",
+   "bytes": 11146883,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.432,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1105,
+   "fps": 60.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 7611768,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.504,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1290,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5 masak 1 abnormal 1.mp4",
+   "bytes": 8882528,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.453,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1106,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5 masak 1 abnormal 2.mp4",
+   "bytes": 7616631,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 24.363,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1462,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5, kurang masak 1, abnormal 1, bunga 1.mp4",
+   "bytes": 9664888,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.701,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1422,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5, kurang masak 1, abnormal 1a.mp4",
+   "bytes": 9454769,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 25.216,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1513,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5, kurang masak 1,bunga 1, abnormal 2.mp4",
+   "bytes": 9951569,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.597,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1954,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 5, kurang masak 2, abnormal 1, bunga 2.mp4",
+   "bytes": 13448198,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 36.971,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 2217,
+   "fps": 60.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6 kurang masak 1 masak 1 abnormal 1.mp4",
+   "bytes": 15265028,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.263,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1576,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, kurang masak 1, abnormal 1, bunga 1b.mp4",
+   "bytes": 10265593,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 28.779,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1725,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, kurang masak 1, abnormal 1.mp4",
+   "bytes": 11881626,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 28.613,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1717,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, kurang masak 1, abnormal 3.mp4",
+   "bytes": 10983492,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 3,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 26.547,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1593,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, kurang masak 2, abnormal 1.mp4",
+   "bytes": 10352919,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 31.946,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1917,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, kurang masak 2, bunga 1, abnormal 1.mp4",
+   "bytes": 11941527,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 40.0,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2399,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 6, masak 1, bunga 1, abnormal 1.mp4",
+   "bytes": 16512957,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.984,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1557,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 7 masak 1 abnormal 1 a.mp4",
+   "bytes": 10721456,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.101,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1326,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 7, kurang masak 1, abnormal 1.mp4",
+   "bytes": 8930891,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 22.447,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1347,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 7,kurang masak 1,bunga 1 , abnormal 1.mp4",
+   "bytes": 9039037,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.043,
+   "w": 848,
+   "h": 480,
+   "codec": "avc1",
+   "frames": 1442,
+   "fps": 60.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 8 kurang masak 1 abnormal 1.mp4",
+   "bytes": 9924624,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 25.397,
+   "w": 368,
+   "h": 656,
+   "codec": "avc1",
+   "frames": 1524,
+   "fps": 60.01,
+   "rotation_matrix": "other",
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 8, kurang masak 1, abnormal 1.mp4",
+   "bytes": 9998284,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 71.104,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2134,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 11, bunga 3.mp4",
+   "bytes": 11498758,
+   "name_counts": {
+    "Abnormal": 11,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 44.437,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1332,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 1.mp4",
+   "bytes": 8770287,
+   "name_counts": {
+    "Abnormal": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 42.375,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1123,
+   "fps": 26.5,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 2 - a.mp4",
+   "bytes": 8503456,
+   "name_counts": {
+    "Abnormal": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 45.12,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1127,
+   "fps": 25.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 2.mp4",
+   "bytes": 8840142,
+   "name_counts": {
+    "Abnormal": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 43.584,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1046,
+   "fps": 24.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 3, bunga 1 - a.mp4",
+   "bytes": 8640030,
+   "name_counts": {
+    "Abnormal": 3,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 37.696,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1131,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 3, bunga 1.mp4",
+   "bytes": 7838744,
+   "name_counts": {
+    "Abnormal": 3,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.717,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 648,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Abnormal 5 bunga 2.mp4",
+   "bytes": 5097918,
+   "name_counts": {
+    "Abnormal": 5,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 44.416,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1326,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Buah mentah 3, abnormal 1, bunga 2.mp4",
+   "bytes": 8779139,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 3,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 38.656,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1154,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Buah mentah 5, kurang masak 1, abnormal 1,.mp4",
+   "bytes": 7971599,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 17.749,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 528,
+   "fps": 29.82,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Kurang masak 1 masak 1.mp4",
+   "bytes": 4289279,
+   "name_counts": {
+    "Underripe": 1,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 15.189,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 455,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Kurang masak 1 masak 1a.mp4",
+   "bytes": 3742489,
+   "name_counts": {
+    "Underripe": 1,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 8.64,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 258,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Kurang masak 1.mp4",
+   "bytes": 2250448,
+   "name_counts": {
+    "Underripe": 1
+   }
+  },
+  {
+   "duration_s": 11.072,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 331,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Masak 1.mp4",
+   "bytes": 2807288,
+   "name_counts": {
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 28.288,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 848,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Masak 5 kurang masak 1 masak 2 bunga 3 abnormal 1.mp4",
+   "bytes": 6332359,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Ripe": 7,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 24.32,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 728,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 , kurang masak 1 , masak 1.mp4",
+   "bytes": 5602617,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 1,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.213,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 485,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 , masak 2.mp4",
+   "bytes": 3961216,
+   "name_counts": {
+    "Unripe": 1,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 13.013,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 388,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 kurang masak 1 masak 1.mp4",
+   "bytes": 3262423,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 1,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 9.941,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 297,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 kurang masak 1.mp4",
+   "bytes": 2552702,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 1
+   }
+  },
+  {
+   "duration_s": 24.363,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 728,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 5615554,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 1,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 15.531,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 459,
+   "fps": 29.65,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 1 masak 1 abnormal 1.mp4",
+   "bytes": 3814241,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 1,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 32.917,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 984,
+   "fps": 29.92,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 , kurang masak 1,masak 1 , bunga 1.mp4",
+   "bytes": 7100438,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 39.488,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1185,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 , masak 2 , bunga 1.mp4",
+   "bytes": 8107575,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 36.267,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1086,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 , masak 2 dan bunga 1.mp4",
+   "bytes": 7633933,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.149,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 724,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5565536,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 33.003,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 990,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 7116404,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 21.931,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 657,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 kurang masak 1.mp4",
+   "bytes": 5154096,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10
+   }
+  },
+  {
+   "duration_s": 41.792,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1248,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 kurang masak 3.mp4",
+   "bytes": 8440874,
+   "name_counts": {
+    "Underripe": 3,
+    "Unripe": 10
+   }
+  },
+  {
+   "duration_s": 28.608,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 856,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 masak 1 -a.mp4",
+   "bytes": 6379005,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.88,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 802,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 masak 1 -b.mp4",
+   "bytes": 6082215,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 27.968,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 839,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 masak 1 bunga 2.mp4",
+   "bytes": 6265539,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 35.435,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1061,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10 masak 1.mp4",
+   "bytes": 7504971,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 44.971,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1348,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, abnormal 3, bunga 1.mp4",
+   "bytes": 8847591,
+   "name_counts": {
+    "Abnormal": 3,
+    "Unripe": 10,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 49.152,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1472,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1 , bunga 1.mp4",
+   "bytes": 9346501,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 42.261,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1265,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1 , masak 1 , abnormal 1.mp4",
+   "bytes": 8508335,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 44.821,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1344,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1 , masak 1.mp4",
+   "bytes": 8847159,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 43.669,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1310,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1, bunga 2.mp4",
+   "bytes": 8685556,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 43.179,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1295,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1, bunga 3.mp4",
+   "bytes": 8625807,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 46.72,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1399,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1, masak 1 ,bunga 2.mp4",
+   "bytes": 9086177,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 34.325,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1029,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1.mp4",
+   "bytes": 7324523,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 10
+   }
+  },
+  {
+   "duration_s": 33.152,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 994,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, masak 1 ,bunga 1.mp4",
+   "bytes": 7150418,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 46.613,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1397,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, masak 2, bunga 1.mp4",
+   "bytes": 9069644,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 42.517,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1275,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10, masak 3.mp4",
+   "bytes": 8530532,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 3
+   }
+  },
+  {
+   "duration_s": 47.829,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1435,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 10,masak 1.mp4",
+   "bytes": 9225892,
+   "name_counts": {
+    "Unripe": 10,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 46.635,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1396,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 , kurang masak 1 , bunga 2.mp4",
+   "bytes": 9063229,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 80.427,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2410,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 , kurang masak 1, masak 1 , bunga 3.mp4",
+   "bytes": 12183854,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 70.683,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2117,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 , masak 1 , bunga 1.mp4",
+   "bytes": 11486357,
+   "name_counts": {
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 80.789,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2422,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 , masak 1, abnormal 2, bunga 1.mp4",
+   "bytes": 12191561,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 58.176,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1746,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 , masak 2 , bunga 2.mp4",
+   "bytes": 10377762,
+   "name_counts": {
+    "Unripe": 11,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 41.28,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1238,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 ,kurang masak 1.mp4",
+   "bytes": 8354412,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11
+   }
+  },
+  {
+   "duration_s": 36.373,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1088,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 kurang masak 1.mp4",
+   "bytes": 7642770,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11
+   }
+  },
+  {
+   "duration_s": 31.893,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 957,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11 masak 1 bunga 1.mp4",
+   "bytes": 6935368,
+   "name_counts": {
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 38.315,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1146,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11, kurang masak 1, masak 1, bunga 1.mp4",
+   "bytes": 7943124,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 63.808,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1914,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11, kurang masak 3, masak 1 ,bunga 3.mp4",
+   "bytes": 10899932,
+   "name_counts": {
+    "Underripe": 3,
+    "Unripe": 11,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 35.926,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1077,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 11, masak 2.mp4",
+   "bytes": 7585650,
+   "name_counts": {
+    "Unripe": 11,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 48.576,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1455,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 12, kurang masak 1, bunga 2.mp4",
+   "bytes": 9308756,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 12,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 63.641,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1907,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 12, kurang masak 1,masak 1, bunga 1.mp4",
+   "bytes": 10897085,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 12,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 54.784,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1643,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 12, kurang masak 5, bunga 3.mp4",
+   "bytes": 10023496,
+   "name_counts": {
+    "Underripe": 5,
+    "Unripe": 12,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 59.499,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1784,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 12, masak 1.mp4",
+   "bytes": 10486925,
+   "name_counts": {
+    "Unripe": 12,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 55.637,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1670,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 12, masak 2 , abnormal 1, bunga 1.mp4",
+   "bytes": 10118670,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 12,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 47.189,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1414,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 13 , masak 1.mp4",
+   "bytes": 9110781,
+   "name_counts": {
+    "Unripe": 13,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 53.956,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1620,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 13 masak 1 bunga 3.mp4",
+   "bytes": 9938535,
+   "name_counts": {
+    "Unripe": 13,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 42.965,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1288,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 13, kurang masak 2 ,bunga 2.mp4",
+   "bytes": 8602558,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 13,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 48.853,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1465,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 13, masak 1, abnormal 1, bunga 1.mp4",
+   "bytes": 9341162,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 13,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 39.595,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1187,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 14, kurang masak 1 , masak 1.mp4",
+   "bytes": 8117505,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 14,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 69.141,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2071,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 14, masak 1 , abnormal 1 , bunga 1.mp4",
+   "bytes": 11326574,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 14,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.747,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 983,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 bunga 2 abnormal 2.mp4",
+   "bytes": 7080703,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 21.483,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 643,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 bunga 2.mp4",
+   "bytes": 5052494,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 16.789,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 503,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 1 abnormal 1.mp4",
+   "bytes": 4101275,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 28.331,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 850,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 1 abnormal 2.mp4",
+   "bytes": 6341734,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.805,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 683,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 5310960,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.507,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 675,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 1.mp4",
+   "bytes": 5263165,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 28.608,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 856,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 2 abnormal 1.mp4",
+   "bytes": 6382943,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 2,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 28.992,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 867,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 3 bunga 4.mp4",
+   "bytes": 6424157,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 2,
+    "Ripe": 3,
+    "Flower": 4
+   }
+  },
+  {
+   "duration_s": 14.08,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 418,
+   "fps": 29.77,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1.mp4",
+   "bytes": 3507839,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 2
+   }
+  },
+  {
+   "duration_s": 26.795,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 803,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 2 masak 1 bunga 1.mp4",
+   "bytes": 6063379,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.643,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 767,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 2 masak 1 bunga 2.mp4",
+   "bytes": 5867742,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 23.573,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 707,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 abnormal 2.mp4",
+   "bytes": 5457641,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 15.36,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 459,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 bunga 1.mp4",
+   "bytes": 3775633,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 16.128,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 483,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 bunga 2.mp4",
+   "bytes": 3942933,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 17.6,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 523,
+   "fps": 29.81,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 bunga 2a.mp4",
+   "bytes": 4251957,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 18.005,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 538,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1.mp4",
+   "bytes": 4352817,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 13.077,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 389,
+   "fps": 29.83,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1a.mp4",
+   "bytes": 3279961,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 13.355,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 400,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1b.mp4",
+   "bytes": 3339337,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.725,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 501,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1c.mp4",
+   "bytes": 4082914,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.773,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 803,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 2 bunga 1.mp4",
+   "bytes": 6050993,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.173,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 755,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 2.mp4",
+   "bytes": 5763210,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 20.949,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 628,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 2a.mp4",
+   "bytes": 4942081,
+   "name_counts": {
+    "Unripe": 2,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 29.675,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 889,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 , kurang masak 1 , masak 1.mp4",
+   "bytes": 6571807,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 39.723,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1192,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 , masak 1 , bunga 1.mp4",
+   "bytes": 8144578,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.349,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 820,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 , masak 1.mp4",
+   "bytes": 6174218,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.653,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 647,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 ,kurang masak 1.mp4",
+   "bytes": 5085844,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 33.813,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1011,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 ,masak 1.mp4",
+   "bytes": 7258888,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 29.141,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 874,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 bunga 3.mp4",
+   "bytes": 6470395,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 25.771,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 771,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1 abnormal 2.mp4",
+   "bytes": 5875434,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.912,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 687,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5338786,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 16.085,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 481,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 3943132,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 14.848,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 445,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1.mp4",
+   "bytes": 3673887,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.611,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 649,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1a.mp4",
+   "bytes": 5098554,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 19.136,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 567,
+   "fps": 29.71,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1b.mp4",
+   "bytes": 4593590,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.48,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 614,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1.mp4",
+   "bytes": 4874757,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 22.144,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 663,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1a.mp4",
+   "bytes": 5179010,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 16.405,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 491,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1b.mp4",
+   "bytes": 4019016,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 3
+   }
+  },
+  {
+   "duration_s": 22.464,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 673,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 2 masak 1.mp4",
+   "bytes": 5242729,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 11.925,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 357,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 -a.mp4",
+   "bytes": 3012923,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.059,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 661,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 .mp4",
+   "bytes": 5160025,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.768,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 502,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 abnormal 1.mp4",
+   "bytes": 4097412,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.608,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 615,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 bunga 1.mp4",
+   "bytes": 4883219,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 20.864,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 623,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 bunga 1a.mp4",
+   "bytes": 4936249,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 15.36,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 461,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 bunga 1b.mp4",
+   "bytes": 3790972,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 29.781,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 893,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1 bunga 3 abnormal 1.mp4",
+   "bytes": 6585099,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 3,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 14.336,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 429,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1.mp4",
+   "bytes": 3567091,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.277,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 488,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1a.mp4",
+   "bytes": 3982056,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.149,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 484,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1b.mp4",
+   "bytes": 3948530,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.971,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 628,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 1c.mp4",
+   "bytes": 4957029,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 24.384,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 724,
+   "fps": 29.74,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 2 bunga 1.mp4",
+   "bytes": 5609707,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.381,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 698,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 2.mp4",
+   "bytes": 5431542,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 16.213,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 484,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 2a.mp4",
+   "bytes": 3972900,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 14.912,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 447,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 2b.mp4",
+   "bytes": 3692539,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 18.432,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 552,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 3.mp4",
+   "bytes": 4444041,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 3
+   }
+  },
+  {
+   "duration_s": 19.392,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 581,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3 masak 3a.mp4",
+   "bytes": 4641972,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 3
+   }
+  },
+  {
+   "duration_s": 26.411,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 791,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3, masak 1 - a.mp4",
+   "bytes": 5986997,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.005,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 540,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 3, masak 1.mp4",
+   "bytes": 4357448,
+   "name_counts": {
+    "Unripe": 3,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 14.165,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 422,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 , kurang masak 1.mp4",
+   "bytes": 3513151,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 4
+   }
+  },
+  {
+   "duration_s": 41.152,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1231,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 , masak 1 , bunga 2.mp4",
+   "bytes": 8329840,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 21.483,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 637,
+   "fps": 29.71,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 5035206,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.179,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 814,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 bunga 1 abnormal 1a.mp4",
+   "bytes": 6122825,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 26.347,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 790,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 bunga 3 abnormal 1.mp4",
+   "bytes": 5975567,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 24.725,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 738,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 5676631,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.355,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 640,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 masak 1 abnormal 1.mp4",
+   "bytes": 5019553,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 12.992,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 389,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 masak 1.mp4",
+   "bytes": 3255595,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.608,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 614,
+   "fps": 29.86,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1 masak 1a.mp4",
+   "bytes": 4893576,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 13.44,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 402,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 1.mp4",
+   "bytes": 3358822,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 4
+   }
+  },
+  {
+   "duration_s": 25.344,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 759,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 kurang masak 2.mp4",
+   "bytes": 5805149,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 4
+   }
+  },
+  {
+   "duration_s": 16.725,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 501,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1 abnormal 1 -a.mp4",
+   "bytes": 4076311,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.293,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 665,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 5214815,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.008,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 809,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1.mp4",
+   "bytes": 6087640,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.539,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 555,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1a.mp4",
+   "bytes": 4467494,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.592,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 677,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1b.mp4",
+   "bytes": 5264433,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.688,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 558,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1c.mp4",
+   "bytes": 4497601,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.179,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 815,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 2 abnormal 2.mp4",
+   "bytes": 6127452,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 20.011,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 600,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 3.mp4",
+   "bytes": 4765341,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 16.384,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 491,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1.mp4",
+   "bytes": 4004240,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.429,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 522,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1a.mp4",
+   "bytes": 4232037,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 13.013,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 390,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1b.mp4",
+   "bytes": 3260876,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.56,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 797,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 2.mp4",
+   "bytes": 6017159,
+   "name_counts": {
+    "Unripe": 4,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 21.184,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 635,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4, kurang masak 1.mp4",
+   "bytes": 4989132,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 4
+   }
+  },
+  {
+   "duration_s": 41.472,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1241,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 4, masak 1 , abnormal 1.mp4",
+   "bytes": 8395934,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 4,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 36.309,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1089,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 , kurang masak 1 , bunga 1.mp4",
+   "bytes": 7642292,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 30.528,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 915,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 , kurang masak 1, masak 1.mp4",
+   "bytes": 6740185,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.517,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 795,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 , masak 1 - a.mp4",
+   "bytes": 6004881,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 39.787,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1192,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 , masak 1.mp4",
+   "bytes": 8160465,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 29.44,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 883,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 ,masak 1 -a.mp4",
+   "bytes": 6532299,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 36.565,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1096,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 ,masak 1.mp4",
+   "bytes": 7681683,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 27.627,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 824,
+   "fps": 29.87,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 Kurang masak 1 bunga 1 abnormal 1a.mp4",
+   "bytes": 6198053,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.827,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 683,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 -a.mp4",
+   "bytes": 5318905,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 28.373,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 851,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 6338219,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.243,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 817,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 bunga 1 abnormal 1b.mp4",
+   "bytes": 6137346,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.931,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 658,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 bunga 1.mp4",
+   "bytes": 5151565,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 17.088,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 512,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 a.mp4",
+   "bytes": 4165632,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 31.125,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 933,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 6797678,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.619,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 736,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 abnormal 1.mp4",
+   "bytes": 5653083,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.112,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 542,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 1 a.mp4",
+   "bytes": 4364786,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 29.397,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 878,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 6518333,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 31.915,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 956,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 1a.mp4",
+   "bytes": 6943298,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 15.851,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 475,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 1b.mp4",
+   "bytes": 3900598,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.355,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 636,
+   "fps": 29.85,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 1c.mp4",
+   "bytes": 5018434,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 19.691,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 590,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 4707605,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 19.285,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 578,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1.mp4",
+   "bytes": 4624977,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.259,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 515,
+   "fps": 29.92,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1a.mp4",
+   "bytes": 4180710,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.376,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 639,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1b.mp4",
+   "bytes": 5035610,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 34.517,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1035,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 2 bunga 2.mp4",
+   "bytes": 7352197,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 27.413,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 822,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 2.mp4",
+   "bytes": 6161525,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 20.949,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 626,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 2a.mp4",
+   "bytes": 4949430,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 14.955,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 448,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1.mp4",
+   "bytes": 3697845,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 22.485,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 674,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1a.mp4",
+   "bytes": 5251005,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 18.88,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 566,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 2 bunga 2.mp4",
+   "bytes": 4537128,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 5,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 23.147,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 691,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 -a.mp4",
+   "bytes": 5368338,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.752,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 560,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 -b.mp4",
+   "bytes": 4511970,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.323,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 519,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1.mp4",
+   "bytes": 4201986,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.709,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 560,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1a.mp4",
+   "bytes": 4495150,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.731,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 561,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1b.mp4",
+   "bytes": 4502958,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 20.949,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 625,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1c.mp4",
+   "bytes": 4946193,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 20.693,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 619,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1d.mp4",
+   "bytes": 4895201,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.064,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 957,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 1e.mp4",
+   "bytes": 6972024,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 19.285,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 578,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 2.mp4",
+   "bytes": 4616408,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 19.541,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 585,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 2a.mp4",
+   "bytes": 4661512,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 26.603,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 797,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 2b.mp4",
+   "bytes": 6027368,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 16.128,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 483,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1.mp4",
+   "bytes": 3948887,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.901,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 565,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1a.mp4",
+   "bytes": 4527713,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.363,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 486,
+   "fps": 29.75,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1b.mp4",
+   "bytes": 3992626,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.363,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 486,
+   "fps": 29.75,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1c.mp4",
+   "bytes": 3992626,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.064,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 481,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1d.mp4",
+   "bytes": 3935337,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 24.917,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 747,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 2 abnormal 1.mp4",
+   "bytes": 5717254,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 5,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 18.261,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 547,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 2 bunga 1.mp4",
+   "bytes": 4395650,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 17.685,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 530,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 2 bunga 1a.mp4",
+   "bytes": 4285594,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 26.304,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 789,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 2 bunga 3.mp4",
+   "bytes": 5965363,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 2,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 23.445,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 702,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 2 bunga 3a.mp4",
+   "bytes": 5439197,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 2,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 46.485,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1392,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 1 , masak 1 , abnormal 2.mp4",
+   "bytes": 9063322,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.565,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 613,
+   "fps": 29.84,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 1 ,masak 1.mp4",
+   "bytes": 4877268,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 40.725,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1221,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 1 - a.mp4",
+   "bytes": 8281588,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 23.829,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 714,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 1 -a.mp4",
+   "bytes": 5515256,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 33.515,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1005,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 1.mp4",
+   "bytes": 7209181,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 5
+   }
+  },
+  {
+   "duration_s": 43.157,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1291,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, kurang masak 2 ,masak 1.mp4",
+   "bytes": 8606438,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 38.208,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1144,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, masak 1 ,bunga 1.mp4",
+   "bytes": 7923705,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 35.008,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1049,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, masak 1, abnormal 3.mp4",
+   "bytes": 7428909,
+   "name_counts": {
+    "Abnormal": 3,
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.419,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 642,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 5, masak 1.mp4",
+   "bytes": 5049370,
+   "name_counts": {
+    "Unripe": 5,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.709,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 797,
+   "fps": 29.9,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 , kurang masak 1,masak 1.mp4",
+   "bytes": 6049389,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 34.645,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1040,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 , masak 2 ,bunga 2.mp4",
+   "bytes": 7394804,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 20.203,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 606,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 ,kurang masak 1.mp4",
+   "bytes": 4816507,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 18.816,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 564,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 -a.mp4",
+   "bytes": 4526604,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 23.68,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 708,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 abnormal 2.mp4",
+   "bytes": 5476632,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 2,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 22.72,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 682,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 bunga 1.mp4",
+   "bytes": 5304360,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.325,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 549,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 bunga 2 -a.mp4",
+   "bytes": 4414340,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 27.243,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 817,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 bunga 2.mp4",
+   "bytes": 6132729,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 31.659,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 946,
+   "fps": 29.92,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 -a.mp4",
+   "bytes": 6899037,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 14.869,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 444,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 a.mp4",
+   "bytes": 3689307,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.323,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 518,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 b.mp4",
+   "bytes": 4204461,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.176,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 785,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5945070,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.616,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 705,
+   "fps": 29.9,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 bunga 2 a.mp4",
+   "bytes": 5464892,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 22.571,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 677,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 5273958,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 27.669,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 830,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 bunga 3.mp4",
+   "bytes": 6218845,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 19.328,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 579,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1.mp4",
+   "bytes": 4621892,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.773,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 561,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1a.mp4",
+   "bytes": 4513712,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 25.045,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 751,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1b.mp4",
+   "bytes": 5724401,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 23.083,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 690,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1c.mp4",
+   "bytes": 5362735,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 32.491,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 973,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2 bunga 1.mp4",
+   "bytes": 7020250,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 17.408,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 522,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2.mp4",
+   "bytes": 4224167,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 30.805,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 923,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2a.mp4",
+   "bytes": 6756664,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 25.28,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 756,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2b.mp4",
+   "bytes": 5770898,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 27.52,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 826,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2c.mp4",
+   "bytes": 6194582,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 26.517,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 794,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 3.mp4",
+   "bytes": 6020522,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 3
+   }
+  },
+  {
+   "duration_s": 19.712,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 588,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1, masak 1.mp4",
+   "bytes": 4706006,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.869,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 684,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1.mp4",
+   "bytes": 5330458,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 18.581,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 556,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1a.mp4",
+   "bytes": 4475130,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 30.315,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 908,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 2 bunga 1.mp4",
+   "bytes": 6689870,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.083,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 692,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 2 bunga 2.mp4",
+   "bytes": 5362153,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 6,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 24.043,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 721,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 2 masak 2 bunga 1.mp4",
+   "bytes": 5533156,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 6,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.765,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 712,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 3 bunga 1.mp4",
+   "bytes": 5500074,
+   "name_counts": {
+    "Underripe": 3,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 13.995,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 419,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 -a.mp4",
+   "bytes": 3483601,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 23.232,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 696,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 -b.mp4",
+   "bytes": 5395614,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 25.515,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 766,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 abnormal 1.mp4",
+   "bytes": 5832396,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 24.64,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 739,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 1 abnormal 2.mp4",
+   "bytes": 5666923,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 23.851,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 715,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 1.mp4",
+   "bytes": 5513718,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 20.672,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 619,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 1a.mp4",
+   "bytes": 4890200,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.88,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 566,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 2 -a.mp4",
+   "bytes": 4526904,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 17.301,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 517,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 2.mp4",
+   "bytes": 4208709,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 25.6,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 768,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1 bunga 2a.mp4",
+   "bytes": 5844565,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 13.547,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 406,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1.mp4",
+   "bytes": 3388594,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.077,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 632,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1a.mp4",
+   "bytes": 4969377,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.933,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 686,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1b.mp4",
+   "bytes": 5341872,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.549,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 676,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1c.mp4",
+   "bytes": 5262328,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.581,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 796,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 2.mp4",
+   "bytes": 6019769,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 43.819,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1314,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, abnormal 2.mp4",
+   "bytes": 8703325,
+   "name_counts": {
+    "Abnormal": 2,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 36.971,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1105,
+   "fps": 29.92,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, kurang masak 1 - a.mp4",
+   "bytes": 7733982,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 30.805,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 921,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, kurang masak 1, abnormal 1,bunga 1.mp4",
+   "bytes": 6755321,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 28.544,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 855,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, kurang masak 1,bunga 1.mp4",
+   "bytes": 6374201,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 29.12,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 871,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, kurang masak 1.mp4",
+   "bytes": 6458576,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 25.003,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 749,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, kurang masak 2.mp4",
+   "bytes": 5726874,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 6
+   }
+  },
+  {
+   "duration_s": 26.261,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 787,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, masak 1 -a.mp4",
+   "bytes": 5964521,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 37.227,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1115,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 6, masak 1.mp4",
+   "bytes": 7788908,
+   "name_counts": {
+    "Unripe": 6,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 49.323,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1479,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 , kurang masak 1 , masak 1 , bunga 2.mp4",
+   "bytes": 9395664,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 43.52,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1304,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 , kurang masak 1 , masak 1.mp4",
+   "bytes": 8649406,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 30.976,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 929,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 , kurang masak 1 -a.mp4",
+   "bytes": 6774210,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 24.021,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 716,
+   "fps": 29.86,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 , kurang masak 1.mp4",
+   "bytes": 5545851,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 49.664,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1489,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 ,kurang masak 1.mp4",
+   "bytes": 9432641,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 34.133,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1022,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 ,kurang masak 2.mp4",
+   "bytes": 7301926,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 23.253,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 697,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 ,masak 1 -a.mp4",
+   "bytes": 5395072,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.389,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 789,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 ,masak 1.mp4",
+   "bytes": 5988766,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.12,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 633,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 -a.mp4",
+   "bytes": 4985407,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 22.677,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 678,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 -b.mp4",
+   "bytes": 5289032,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 22.037,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 660,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 -c.mp4",
+   "bytes": 5163297,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 26.453,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 793,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 5999197,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 19.712,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 590,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 bunga 1.mp4",
+   "bytes": 4701375,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.541,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 824,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 bunga 2 abnormal 1.mp4",
+   "bytes": 6189856,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 21.248,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 637,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 bunga 2.mp4",
+   "bytes": 5015377,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 26.923,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 807,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 6077687,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 28.096,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 842,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1 bunga 1 abnormal 1a.mp4",
+   "bytes": 6290698,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.109,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 751,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5751988,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.973,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 659,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1 bunga 1a.mp4",
+   "bytes": 5149210,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 35.157,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1048,
+   "fps": 29.83,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1.mp4",
+   "bytes": 7453732,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.32,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 488,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1a.mp4",
+   "bytes": 3986025,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 23.296,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 697,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1b.mp4",
+   "bytes": 5410245,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 19.2,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 576,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1c.mp4",
+   "bytes": 4598732,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 25.109,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 753,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 1d.mp4",
+   "bytes": 5747277,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 37.355,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1119,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 2.mp4",
+   "bytes": 7782845,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 20.117,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 603,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1 masak 2a.mp4",
+   "bytes": 4796991,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 16.171,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 484,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1.mp4",
+   "bytes": 3952571,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 16.576,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 495,
+   "fps": 29.91,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 kurang masak 1a.mp4",
+   "bytes": 4055771,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 30.144,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 901,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1 -a.mp4",
+   "bytes": 6667591,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.856,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 535,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1 abnormal 1 -a.mp4",
+   "bytes": 4311431,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.581,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 557,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1 abnormal 1.mp4",
+   "bytes": 4470025,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 34.709,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1037,
+   "fps": 29.92,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 7384069,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.819,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 835,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1 bunga 1.mp4",
+   "bytes": 6243705,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 17.28,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 518,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1.mp4",
+   "bytes": 4201011,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.461,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 641,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1a.mp4",
+   "bytes": 5032854,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.717,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 650,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1b.mp4",
+   "bytes": 5111034,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.117,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 601,
+   "fps": 29.94,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 1c.mp4",
+   "bytes": 4796465,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 29.269,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 877,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 2 bunga 1 abnormal 1.mp4",
+   "bytes": 6497896,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.491,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 734,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 2 bunga 1.mp4",
+   "bytes": 5634631,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.773,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 563,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7 masak 2.mp4",
+   "bytes": 4516765,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 29.419,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 882,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7,  kurang masak 1.mp4",
+   "bytes": 6519570,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7
+   }
+  },
+  {
+   "duration_s": 33.856,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1016,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, kurang masak 1,masak 1.mp4",
+   "bytes": 7267301,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.859,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 805,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, kurang masak 1,masak 2, bunga 1.mp4",
+   "bytes": 6068934,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 7,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 30.123,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 903,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, kurang masak 2, abnormal 1, bunga 2.mp4",
+   "bytes": 6640906,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 7,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 39.253,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1176,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, kurang masak 2,masak 1 ,bunga 1.mp4",
+   "bytes": 8081902,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 38.464,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1149,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, masak 1 , bunga 1.mp4",
+   "bytes": 7938258,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.832,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 983,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 7, masak 1.mp4",
+   "bytes": 7077772,
+   "name_counts": {
+    "Unripe": 7,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 45.739,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1368,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , karang masak 1 , bunga 3 total 12.mp4",
+   "bytes": 8945278,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 39.317,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1179,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , kurang masak 1 , abnormal 1.mp4",
+   "bytes": 8087642,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 44.565,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1337,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , kurang masak 1 , masak 1 , bunga 1.mp4",
+   "bytes": 8819774,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 35.797,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1074,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , kurang masak 1 , masak 2 .mp4",
+   "bytes": 7555668,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 39.125,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1174,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , masak 1 , bunga 1.mp4",
+   "bytes": 8061642,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 38.4,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1151,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , masak 1 , bunga 2.mp4",
+   "bytes": 7946972,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 30.421,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 909,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 , masak 1.mp4",
+   "bytes": 6700946,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 29.845,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 893,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 ,kurang masak 1.mp4",
+   "bytes": 6601072,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 20.8,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 623,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 karang masak 1 -a.mp4",
+   "bytes": 4924588,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 15.232,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 456,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 karang masak 1 a.mp4",
+   "bytes": 3755886,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 25.024,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 751,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 karang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 5727896,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 15.723,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 471,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 karang masak 1.mp4",
+   "bytes": 3874563,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 18.923,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 564,
+   "fps": 29.88,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 -a.mp4",
+   "bytes": 4546950,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 25.493,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 764,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 bunga 3.mp4",
+   "bytes": 5828311,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 21.781,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 653,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5132934,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 27.584,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 827,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 6187559,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 42.475,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1275,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 masak 2 bunga 2.mp4",
+   "bytes": 8527262,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 31.296,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 939,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 masak 3 bunga 1.mp4",
+   "bytes": 6834509,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 3,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 22.421,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 672,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1.mp4",
+   "bytes": 5239641,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 25.941,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 777,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 abnormal 1.mp4",
+   "bytes": 5914726,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 25.408,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 762,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 bunga 1 abnormal 1 -a.mp4",
+   "bytes": 5812641,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 26.88,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 806,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 bunga 1 abnormal 1.mp4",
+   "bytes": 6076331,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.621,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 768,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 masak 1 bunga 1.mp4",
+   "bytes": 5848913,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.0,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 960,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 masak 1.mp4",
+   "bytes": 6950178,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.72,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 679,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2.mp4",
+   "bytes": 5295850,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 16.683,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 500,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 -a.mp4",
+   "bytes": 4073112,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 17.365,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 520,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 -b.mp4",
+   "bytes": 4232394,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 24.235,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 725,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 -c.mp4",
+   "bytes": 5587587,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.309,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 609,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 a.mp4",
+   "bytes": 4848444,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 26.496,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 788,
+   "fps": 29.8,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 abnormal 1 bunga 1.mp4",
+   "bytes": 5976566,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 19.776,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 593,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 1 -a.mp4",
+   "bytes": 4723748,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 21.035,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 631,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 1 a.mp4",
+   "bytes": 4965018,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 18.325,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 549,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 1 abnormal 1.mp4",
+   "bytes": 4415489,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 17.408,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 521,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 1 b.mp4",
+   "bytes": 4221105,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.32,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 729,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 1.mp4",
+   "bytes": 5607117,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.387,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 761,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 bunga 2 abnormal 1.mp4",
+   "bytes": 5797132,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 20.843,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 624,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1.mp4",
+   "bytes": 4930881,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.013,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 629,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1a.mp4",
+   "bytes": 4946615,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 22.443,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 673,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1b.mp4",
+   "bytes": 5241932,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.952,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 658,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1c.mp4",
+   "bytes": 5151938,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 20.523,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 612,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1d.mp4",
+   "bytes": 4862314,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 16.768,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 503,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1e.mp4",
+   "bytes": 4092782,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 36.288,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1088,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2 abnormal 1 bunga 2.mp4",
+   "bytes": 7630551,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 26.517,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 796,
+   "fps": 30.06,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2 bunga 1.mp4",
+   "bytes": 6017051,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 25.024,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 750,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2 bunga 2.mp4",
+   "bytes": 5726164,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 27.541,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 826,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2 bunga 2a.mp4",
+   "bytes": 6183912,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 21.611,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 647,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2.mp4",
+   "bytes": 5096528,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 32.469,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 972,
+   "fps": 29.96,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2a.mp4",
+   "bytes": 7034551,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 2
+   }
+  },
+  {
+   "duration_s": 28.971,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 862,
+   "fps": 29.79,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, bunga 3.mp4",
+   "bytes": 6434267,
+   "name_counts": {
+    "Unripe": 8,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 37.035,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1108,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1 , bunga 1.mp4",
+   "bytes": 7751649,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 35.733,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1067,
+   "fps": 29.89,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1 - a.mp4",
+   "bytes": 7561527,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 34.048,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1021,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1 -a.mp4",
+   "bytes": 7272704,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 31.339,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 931,
+   "fps": 29.74,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1, bunga 2 -a.mp4",
+   "bytes": 6824720,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 46.421,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1393,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1, bunga 2.mp4",
+   "bytes": 9049925,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 27.456,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 822,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1,masak 1.mp4",
+   "bytes": 6186986,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 30.763,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 920,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 1.mp4",
+   "bytes": 6764425,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 8
+   }
+  },
+  {
+   "duration_s": 60.802,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1823,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, kurang masak 2 ,bunga 2.mp4",
+   "bytes": 10633602,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 8,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 37.291,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1119,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1 ,bunga 1.mp4",
+   "bytes": 7795088,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 49.003,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1469,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1 ,bunga 3.mp4",
+   "bytes": 9361499,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 30.955,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 927,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1 -a.mp4",
+   "bytes": 6773371,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 62.251,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1869,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1, bunga 3.mp4",
+   "bytes": 10781758,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 42.987,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1289,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1.mp4",
+   "bytes": 8604213,
+   "name_counts": {
+    "Unripe": 8,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 29.547,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 883,
+   "fps": 29.93,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 1 ,masak 1.mp4",
+   "bytes": 6549387,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 44.224,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1323,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 1.mp4",
+   "bytes": 8737510,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 91.179,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 2734,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 2, bunga 1.mp4",
+   "bytes": 12822440,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 9,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 42.688,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1279,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 2, masak 1, bunga 2.mp4",
+   "bytes": 8545673,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 23.595,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 701,
+   "fps": 29.76,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1 masak 1 bunga 1.mp4",
+   "bytes": 5469681,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 31.467,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 943,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1 masak 1 bunga 1a.mp4",
+   "bytes": 6846390,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 29.077,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 872,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1 masak 1 bunga 2.mp4",
+   "bytes": 6454297,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 23.061,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 691,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1 masak 1.mp4",
+   "bytes": 5350243,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 25.195,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 755,
+   "fps": 30.0,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1 masak 2 bunga 1.mp4",
+   "bytes": 5764163,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 2,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 24.491,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 735,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 1.mp4",
+   "bytes": 5641173,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 35.179,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1053,
+   "fps": 29.97,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 2 abnormal 2.mp4",
+   "bytes": 7457988,
+   "name_counts": {
+    "Underripe": 2,
+    "Abnormal": 2,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 29.931,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 898,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 kurang masak 2.mp4",
+   "bytes": 6605512,
+   "name_counts": {
+    "Underripe": 2,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 35.243,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1058,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 1 bunga 1.mp4",
+   "bytes": 7472079,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 33.941,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1018,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 1 bunga 1a.mp4",
+   "bytes": 7275842,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 28.075,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 841,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 1.mp4",
+   "bytes": 6266523,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 21.675,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 650,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 1a.mp4",
+   "bytes": 5092290,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 32.533,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 976,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 2 bunga 2.mp4",
+   "bytes": 7037676,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 50.24,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1505,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, abnormal 1, bunga 2.mp4",
+   "bytes": 9519949,
+   "name_counts": {
+    "Abnormal": 1,
+    "Unripe": 9,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 39.573,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1185,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1 , terlalu masak 1, bunga 2.mp4",
+   "bytes": 8126305,
+   "name_counts": {
+    "Overripe": 1,
+    "Underripe": 1,
+    "Unripe": 9,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 32.768,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 983,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1 ,bunga 1.mp4",
+   "bytes": 7091188,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 63.232,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1899,
+   "fps": 30.04,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1 - a.mp4",
+   "bytes": 10843477,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 65.707,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1970,
+   "fps": 29.99,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1, masak 1, abnormal 1,bunga 1.mp4",
+   "bytes": 11080571,
+   "name_counts": {
+    "Underripe": 1,
+    "Abnormal": 1,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 32.341,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 968,
+   "fps": 29.98,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1, masak 1, bunga 1.mp4",
+   "bytes": 7003610,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 1
+   }
+  },
+  {
+   "duration_s": 42.859,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1285,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1.mp4",
+   "bytes": 8588692,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 9
+   }
+  },
+  {
+   "duration_s": 36.971,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1106,
+   "fps": 29.95,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 1 -a.mp4",
+   "bytes": 7723471,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 57.643,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1730,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 1, bunga 2.mp4",
+   "bytes": 10309547,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 31.787,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 953,
+   "fps": 30.01,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 1.mp4",
+   "bytes": 6952962,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 1
+   }
+  },
+  {
+   "duration_s": 56.085,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1684,
+   "fps": 30.03,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 2 , bunga 2.mp4",
+   "bytes": 10169466,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 2,
+    "Flower": 2
+   }
+  },
+  {
+   "duration_s": 54.835,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1646,
+   "fps": 30.02,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 2 , bunga 3.mp4",
+   "bytes": 10025421,
+   "name_counts": {
+    "Unripe": 9,
+    "Ripe": 2,
+    "Flower": 3
+   }
+  },
+  {
+   "duration_s": 36.312,
+   "w": 640,
+   "h": 352,
+   "codec": "avc1",
+   "frames": 1091,
+   "fps": 30.05,
+   "rotation_matrix": 0,
+   "has_audio": true,
+   "ok": true,
+   "file": "raw-ffb-plantation/main-raw-videos/mentah 11 kurang masak 1 -a.mp4",
+   "bytes": 7648978,
+   "name_counts": {
+    "Underripe": 1,
+    "Unripe": 11
+   }
+  }
+ ]
+}

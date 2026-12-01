@@ -1,0 +1,115 @@
+{
+  "root": "C:/PalmVisionData/raw/d1_fruits_kalimantan/processed/yolov8",
+  "images": 12569,
+  "corrupt": [],
+  "sizes": {
+    "640x640": 12569
+  },
+  "modes": {
+    "RGB": 12569
+  },
+  "label_error_files": 0,
+  "label_error_examples": [],
+  "per_split": {
+    "train": {
+      "images": 10221,
+      "empty_images": 325,
+      "boxes": 17188,
+      "boxes_per_class": {
+        "Abnormal": 2802,
+        "Unripe": 6439,
+        "Ripe": 2669,
+        "Flower": 2673,
+        "Underripe": 2605
+      },
+      "images_with_class": {
+        "Abnormal": 2677,
+        "Unripe": 4976,
+        "Ripe": 2653,
+        "Underripe": 2601,
+        "Flower": 2612
+      },
+      "orphan_labels": 0
+    },
+    "valid": {
+      "images": 1583,
+      "empty_images": 3,
+      "boxes": 3106,
+      "boxes_per_class": {
+        "Abnormal": 318,
+        "Unripe": 1789,
+        "Underripe": 305,
+        "Ripe": 443,
+        "Flower": 251
+      },
+      "images_with_class": {
+        "Unripe": 1199,
+        "Abnormal": 315,
+        "Underripe": 305,
+        "Ripe": 443,
+        "Flower": 251
+      },
+      "orphan_labels": 0
+    },
+    "test": {
+      "images": 765,
+      "empty_images": 5,
+      "boxes": 1531,
+      "boxes_per_class": {
+        "Abnormal": 139,
+        "Unripe": 834,
+        "Ripe": 195,
+        "Underripe": 181,
+        "Flower": 182
+      },
+      "images_with_class": {
+        "Unripe": 569,
+        "Abnormal": 139,
+        "Ripe": 194,
+        "Underripe": 180,
+        "Flower": 182
+      },
+      "orphan_labels": 0
+    }
+  },
+  "flower": {
+    "boxes": 3106,
+    "images": 3045,
+    "boxes_per_image_max": 3,
+    "box_area_frac_pct": {
+      "5": 3.98,
+      "25": 9.71,
+      "50": 17.62,
+      "75": 30.07,
+      "95": 62.28
+    },
+    "box_short_side_px_median": 212.5,
+    "co_occurring_boxes": {
+      "Underripe": 94,
+      "Unripe": 2581,
+      "Abnormal": 145,
+      "Ripe": 189
+    }
+  },
+  "exact_duplicate_groups": 0,
+  "exact_duplicate_cross_split_groups": 0,
+  "roboflow_name_parsed": 12569,
+  "source_stems": 12186,
+  "source_stems_in_multiple_splits": 78,
+  "source_stem_naming_patterns": {
+    "frame_N": 9857,
+    "frame_N_png": 2177,
+    "frame_N_PNG": 152
+  },
+  "note_source_stem": "Stems like frame_000300 repeat across different videos, so a shared stem does NOT prove same source frame; near-duplicate hashing is used as the actual evidence.",
+  "near_dup": {
+    "threshold_bits_of_64": 6,
+    "pairs": 3658,
+    "cross_split_pairs": 5,
+    "cross_split_by_pair": {
+      "test-train": 5
+    },
+    "test_images_with_near_dup_elsewhere": 5,
+    "valid_images_with_near_dup_elsewhere": 0
+  }
+}

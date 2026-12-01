@@ -1,0 +1,19 @@
+# AgriNexa - Python environment (tested 2026-12-01, Python 3.13, Windows 11)
+# PyTorch with CUDA (RTX GPU):
+#   pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+# then:
+#   pip install -r requirements.txt
+fastapi==0.165.0
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.55.0
+SQLAlchemy==2.1.9
+python-multipart==0.0.34
+httpx==0.29.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+
+# development / testing only
+pytest==9.2.0
+playwright==1.65.2

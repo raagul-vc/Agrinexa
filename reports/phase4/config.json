@@ -1,0 +1,21 @@
+{
+  "data": "C:/AgriNexaData/datasets/d1_flower_v1",
+  "runs": "C:/AgriNexaData/runs/feature1",
+  "run_name": "frcnn_mbv3_v4",
+  "epochs": 20,
+  "batch": 4,
+  "lr": 0.005,
+  "min_size": 512,
+  "max_size": 928,
+  "workers": 2,
+  "seed": 0,
+  "run": "frcnn_mbv3_v4",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130",
+  "model": "fasterrcnn_mobilenet_v3_large_fpn (COCO_V1 init)",
+  "dataset": "AgriNexa d1_flower_v1 - Flower detection, rebuilt from raw D1 videos",
+  "dataset_created": "2026-11-30T09:58:10+00:00",
+  "started_utc": "2026-11-30T10:06:01+00:00"
+}

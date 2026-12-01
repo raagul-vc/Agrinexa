@@ -1,0 +1,22 @@
+2026-11-30 15:21:07,897 INFO confident matches: 8288
+2026-11-30 15:21:09,696 INFO videos 0/379, samples 26 (2s)
+2026-11-30 15:22:18,250 INFO videos 50/379, samples 806 (70s)
+2026-11-30 15:23:20,612 INFO videos 100/379, samples 1707 (133s)
+2026-11-30 15:23:59,984 INFO videos 150/379, samples 2706 (172s)
+2026-11-30 15:24:39,398 INFO videos 200/379, samples 3493 (211s)
+2026-11-30 15:25:16,777 INFO videos 250/379, samples 4195 (249s)
+2026-11-30 15:26:08,351 INFO videos 300/379, samples 5363 (300s)
+2026-11-30 15:27:09,287 INFO videos 350/379, samples 6871 (361s)
+[aac @ 00000200e3c78440] Input buffer exhausted before END element found
+[aac @ 00000200e40715c0] Input buffer exhausted before END element found
+[aac @ 00000200e3c4f280] Input buffer exhausted before END element found
+[aac @ 00000200e3c50840] Input buffer exhausted before END element found
+[aac @ 00000200e561f2c0] Input buffer exhausted before END element found
+[aac @ 00000200e5201200] Input buffer exhausted before END element found
+[aac @ 00000200e5480d40] Input buffer exhausted before END element found
+[aac @ 00000200e561f300] Input buffer exhausted before END element found
+[aac @ 00000200e3c67900] Input buffer exhausted before END element found
+[aac @ 00000200e4c20ec0] Input buffer exhausted before END element found
+[aac @ 00000200e51f48c0] Input buffer exhausted before END element found
+[aac @ 00000200e561e300] Input buffer exhausted before END element found
+[aac @ 00000200e47ca9c0] Input buffer exhausted before END element found

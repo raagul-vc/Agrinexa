@@ -1,0 +1,160 @@
+{
+  "results": [
+    {
+      "viewport": "desktop",
+      "page": "/",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/map",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination/capture",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination/observations",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination/census",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination/review",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/settings/estates",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/settings/users",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/settings/models",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/modules",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/simulator",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "map select",
+      "panel_shows_block": true,
+      "nodata_tiles": 11,
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "observation detail",
+      "weather_loaded": true,
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "census flow",
+      "fruit_set_ring_90pct": true
+    },
+    {
+      "viewport": "phone",
+      "page": "/",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/map",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/capture",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/observations",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/census",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/review",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/settings/estates",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/settings/users",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/settings/models",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/modules",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/simulator",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "map select",
+      "panel_shows_block": true,
+      "nodata_tiles": 11,
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "observation detail",
+      "weather_loaded": true,
+      "horizontal_overflow": false
+    }
+  ],
+  "errors": [
+    "desktop console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "phone console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "problems": []
+}

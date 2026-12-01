@@ -1,0 +1,196 @@
+"""Shared AgriNexa data model.
+
+Common context (all features): User, Session, Estate, Block, Palm, Media, ModelVersion, AuditLog.
+Feature 1 (pollination intelligence): Observation, Detection, DetectionReview, ObservationReview.
+Every record that carries plantation data has a `data_class` so real, demo and test data never mix.
+"""
+from datetime import date, datetime, timezone
+
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text,
+                        UniqueConstraint)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+DATA_CLASSES = ("real", "demo", "test")
+ROLES = ("admin", "field", "agronomist")
+REVIEW_LABELS = ("male_inflorescence", "female_inflorescence", "inflorescence_unsure", "young_bunch",
+                 "abnormal_bunch", "dried_or_rotten_inflorescence", "not_inflorescence", "not_sure")
+STAGES = ("pre_anthesis", "anthesis", "post_anthesis", "not_sure")
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    full_name: Mapped[str] = mapped_column(String(128), default="")
+    password_hash: Mapped[str] = mapped_column(String(256))
+    role: Mapped[str] = mapped_column(String(16))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SessionToken(Base):
+    __tablename__ = "sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    user: Mapped[User] = relationship()
+
+
+class Estate(Base):
+    __tablename__ = "estates"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), unique=True)
+    region: Mapped[str] = mapped_column(String(128), default="")
+    country: Mapped[str] = mapped_column(String(64), default="")
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    data_class: Mapped[str] = mapped_column(String(8), default="real")
+    blocks: Mapped[list["Block"]] = relationship(back_populates="estate", cascade="all, delete-orphan")
+
+
+class Block(Base):
+    __tablename__ = "blocks"
+    __table_args__ = (UniqueConstraint("estate_id", "code"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    estate_id: Mapped[int] = mapped_column(ForeignKey("estates.id", ondelete="CASCADE"))
+    code: Mapped[str] = mapped_column(String(64))
+    planting_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    area_ha: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estate: Mapped[Estate] = relationship(back_populates="blocks")
+
+
+class Palm(Base):
+    __tablename__ = "palms"
+    __table_args__ = (UniqueConstraint("block_id", "tag"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    block_id: Mapped[int] = mapped_column(ForeignKey("blocks.id", ondelete="CASCADE"))
+    tag: Mapped[str] = mapped_column(String(64))
+    block: Mapped[Block] = relationship()
+
+
+class Media(Base):
+    __tablename__ = "media"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8))  # image | video
+    original_name: Mapped[str] = mapped_column(String(256))
+    path: Mapped[str] = mapped_column(String(512))  # relative to data_dir
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    duration_s: Mapped[float | None] = mapped_column(Float, nullable=True)
+    frames: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ModelVersion(Base):
+    __tablename__ = "model_versions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    feature: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(128), unique=True)
+    status: Mapped[str] = mapped_column(String(16), default="prototype")  # prototype | validated | retired
+    checkpoint_sha256: Mapped[str] = mapped_column(String(64))
+    settings: Mapped[dict] = mapped_column(JSON, default=dict)  # thresholds, tracker params
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)   # measured test metrics
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Observation(Base):
+    __tablename__ = "f1_observations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    estate_id: Mapped[int] = mapped_column(ForeignKey("estates.id"))
+    block_id: Mapped[int] = mapped_column(ForeignKey("blocks.id"))
+    palm_id: Mapped[int | None] = mapped_column(ForeignKey("palms.id"), nullable=True)
+    observed_on: Mapped[date] = mapped_column(Date)
+    media_id: Mapped[int] = mapped_column(ForeignKey("media.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    model_version_id: Mapped[int | None] = mapped_column(ForeignKey("model_versions.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued")  # queued | processing | done | failed
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    flower_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    processing_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    data_class: Mapped[str] = mapped_column(String(8), default="real")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    media: Mapped[Media] = relationship()
+    estate: Mapped[Estate] = relationship()
+    block: Mapped[Block] = relationship()
+    palm: Mapped[Palm | None] = relationship()
+    user: Mapped[User] = relationship()
+    model_version: Mapped[ModelVersion | None] = relationship()
+    detections: Mapped[list["Detection"]] = relationship(back_populates="observation", cascade="all, delete-orphan",
+                                                         order_by="Detection.id")
+
+
+class Detection(Base):
+    __tablename__ = "f1_detections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("f1_observations.id", ondelete="CASCADE"))
+    frame_index: Mapped[int] = mapped_column(Integer, default=0)  # 0 for images; video frame for videos
+    track_hits: Mapped[int | None] = mapped_column(Integer, nullable=True)  # video: sampled frames in track
+    x1: Mapped[float] = mapped_column(Float)
+    y1: Mapped[float] = mapped_column(Float)
+    x2: Mapped[float] = mapped_column(Float)
+    y2: Mapped[float] = mapped_column(Float)
+    score: Mapped[float] = mapped_column(Float)
+    crop_path: Mapped[str] = mapped_column(String(512))
+    observation: Mapped[Observation] = relationship(back_populates="detections")
+    reviews: Mapped[list["DetectionReview"]] = relationship(cascade="all, delete-orphan")
+
+
+class DetectionReview(Base):
+    __tablename__ = "f1_detection_reviews"
+    __table_args__ = (UniqueConstraint("detection_id", "reviewer_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    detection_id: Mapped[int] = mapped_column(ForeignKey("f1_detections.id", ondelete="CASCADE"))
+    reviewer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    label: Mapped[str] = mapped_column(String(40))
+    stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    image_clear: Mapped[bool] = mapped_column(Boolean, default=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    reviewer: Mapped[User] = relationship()
+
+
+class ObservationReview(Base):
+    __tablename__ = "f1_observation_reviews"
+    __table_args__ = (UniqueConstraint("observation_id", "reviewer_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("f1_observations.id", ondelete="CASCADE"))
+    reviewer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    missed_inflorescences: Mapped[int] = mapped_column(Integer, default=0)
+    verified_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class WeatherDaily(Base):
+    """Daily gridded weather per estate (Open-Meteo). Reanalysis / model data for the estate point - NOT a rain gauge."""
+    __tablename__ = "weather_daily"
+    __table_args__ = (UniqueConstraint("estate_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    estate_id: Mapped[int] = mapped_column(ForeignKey("estates.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    precipitation_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    temp_mean_c: Mapped[float | None] = mapped_column(Float, nullable=True)
+    temp_max_c: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rh_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(String(24))  # open-meteo-archive | open-meteo-forecast
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    action: Mapped[str] = mapped_column(String(64))
+    entity: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)

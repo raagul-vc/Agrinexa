@@ -1,0 +1,74 @@
+{
+  "dataset": "AgriNexa d1_flower_v1 - Flower detection, rebuilt from raw D1 videos",
+  "created_utc": "2026-11-30T09:58:10+00:00",
+  "data_class": "public research data (not synthetic)",
+  "sources": {
+    "images_labels": "doi:10.57760/SCIENCEDB.12647",
+    "videos": "doi:10.57760/SCIENCEDB.12657",
+    "paper": "doi:10.1038/s41597-025-05227-x",
+    "license": "CC BY 4.0 (data, per ScienceDB page, user-checked)"
+  },
+  "method": {
+    "match": "reports/phase1/d1_video_map.csv (confident only)",
+    "min_align_64px": 0.9,
+    "dedupe": "one sample per (video, frame)",
+    "split": "by video (tree), stratified by flower-in-name",
+    "ratios": "0.70,0.15,0.15",
+    "seed": 42
+  },
+  "videos_per_split": {
+    "train": 265,
+    "val": 57,
+    "test": 57
+  },
+  "flower_videos_per_split": {
+    "train": 124,
+    "val": 27,
+    "test": 26
+  },
+  "video_overlap_between_splits": 0,
+  "per_split": {
+    "train": {
+      "images": 5233,
+      "flower_boxes": 991,
+      "images_with_flower": 989,
+      "boxes_Underripe": 1366,
+      "boxes_Abnormal": 724,
+      "boxes_Unripe": 5256,
+      "boxes_Ripe": 2094,
+      "boxes_Flower": 991
+    },
+    "test": {
+      "images": 1114,
+      "flower_boxes": 280,
+      "images_with_flower": 273,
+      "boxes_Unripe": 887,
+      "boxes_Flower": 280,
+      "boxes_Abnormal": 241,
+      "boxes_Ripe": 411,
+      "boxes_Underripe": 244
+    },
+    "val": {
+      "images": 1249,
+      "flower_boxes": 329,
+      "images_with_flower": 308,
+      "boxes_Abnormal": 225,
+      "boxes_Ripe": 537,
+      "boxes_Unripe": 1295,
+      "boxes_Flower": 329,
+      "boxes_Underripe": 247
+    }
+  },
+  "input_matches": 8288,
+  "samples": 7596,
+  "rejected": {
+    "alignment_below_threshold": 1
+  },
+  "duplicates_merged": 691,
+  "flip_variant_used": {
+    "0": 7509,
+    "1": 28,
+    "2": 34,
+    "3": 25
+  }
+}

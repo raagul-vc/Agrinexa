@@ -1,0 +1,134 @@
+{
+  "checks": [
+    {
+      "check": "unauthenticated request rejected",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "check": "estate + block created",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "check": "video upload accepted (0 named)",
+      "pass": true,
+      "info": "{\"id\":7,\"status\":\"queued\"}"
+    },
+    {
+      "check": "video analysed, app count == offline count (0)",
+      "pass": true,
+      "info": "app=0 status=done err=None"
+    },
+    {
+      "check": "video upload accepted (1 named)",
+      "pass": true,
+      "info": "{\"id\":8,\"status\":\"queued\"}"
+    },
+    {
+      "check": "video analysed, app count == offline count (0)",
+      "pass": true,
+      "info": "app=0 status=done err=None"
+    },
+    {
+      "check": "video upload accepted (2 named)",
+      "pass": true,
+      "info": "{\"id\":9,\"status\":\"queued\"}"
+    },
+    {
+      "check": "video analysed, app count == offline count (4)",
+      "pass": true,
+      "info": "app=4 status=done err=None"
+    },
+    {
+      "check": "image analysed (gt 1)",
+      "pass": true,
+      "info": "None"
+    },
+    {
+      "check": "detection crop served",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "check": "image analysed (gt 0)",
+      "pass": true,
+      "info": "None"
+    },
+    {
+      "check": "path traversal in file name neutralised",
+      "pass": true,
+      "info": "{\"id\":12,\"status\":\"queued\"}"
+    },
+    {
+      "check": "fake image rejected",
+      "pass": true,
+      "info": "{\"detail\":\"the file is not a readable image\"}"
+    },
+    {
+      "check": "unknown observation -> 404",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "check": "summary lists the test block",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "check": "model info has metrics + limitations",
+      "pass": true,
+      "info": ""
+    }
+  ],
+  "videos": [
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3 masak 1 abnormal 2.mp4",
+      "named": 0,
+      "offline_pred": 0,
+      "app_count": 0,
+      "status": "done",
+      "processing_seconds": 8.74,
+      "wall_seconds": 9.1,
+      "duration_s": 23.5
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 1 kurang masak 1 abnormal 1 bunga 1.mp4",
+      "named": 1,
+      "offline_pred": 0,
+      "app_count": 0,
+      "status": "done",
+      "processing_seconds": 15.56,
+      "wall_seconds": 16.6,
+      "duration_s": 35.77
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 2 - a.mp4",
+      "named": 2,
+      "offline_pred": 4,
+      "app_count": 4,
+      "status": "done",
+      "processing_seconds": 8.27,
+      "wall_seconds": 9.1,
+      "duration_s": 42.38
+    }
+  ],
+  "images": [
+    {
+      "image": "5611911cc1_f00520.jpg",
+      "gt_flowers": 1,
+      "app_count": 1,
+      "status": "done",
+      "processing_seconds": 0.1
+    },
+    {
+      "image": "5611911cc1_f00820.jpg",
+      "gt_flowers": 0,
+      "app_count": 0,
+      "status": "done",
+      "processing_seconds": 0.1
+    }
+  ],
+  "passed": 16,
+  "total": 16
+}

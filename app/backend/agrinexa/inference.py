@@ -1,0 +1,147 @@
+"""Feature 1 inference service: wraps the trained Flower detector + video tracker.
+
+Thresholds are NOT hard-coded: the image score threshold comes from the run's eval_test.json
+(chosen on validation) and the tracker parameters from count_val.json (chosen on validation).
+"""
+import hashlib, json, logging, sys, threading, time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+log = logging.getLogger("agrinexa.inference")
+
+
+@dataclass
+class ModelInfo:
+    name: str
+    checkpoint_sha256: str
+    settings: dict
+    metrics: dict
+    status: str = "prototype"
+    limitations: list = field(default_factory=list)
+
+
+LIMITATIONS = [
+    "Prototype: trained only on public smartphone videos of young palms (1-3 m) in Central Kalimantan, Indonesia (2023).",
+    "Not validated on Malaysian or tall palms - local validation photos are still needed.",
+    "Detects visible inflorescences ('flowering structures'). It does NOT tell male/female, anthesis stage, "
+    "pollination success or fruit-set.",
+    "Often confuses inflorescences with structures labelled 'Abnormal' in the training data (label definition under expert review).",
+    "Video counts can double-count an inflorescence that disappears behind the trunk and reappears, or miss occluded ones.",
+]
+
+
+class FlowerDetector:
+    """Interface. detect(images: list of BGR arrays) -> list of (boxes Nx4 [x1,y1,x2,y2], scores N)."""
+    info: ModelInfo
+
+    def detect(self, images):
+        raise NotImplementedError
+
+
+class TorchFlowerDetector(FlowerDetector):
+    def __init__(self, run_dir: Path, ml_dir: Path):
+        import torch
+        if str(ml_dir) not in sys.path:
+            sys.path.insert(0, str(ml_dir))
+        from train import build_model  # noqa: E402  (ml/feature1/train.py)
+        ckpt = run_dir / "best.pt"
+        if not ckpt.exists():
+            raise FileNotFoundError(f"model checkpoint not found: {ckpt}")
+        ev = json.loads((run_dir / "eval_test.json").read_text())
+        cv = json.loads((run_dir / "count_val.json").read_text(encoding="utf-8"))
+        ct = json.loads((run_dir / "count_test.json").read_text(encoding="utf-8"))
+        self.torch = torch
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        st = torch.load(ckpt, map_location="cpu", weights_only=False)
+        cfg = st["config"]
+        self.model = build_model(cfg["min_size"], cfg["max_size"], pretrained=False)
+        self.model.load_state_dict(st["model"]); self.model.to(self.device).eval()
+        self.lock = threading.Lock()
+        sha = hashlib.sha256(ckpt.read_bytes()).hexdigest()
+        t = ev["test"]
+        self.info = ModelInfo(
+            name=f"feature1-flower-{cfg['run']}-e{st['epoch']}", checkpoint_sha256=sha,
+            settings={"image_score_threshold": ev["threshold_from_val"], "tracker": cv["params_from_val"],
+                      "video_stride": cv["stride"], "architecture": cfg["model"], "input_min_size": cfg["min_size"],
+                      "input_max_size": cfg["max_size"], "device": str(self.device)},
+            metrics={"source": "test split (57 unseen trees), evaluated once; thresholds chosen on validation",
+                     "box_ap50": t["ap50"], "box_ap50_ci95": t["ci95_bootstrap_by_video"]["ap50"],
+                     "box_precision": t["box"]["precision"], "box_recall": t["box"]["recall"], "box_f1": t["box"]["f1"],
+                     "image_presence_f1": t["image"]["f1"], "image_presence_f1_ci95": t["ci95_bootstrap_by_video"]["image_f1"],
+                     "tree_count_mae": ct["mae"], "tree_count_exact": ct["exact_count_accuracy"],
+                     "tree_count_within_1": ct["within_1_accuracy"], "baseline_always_zero_mae": 0.737},
+            limitations=LIMITATIONS)
+        log.info("loaded %s on %s", self.info.name, self.device)
+
+    def detect(self, images):
+        torch = self.torch
+        tens = [torch.from_numpy(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float().div(255).to(self.device)
+                for im in images]
+        with self.lock, torch.no_grad(), torch.autocast(self.device.type, dtype=torch.bfloat16,
+                                                         enabled=self.device.type == "cuda"):
+            out = self.model(tens)
+        return [(o["boxes"].float().cpu().numpy(), o["scores"].float().cpu().numpy()) for o in out]
+
+
+def analyse_image(detector: FlowerDetector, img):
+    thr = detector.info.settings["image_score_threshold"]
+    b, s = detector.detect([img])[0]
+    keep = s >= thr
+    return [{"frame_index": 0, "box": b[i].tolist(), "score": float(s[i]), "track_hits": None}
+            for i in np.flatnonzero(keep)]
+
+
+def analyse_video(detector: FlowerDetector, path: str, build_tracks, batch=8):
+    """Detect every `video_stride`-th frame, link with the tracker; one detection per confirmed track,
+    taken from the track's best-scoring frame. Returns (detections, number_of_frames_sampled)."""
+    st = detector.info.settings; stride = st["video_stride"]; p = st["tracker"]
+    cap = cv2.VideoCapture(path)
+    if not cap.isOpened():
+        raise ValueError("video cannot be opened")
+    dets, frame_ids, buf, ids, k = [], [], [], [], 0
+    while True:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        if k % stride == 0:
+            buf.append(fr); ids.append(k)
+            if len(buf) == batch:
+                dets += detector.detect(buf); frame_ids += ids; buf, ids = [], []
+        k += 1
+    if buf:
+        dets += detector.detect(buf); frame_ids += ids
+    cap.release()
+    tracks = build_tracks(dets, p["score_thr"], p["iou_thr"], p["min_hits"], p["max_gap"])
+    out = [{"frame_index": frame_ids[t["best_index"]], "box": np.asarray(t["best_box"]).tolist(),
+            "score": float(t["best_score"]), "track_hits": int(t["hits"])} for t in tracks]
+    return out, len(frame_ids)
+
+
+def grab_frame(path: str, index: int):
+    cap = cv2.VideoCapture(path); k = 0; fr = None
+    while k <= index:
+        ok, fr = cap.read()
+        if not ok:
+            fr = None; break
+        k += 1
+    cap.release()
+    return fr
+
+
+def make_thumb(src: str, kind: str, dest, size=360, frame=None) -> bool:
+    """Write a small JPEG thumbnail of a photo, or of the first frame of a video. Returns False if unreadable."""
+    img = frame if frame is not None else (cv2.imread(src) if kind == "image" else grab_frame(src, 0))
+    if img is None:
+        return False
+    h, w = img.shape[:2]; s = size / max(h, w)
+    Path(dest).parent.mkdir(parents=True, exist_ok=True)
+    return bool(cv2.imwrite(str(dest), cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s)))), [cv2.IMWRITE_JPEG_QUALITY, 85]))
+
+
+def crop_with_margin(img, box, margin=0.15):
+    h, w = img.shape[:2]; x1, y1, x2, y2 = box
+    mx, my = (x2 - x1) * margin, (y2 - y1) * margin
+    return img[int(max(0, y1 - my)):int(min(h, y2 + my)), int(max(0, x1 - mx)):int(min(w, x2 + mx))]

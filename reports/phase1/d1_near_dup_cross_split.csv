@@ -1,0 +1,6 @@
+split_a,file_a,split_b,file_b,hamming
+train,frame_3119_jpg.rf.34a16e91b90feeddb2e1cfc6575454b6.jpg,test,frame_006710_png_jpg.rf.8117433ab4a4e7571e8e9e0c09b0add5.jpg,0
+train,frame_3120_jpg.rf.8f967f03869cf705213407d878697053.jpg,test,frame_006711_png_jpg.rf.2fbb88edff3040cd9928f55b4797605b.jpg,0
+train,frame_3121_jpg.rf.0953f4ed19f084456e750897cf14048c.jpg,test,frame_006712_png_jpg.rf.85d47b975ec668f81968e6bf014c41d3.jpg,1
+train,frame_3122_jpg.rf.157eef5916e575a9d6ea8f48716c60c3.jpg,test,frame_006713_png_jpg.rf.3c8fa539ba041a49b1c82d32cea064db.jpg,0
+train,frame_3123_jpg.rf.a09a57b2c944786c9e11683b87fbb6db.jpg,test,frame_006714_png_jpg.rf.7894ba40be7ddf5eef88497d2673a8be.jpg,0

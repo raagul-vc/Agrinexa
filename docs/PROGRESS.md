@@ -1,0 +1,42 @@
+# AgriNexa – Progress Log
+
+## 2026-11-30 – Feature 1 (Pollination Intelligence)
+
+### Done
+- Phase 1 dataset audit: `docs/phase1_dataset_audit.md` (D1 license CC BY 4.0 user-checked; T1 = real
+  estate data prepared by user; leakage verified by decoding all 440 videos).
+- Phase 2 feasibility: `docs/phase2_pollination_feasibility.md` (only flower detection + counting feasible now).
+- Phase 3 design: `docs/phase3_mvp_design.md` (torchvision Faster R-CNN chosen by default for licence safety).
+- Phase 4 model: `docs/phase4_model_report.md`. Run `C:\AgriNexaData\runs\feature1\frcnn_mbv3_v4\best.pt`.
+  Test: box AP50 0.544 (CI 0.37–0.74), image F1 0.68, tree count MAE 0.54 (baseline 0.74). Prototype only.
+- Environment: `C:\AgriNexaData\venv` (Python 3.13, torch 2.14.1+cu130, torchvision, opencv-headless).
+
+## 2026-12-01 – Feature 1 app (Phases 5–7)
+- Agronomist review kit: `docs/agronomist_review_kit/` (answer key in `reports/review_kit/`).
+- App: backend `app/backend/agrinexa`, frontend `app/frontend`, CLI `app/scripts/manage.py`. Report: `docs/phase5_app_report.md`.
+- Tests: 22 unit/API pass; E2E 16/16 with real model (app counts == offline counts).
+- GPU access dropped briefly, then recovered: GPU photo 0.1 s, video 8–16 s (E2E 16/16 again).
+- Added field census module (inflorescence tags, visits with weevil counts, bunch analysis / fruit-set) + tests (27 pass).
+- Browser check with Playwright + Edge: 18 page views desktop/phone, 0 errors after 4 UI fixes.
+- Weather context added (user approved sending estate coordinates to Open-Meteo): 7-day rain/temp/humidity on
+  observation and tag pages, cached; 29 tests pass; live check OK; browser check 20/20.
+- UI rebuilt after user feedback ("not a proper UI"): React + TypeScript platform shell for all 5 modules,
+  dashboards, redesigned pages; browser check 24/24, 30 backend tests pass. Old vanilla UI removed.
+- Second redesign (user chose "Map / field first"): "Field paper" visual language (warm sand, Fraunces serif,
+  top navigation, no sidebar). Home = schematic estate block map with layers (inflorescences/capture, captures,
+  review, weevils, fruit set; locked Yield layer for Module 2), block side panel, period filter. New endpoint
+  /api/feature1/block-summary (blocks without data return nulls, not zeros). Blocks are a schematic grid until
+  block boundaries (GIS) are supplied. 31 backend tests, browser check 27/27.
+- Remaining user inputs: agronomist review, real estate names/blocks/coordinates, local photos, create real admin user.
+- Licence notes: free Open-Meteo API is non-commercial (paid key for commercial); detector is torchvision (BSD).
+- Real database not created yet - user must create their admin user (see report §5).
+
+### Agreed plan for next session (2026-11-30, now done) (proposed, user to confirm "OK, start pannu")
+1. Agronomist review kit (instructions + sample sheets + CSV form) – Flower vs Abnormal, male/female.
+2. Phase 5 app (minimal common AgriNexa foundation): upload photo/video, detect (labelled "prototype"),
+   save with estate/block/palm/date, history, expert review screen to collect labels + estate photos.
+3. Retrain when expert labels / local photos arrive.
+
+### Open questions for the user
+- Detector licence: torchvision (current) vs Ultralytics YOLO (AGPL / paid).
+- Agronomist availability; who will take estate photos.

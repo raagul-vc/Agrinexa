@@ -1,0 +1,37 @@
+{
+  "thresholds": {
+    "min_sim": 0.95,
+    "min_margin": 0.02
+  },
+  "descriptor": "16x16 gray, z-norm, flips for train",
+  "video_frames": 400500,
+  "videos": 440,
+  "images": 12569,
+  "confident": {
+    "train": 5945,
+    "valid": 1583,
+    "test": 760
+  },
+  "images_per_split": {
+    "train": 10221,
+    "valid": 1583,
+    "test": 765
+  },
+  "sanity_frame_index_agrees_within_5": "549/8288",
+  "videos_seen_confident": 379,
+  "videos_in_more_than_one_split": 7,
+  "valid_images_whose_video_is_in_train": 59,
+  "test_images_whose_video_is_in_train": 63,
+  "sim_percentiles": {
+    "5": 0.542,
+    "25": 0.708,
+    "50": 0.998,
+    "75": 0.999
+  },
+  "margin_percentiles": {
+    "5": 0.0021,
+    "25": 0.02,
+    "50": 0.2415,
+    "75": 0.3529
+  }
+}

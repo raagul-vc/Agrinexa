@@ -1,0 +1,311 @@
+{
+  "split": "test",
+  "stride": 5,
+  "params_from_val": {
+    "score_thr": 0.8,
+    "iou_thr": 0.1,
+    "min_hits": 8,
+    "max_gap": 10
+  },
+  "ground_truth": "Flower count in video file name",
+  "videos": 57,
+  "mae": 0.543859649122807,
+  "mean_signed_error": 0.22807017543859648,
+  "exact_count_accuracy": 0.6140350877192983,
+  "within_1_accuracy": 0.8947368421052632,
+  "mae_flower_trees": 0.8846153846153846,
+  "tree_presence": {
+    "tp": 23,
+    "fp": 7,
+    "fn": 3,
+    "precision": 0.7666666666666667,
+    "recall": 0.8846153846153846
+  },
+  "per_video": [
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 1 kurang masak 1 abnormal 1 bunga 1.mp4",
+      "pred": 0,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3 masak 1 abnormal 2.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3, kurang masak 2, abnormal 1.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 3, masak 1, abnormal 1.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 4, kurang masak 1, abnormal 2,bunga 1.mp4",
+      "pred": 3,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 7 masak 1 abnormal 1 a.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/additional-raw-ffb-vids/Mentah 7, kurang masak 1, abnormal 1.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 2 - a.mp4",
+      "pred": 4,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Abnormal 2, bunga 2.mp4",
+      "pred": 4,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Abnormal 3, bunga 1.mp4",
+      "pred": 6,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Buah mentah 5, kurang masak 1, abnormal 1,.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 10 kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 10, kurang masak 1 , bunga 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 14, kurang masak 1 , masak 1.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 bunga 2 abnormal 2.mp4",
+      "pred": 2,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1 masak 3 bunga 4.mp4",
+      "pred": 3,
+      "named": 4
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 kurang masak 2 masak 1 bunga 2.mp4",
+      "pred": 2,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 abnormal 2.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 bunga 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1 bunga 2.mp4",
+      "pred": 1,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 1b.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 2 masak 2a.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1 bunga 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 3 kurang masak 1 masak 1b.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 4 masak 1 bunga 1b.mp4",
+      "pred": 0,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 bunga 1 abnormal 1b.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 a.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1 masak 1 abnormal 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 kurang masak 2 bunga 2.mp4",
+      "pred": 0,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 5 masak 1 bunga 2.mp4",
+      "pred": 1,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 ,kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 bunga 2 -a.mp4",
+      "pred": 2,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 1 bunga 2 a.mp4",
+      "pred": 2,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 2.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 kurang masak 1 masak 3.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 1a.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 6 masak 2.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 , kurang masak 1 , masak 1 , bunga 1.mp4",
+      "pred": 2,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 ,kurang masak 1.mp4",
+      "pred": 1,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 karang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 1 masak 2 bunga 2.mp4",
+      "pred": 3,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 kurang masak 2 bunga 1 abnormal 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 1 -b.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8 masak 2 abnormal 1 bunga 2.mp4",
+      "pred": 1,
+      "named": 2
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1 ,bunga 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1 -a.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 8, masak 1, bunga 3.mp4",
+      "pred": 2,
+      "named": 3
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 1 ,masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9 , kurang masak 1.mp4",
+      "pred": 0,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9 masak 1 bunga 1.mp4",
+      "pred": 1,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1 ,bunga 1.mp4",
+      "pred": 2,
+      "named": 1
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9, kurang masak 1.mp4",
+      "pred": 2,
+      "named": 0
+    },
+    {
+      "video": "raw-ffb-plantation/main-raw-videos/Mentah 9, masak 1 -a.mp4",
+      "pred": 0,
+      "named": 0
+    }
+  ]
+}
