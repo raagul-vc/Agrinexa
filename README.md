@@ -1,21 +1,152 @@
-# AgriNexa – AI-Powered Oil Palm Plantation Intelligence Platform
+<div align="center">
+  <img src="docs/assets/agrinexa-banner.svg" alt="AgriNexa — AI-Powered Oil Palm Plantation Intelligence Platform" width="100%"/>
+  <br/><br/>
 
-Independent project. Does not modify Palm AI, ALM AI, `Palmvision ai` or any other existing folder.
+  [![CI](https://github.com/raagul-vc/agrinexa/actions/workflows/ci.yml/badge.svg)](https://github.com/raagul-vc/agrinexa/actions/workflows/ci.yml)
+  ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+  ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=flat-square&logo=fastapi&logoColor=white)
+  ![React](https://img.shields.io/badge/React_18-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=0b1523)
+  ![PyTorch](https://img.shields.io/badge/PyTorch-Faster_R--CNN-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+  ![Backend Tests](https://img.shields.io/badge/pytest-32%2F32_pass-10b981?style=flat-square)
+  ![E2E](https://img.shields.io/badge/E2E_Real_Model-16%2F16-0ea5e9?style=flat-square)
+  ![UI Check](https://img.shields.io/badge/Browser_UI-29%2F29-34d399?style=flat-square)
 
-Current scope: **Feature 1 – Pollination Intelligence – complete as a working prototype** (inflorescence detection &
-counting, field census, expert review, weather, block map). Start: double-click `start.bat`. Back up: `backup.bat`.
-Read first: `docs/USER_GUIDE.md`, `docs/FEATURE1_COMPLETION_REPORT.md`, `docs/PROGRESS.md`.
+  **AI-Powered Oil Palm Plantation Intelligence Platform**  
+  *Current live scope: **Feature 1 — Pollination Intelligence (prototype)**: inflorescence detection & counting, field census, weather context, and agronomist review.*
+</div>
 
+<p align="center">
+  <img src="docs/assets/circuit-divider.svg" alt="" width="100%"/>
+</p>
+
+## System Circuit & Data Flow
+
+```mermaid
+flowchart LR
+  A["📱 Field Capture<br/>Photo / 20–60s Video"] --> B["⚡ FastAPI Core<br/>Auth · Roles · Audit"]
+  B --> C["🧠 Background Worker<br/>Faster R-CNN MobileNetV3<br/>+ IoU Video Tracker"]
+  C --> D["🗄️ SQLite + Local Media<br/>Crops · Detections · Counts"]
+  E["🌴 Field Census<br/>Tags · Weevil Counts<br/>Bunch Analysis"] --> D
+  F["🌦️ Open-Meteo API<br/>7-Day Estate Weather"] --> B
+  D --> G["🖥️ React + TS Web App<br/>Block Map · Dashboard<br/>Expert Review"]
+  G -->|Verified Labels| H["🔁 Retrain Pipeline<br/>ml/feature1/"]
 ```
-app/backend/agrinexa/   FastAPI backend (shared platform core + feature1 router)
-app/web/                React + TypeScript web app (npm run build -> dist/, served at http://127.0.0.1:8600)
-app/scripts/manage.py   admin CLI (users, estates, blocks)
-ml/feature1/            dataset build, training, evaluation, video counting
-tools/                  dataset audit, review kit, end-to-end test
-tests/                  unit + API tests (pytest)
-docs/                   phase reports - start with docs/PROGRESS.md
-reports/                measured outputs of every phase
+
+<p align="center">
+  <img src="docs/assets/circuit-divider.svg" alt="" width="100%"/>
+</p>
+
+## Platform Modules
+
+| # | Module | Status | Scope |
+|---|---|---|---|
+| **1** | **Pollination Intelligence** | **Live (Prototype)** | Inflorescence detection & counting (photo/video), field census (male/female tags, weevil counts, measured fruit-set), 7-day weather context, block map, expert review |
+| **2** | **Self-Learning Intelligence** | Planned | Block profiles integrating yield, nutrients, treatments, and verified feedback |
+| **3** | **Scenario Simulator** | Planned | What-if modelling for rainfall, fertiliser timing, and harvesting |
+| **4** | **Inspection Agent** | Planned | Field inspection prioritisation from worker photos and voice reports |
+| **5** | **Plantation Network** | Planned | Edge models near sensors and cross-estate learning |
+
+> Every number displayed in the platform is either **detected by an evaluated model** or **measured in the field**. Fruit-set *prediction* stays disabled until sufficient linked field outcomes exist.
+
+<p align="center">
+  <img src="docs/assets/circuit-divider.svg" alt="" width="100%"/>
+</p>
+
+## Interface Preview
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="reports/phase5/ui/desktop_overview.png" alt="Platform Overview"/><br/>
+      <sub><b>Platform Overview</b> — Modules & live status</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="reports/phase5/ui/desktop_pollination.png" alt="Pollination Dashboard"/><br/>
+      <sub><b>Pollination Dashboard</b> — KPIs, weekly trend & census</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="reports/phase5/ui/desktop_map_selected.png" alt="Estate Block Map"/><br/>
+      <sub><b>Schematic Block Map</b> — Layered metrics & hatched no-data blocks</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="reports/phase5/ui/desktop_observation_detail.png" alt="Observation Detail"/><br/>
+      <sub><b>Capture Detail</b> — Annotated detections, crops & 7-day weather</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/circuit-divider.svg" alt="" width="100%"/>
+</p>
+
+## Measured Model Performance (Prototype)
+
+Evaluated once on an unseen **57-tree leakage-free test split** (`ml/feature1/evaluate.py`, `ml/feature1/count_videos.py`):
+
+| Metric | Test Result | 95% CI | Notes |
+|---|---|---|---|
+| **Photo: inflorescence present (F1)** | `0.68` | `0.56 – 0.77` | Score threshold `0.75` (selected on val) |
+| **Box F1 / AP50** | `0.57` / `0.544` | AP50 `0.37 – 0.74` | Faster R-CNN MobileNetV3-Large FPN (BSD-3) |
+| **Video count: exact / within ±1** | `61%` / `89%` | — | Every 5th frame + IoU tracker |
+| **Video count MAE** | `0.54` | `0.33 – 0.81` | Baseline `"always 0"`: `0.74` |
+| **Inference speed (RTX 3050)** | `0.1 s` photo · `8–16 s` video | — | CPU: `0.7 s` photo · `2–4.5 min` video |
+
+*Primary error source:* `74%` of false positives overlap `"Abnormal"` labels in the public D1 dataset — see [docs/phase4_model_report.md](docs/phase4_model_report.md) and [docs/agronomist_review_kit/](docs/agronomist_review_kit/README.md).
+
+<p align="center">
+  <img src="docs/assets/circuit-divider.svg" alt="" width="100%"/>
+</p>
+
+## Quick Start (Windows)
+
+Heavy data, Python environment, model weights, and SQLite database live outside OneDrive in `C:\AgriNexaData\`.
+
+1. **One-click start:** Double-click `start.bat` (starts FastAPI + built React UI at `http://127.0.0.1:8600`).
+2. **First run:** Browser opens the **Create the administrator** screen (10+ char password), followed by the **Get started** checklist.
+3. **Backup:** Double-click `backup.bat` (saves DB + media to `C:\AgriNexaData\backups`, keeping the newest 10).
+
+<details>
+<summary><b>Manual Setup, Admin CLI & Tests</b></summary>
+
+```powershell
+# 1. Python environment (install PyTorch CUDA first — see requirements.txt)
+python -m venv C:\AgriNexaData\venv
+C:\AgriNexaData\venv\Scripts\pip install -r requirements.txt
+
+# 2. Build React + TypeScript frontend
+cd app\web
+npm install
+npm run build
+cd ..\..
+
+# 3. Run backend tests (FakeDetector, no GPU required)
+C:\AgriNexaData\venv\Scripts\python.exe -I -m pytest tests -q
+
+# 4. Admin CLI
+C:\AgriNexaData\venv\Scripts\python.exe -I app\scripts\manage.py list
 ```
 
-Heavy data, Python environment, model runs and the app database live outside OneDrive in `C:\AgriNexaData\`.
-Raw datasets are read in place and never edited. How to run: `docs/phase5_app_report.md` §5.
+See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/phase5_app_report.md](docs/phase5_app_report.md) for full instructions.
+
+</details>
+
+## Repository Structure
+
+```text
+app/backend/agrinexa/   FastAPI backend (platform core + feature1 + field census + weather)
+app/web/                React 18 + TypeScript + Vite web application
+app/scripts/manage.py   Admin CLI (users, estates, blocks)
+ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
+tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
+tests/                  32 unit & API tests (pytest)
+docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion Report
+reports/                Measured outputs, confusion sheets, E2E & UI screenshots
+```
+
+## Documentation & Citations
+
+- **Start here:** [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/FEATURE1_COMPLETION_REPORT.md](docs/FEATURE1_COMPLETION_REPORT.md) · [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- **Phase reports:** [Phase 1 Audit](docs/phase1_dataset_audit.md) · [Phase 2 Feasibility](docs/phase2_pollination_feasibility.md) · [Phase 3 Design](docs/phase3_mvp_design.md) · [Phase 4 Model](docs/phase4_model_report.md) · [Phase 5 App](docs/phase5_app_report.md)
+- **Dataset citation (D1, CC BY 4.0):** `doi:10.1038/s41597-025-05227-x`, `doi:10.57760/SCIENCEDB.12647`, `doi:10.57760/SCIENCEDB.12657`

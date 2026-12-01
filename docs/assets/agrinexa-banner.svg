@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="AgriNexa - AI-Powered Oil Palm Plantation Intelligence Platform">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060b12"/>
+      <stop offset="50%" stop-color="#0b1523"/>
+      <stop offset="100%" stop-color="#07131a"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#060b12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="traceEmerald" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.25"/>
+      <stop offset="50%" stop-color="#34d399" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="traceCyan" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.25"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.45"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1e293b" stroke-width="0.7" stroke-opacity="0.45"/>
+      <circle cx="0" cy="0" r="1" fill="#334155" fill-opacity="0.45"/>
+    </pattern>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <style>
+      .trace-base { fill: none; stroke: #173042; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .trace-thin { fill: none; stroke: #132838; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+      .pulse-a {
+        fill: none; stroke: #34d399; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+        stroke-dasharray: 28 240; animation: flowA 4.2s linear infinite; filter: url(#glow);
+      }
+      .pulse-b {
+        fill: none; stroke: #38bdf8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+        stroke-dasharray: 24 220; animation: flowB 3.6s linear infinite; filter: url(#glow);
+      }
+      .pulse-c {
+        fill: none; stroke: #fbbf24; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+        stroke-dasharray: 16 260; animation: flowA 5.4s linear infinite; filter: url(#glow);
+      }
+      .node-pulse { animation: beat 2.6s ease-in-out infinite; transform-origin: center; }
+      .node-pulse-delay { animation: beat 2.6s ease-in-out 1.3s infinite; transform-origin: center; }
+      @keyframes flowA { from { stroke-dashoffset: 268; } to { stroke-dashoffset: 0; } }
+      @keyframes flowB { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 244; } }
+      @keyframes beat { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    </style>
+  </defs>
+
+  <!-- Background & Micro-grid -->
+  <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+  <ellipse cx="600" cy="160" rx="460" ry="180" fill="url(#coreGlow)"/>
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="15" fill="none" stroke="#1e3a4c" stroke-width="1.5"/>
+
+  <!-- Left PCB Circuit Traces -->
+  <g>
+    <path class="trace-base" d="M 0 64 H 130 L 166 100 H 295 L 325 130 H 410"/>
+    <path class="pulse-a"  d="M 0 64 H 130 L 166 100 H 295 L 325 130 H 410"/>
+
+    <path class="trace-base" d="M 0 118 H 95 L 125 148 H 250 L 280 148 H 395"/>
+    <path class="pulse-b"  d="M 0 118 H 95 L 125 148 H 250 L 280 148 H 395"/>
+
+    <path class="trace-base" d="M 0 198 H 112 L 152 158 H 265 L 305 182 H 410"/>
+    <path class="pulse-a"  d="M 0 198 H 112 L 152 158 H 265 L 305 182 H 410"/>
+
+    <path class="trace-base" d="M 0 256 H 158 L 198 216 H 312 L 348 196 H 415"/>
+    <path class="pulse-c"  d="M 0 256 H 158 L 198 216 H 312 L 348 196 H 415"/>
+
+    <path class="trace-thin" d="M 48 28 H 185 L 215 58 H 355"/>
+    <path class="trace-thin" d="M 64 292 H 215 L 245 262 H 375"/>
+    <path class="trace-thin" d="M 166 100 V 46 H 235"/>
+    <path class="trace-thin" d="M 198 216 V 274 H 282"/>
+
+    <!-- Left Pads & Vias -->
+    <circle cx="130" cy="64"  r="4" fill="#0b1523" stroke="#34d399" stroke-width="1.8"/>
+    <circle cx="295" cy="100" r="3.5" fill="#0b1523" stroke="#38bdf8" stroke-width="1.6"/>
+    <circle cx="125" cy="148" r="4" fill="#0b1523" stroke="#38bdf8" stroke-width="1.8"/>
+    <circle cx="265" cy="158" r="3.5" fill="#34d399" class="node-pulse"/>
+    <circle cx="158" cy="256" r="4" fill="#0b1523" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="312" cy="216" r="3.5" fill="#fbbf24" class="node-pulse-delay"/>
+    <rect x="62" y="54" width="20" height="20" rx="4" fill="#0d1b2a" stroke="#1e4d5c" stroke-width="1.4"/>
+    <circle cx="72" cy="64" r="3" fill="#34d399" class="node-pulse"/>
+    <rect x="68" y="246" width="20" height="20" rx="4" fill="#0d1b2a" stroke="#1e4d5c" stroke-width="1.4"/>
+    <circle cx="78" cy="256" r="3" fill="#38bdf8" class="node-pulse-delay"/>
+  </g>
+
+  <!-- Right PCB Circuit Traces (Mirrored) -->
+  <g>
+    <path class="trace-base" d="M 1200 64 H 1070 L 1034 100 H 905 L 875 130 H 790"/>
+    <path class="pulse-b"  d="M 1200 64 H 1070 L 1034 100 H 905 L 875 130 H 790"/>
+
+    <path class="trace-base" d="M 1200 118 H 1105 L 1075 148 H 950 L 920 148 H 805"/>
+    <path class="pulse-a"  d="M 1200 118 H 1105 L 1075 148 H 950 L 920 148 H 805"/>
+
+    <path class="trace-base" d="M 1200 198 H 1088 L 1048 158 H 935 L 895 182 H 790"/>
+    <path class="pulse-b"  d="M 1200 198 H 1088 L 1048 158 H 935 L 895 182 H 790"/>
+
+    <path class="trace-base" d="M 1200 256 H 1042 L 1002 216 H 888 L 852 196 H 785"/>
+    <path class="pulse-c"  d="M 1200 256 H 1042 L 1002 216 H 888 L 852 196 H 785"/>
+
+    <path class="trace-thin" d="M 1152 28 H 1015 L 985 58 H 845"/>
+    <path class="trace-thin" d="M 1136 292 H 985 L 955 262 H 825"/>
+    <path class="trace-thin" d="M 1034 100 V 46 H 965"/>
+    <path class="trace-thin" d="M 1002 216 V 274 H 918"/>
+
+    <!-- Right Pads & Vias -->
+    <circle cx="1070" cy="64"  r="4" fill="#0b1523" stroke="#38bdf8" stroke-width="1.8"/>
+    <circle cx="905"  cy="100" r="3.5" fill="#0b1523" stroke="#34d399" stroke-width="1.6"/>
+    <circle cx="1075" cy="148" r="4" fill="#0b1523" stroke="#34d399" stroke-width="1.8"/>
+    <circle cx="935"  cy="158" r="3.5" fill="#38bdf8" class="node-pulse-delay"/>
+    <circle cx="1042" cy="256" r="4" fill="#0b1523" stroke="#fbbf24" stroke-width="1.8"/>
+    <circle cx="888"  cy="216" r="3.5" fill="#fbbf24" class="node-pulse"/>
+    <rect x="1118" y="54" width="20" height="20" rx="4" fill="#0d1b2a" stroke="#1e4d5c" stroke-width="1.4"/>
+    <circle cx="1128" cy="64" r="3" fill="#38bdf8" class="node-pulse-delay"/>
+    <rect x="1112" y="246" width="20" height="20" rx="4" fill="#0d1b2a" stroke="#1e4d5c" stroke-width="1.4"/>
+    <circle cx="1122" cy="256" r="3" fill="#34d399" class="node-pulse"/>
+  </g>
+
+  <!-- Central Processor Frame -->
+  <g>
+    <!-- Chip Pins Top & Bottom -->
+    <g stroke="#34d399" stroke-width="2" stroke-opacity="0.55">
+      <line x1="460" y1="54" x2="460" y2="66"/><line x1="495" y1="54" x2="495" y2="66"/>
+      <line x1="530" y1="54" x2="530" y2="66"/><line x1="565" y1="54" x2="565" y2="66"/>
+      <line x1="600" y1="54" x2="600" y2="66"/><line x1="635" y1="54" x2="635" y2="66"/>
+      <line x1="670" y1="54" x2="670" y2="66"/><line x1="705" y1="54" x2="705" y2="66"/>
+      <line x1="740" y1="54" x2="740" y2="66"/>
+
+      <line x1="460" y1="254" x2="460" y2="266"/><line x1="495" y1="254" x2="495" y2="266"/>
+      <line x1="530" y1="254" x2="530" y2="266"/><line x1="565" y1="254" x2="565" y2="266"/>
+      <line x1="600" y1="254" x2="600" y2="266"/><line x1="635" y1="254" x2="635" y2="266"/>
+      <line x1="670" y1="254" x2="670" y2="266"/><line x1="705" y1="254" x2="705" y2="266"/>
+      <line x1="740" y1="254" x2="740" y2="266"/>
+    </g>
+
+    <!-- Chip Body -->
+    <rect x="395" y="66" width="410" height="188" rx="14" fill="#09131f" fill-opacity="0.94" stroke="url(#traceEmerald)" stroke-width="2"/>
+    <rect x="403" y="74" width="394" height="172" rx="10" fill="none" stroke="#1e3a4c" stroke-width="1"/>
+
+    <!-- Corner Brackets -->
+    <circle cx="415" cy="86" r="3" fill="#34d399" class="node-pulse"/>
+    <circle cx="785" cy="86" r="3" fill="#38bdf8" class="node-pulse-delay"/>
+    <circle cx="415" cy="234" r="3" fill="#38bdf8" class="node-pulse-delay"/>
+    <circle cx="785" cy="234" r="3" fill="#34d399" class="node-pulse"/>
+
+    <!-- Telemetry Top Label -->
+    <text x="600" y="96" text-anchor="middle" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="2.5">
+      SYS // OIL PALM PLANTATION INTELLIGENCE
+    </text>
+
+    <!-- Brand Title -->
+    <text x="600" y="152" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-1">
+      Agri<tspan fill="#34d399">Nexa</tspan>
+    </text>
+
+    <!-- Subtitle -->
+    <text x="600" y="184" text-anchor="middle" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500">
+      Inflorescence Detection · Counting · Field Census · Expert Review
+    </text>
+
+    <!-- Bottom Pill Strip -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">
+      <rect x="424" y="204" width="76" height="24" rx="12" fill="#0d2229" stroke="#10b981" stroke-opacity="0.5"/>
+      <text x="462" y="220" text-anchor="middle" fill="#6ee7b7">FastAPI</text>
+
+      <rect x="508" y="204" width="88" height="24" rx="12" fill="#0c2033" stroke="#38bdf8" stroke-opacity="0.5"/>
+      <text x="552" y="220" text-anchor="middle" fill="#7dd3fc">React + TS</text>
+
+      <rect x="604" y="204" width="90" height="24" rx="12" fill="#1b1c12" stroke="#f59e0b" stroke-opacity="0.5"/>
+      <text x="649" y="220" text-anchor="middle" fill="#fcd34d">PyTorch CV</text>
+
+      <rect x="702" y="204" width="74" height="24" rx="12" fill="#0d2229" stroke="#34d399" stroke-opacity="0.5"/>
+      <text x="739" y="220" text-anchor="middle" fill="#a7f3d0">Feature 1</text>
+    </g>
+  </g>
+</svg>
