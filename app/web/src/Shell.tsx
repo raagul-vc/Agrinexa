@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BadgeCheck, Brain, Building2, Camera, ChevronDown, ChevronRight, ClipboardList, Cpu, FlaskConical, Flower2,
+  BadgeCheck, Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FlaskConical, Flower2,
   Gauge, FileText, Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
 import { useAuth, useEstate, useLoad } from "./state";
@@ -56,8 +56,6 @@ export default function Shell() {
   const pending = useLoad(() => (can("agronomist", "admin") ? api<{ remaining: number }>("/api/feature1/review-queue?limit=1") : Promise.resolve({ remaining: 0 })), [loc.pathname]);
   const settings = loc.pathname.startsWith("/settings") || loc.pathname.startsWith("/modules") || MODULES.some((m) => !m.live && loc.pathname.startsWith(`/${m.key}`));
   const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
-  const [pollOpen, setPollOpen] = useState(inPollination);
-  useEffect(() => { setPollOpen(inPollination); }, [inPollination]);
   return (
     <div className="app">
       <header className="topnav">
@@ -99,12 +97,8 @@ export default function Shell() {
         {!settings && (
           <nav className="topnav-row r2" aria-label="Primary navigation">
             <Tab to="/" end icon={<Home size={15} />}>Overview</Tab>
-            <button type="button" className={`tab${inPollination || pollOpen ? " active" : ""}`} style={{ border: 0, background: inPollination || pollOpen ? undefined : "transparent", cursor: "pointer" }}
-              aria-expanded={pollOpen} onClick={() => setPollOpen((v) => !v)}>
-              <Flower2 size={15} />Pollination{pollOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-            {pollOpen && <>
-              <span className="tab-module" style={{ marginLeft: 4, paddingRight: 4, borderRightWidth: 1, height: 18 }} />
+            {inPollination && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><Flower2 size={15} />Pollination</span>
               <Tab to="/pollination" end icon={<LayoutDashboard size={15} />}>Dashboard</Tab>
               <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
               <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
@@ -115,7 +109,7 @@ export default function Shell() {
               <Tab to="/pollination/report" icon={<FileText size={15} />}>Reports</Tab>
             </>}
             <div className="spacer" />
-            {can("field", "admin") && (pollOpen || inPollination) && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
+            {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
           </nav>
         )}
       </header>
