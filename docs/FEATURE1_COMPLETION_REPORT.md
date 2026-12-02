@@ -18,6 +18,14 @@ in the field; fruit-set **prediction** is deliberately disabled until real label
 | 5–6 Application | FastAPI backend + React/TypeScript web app: capture, results, expert review, field census, block map, dashboard, weather, estates/blocks/users, exports, first-run setup, one-click start, backup | `docs/phase5_app_report.md`, `docs/USER_GUIDE.md` |
 | 7 Testing | see §4 | `reports/phase4/`, `reports/phase5/` |
 
+## 2b. Added 2026-12-02 (user-requested completion items)
+| Item | What it does | Where |
+|---|---|---|
+| Self-learning loop | Expert-verified photos → local training set (strict rules) → retraining job → **candidate** model evaluated on the fixed D1 test set **and** the estate's own held-out palms → admin compares and activates; rollback = activate an older version. Never automatic. | `app/backend/agrinexa/retrain.py`, `routers/models_api.py`, `ml/feature1/retrain_pipeline.py`, Settings → AI models |
+| Pollination conditions | Per block: weevils per male spikelet, male inflorescences at anthesis, measured fruit set, rain 7 days, each vs the estate median; OK/Watch/Risk only from agronomist-set thresholds (no validated published thresholds exist – verified by literature search) | `routers/conditions.py`, Conditions tab |
+| Reports | Printable A4 estate report (browser PDF) + Excel-ready CSV for blocks and captures | `routers/reports.py`, Reports tab |
+| Accuracy experiments | See §3b | `ml/feature1/train.py` (`--classes`, `--aug`) |
+
 ## 3. Measured model performance (test set: 57 unseen trees, evaluated once)
 | Metric | Value | 95 % CI |
 |---|---|---|
@@ -30,12 +38,21 @@ in the field; fruit-set **prediction** is deliberately disabled until real label
 Main error source: the public dataset's "Flower" vs "Abnormal" labels overlap (74 % of false positives) →
 agronomist review kit prepared (`docs/agronomist_review_kit/`).
 
-## 4. Test results (final run 2026-12-01)
+## 3b. Accuracy experiments (2026-12-02, same 57-tree split)
+| Run | Setup | Val AP50 | Test AP50 | Test Box F1 | Test Photo F1 | Video MAE / Exact |
+|---|---|---|---|---|---|---|
+| `frcnn_mbv3_v4` (live) | 2-class (`Flower`), basic aug | `0.826` | `0.544` | `0.573` | `0.678` | **`0.544`** / **`61.4 %`** |
+| `e1_flower_strong` | 2-class (`Flower`), strong aug (`10` ep) | `0.807` | – | – | – | – |
+| `e2_all_basic` | 5-class (`all`), basic aug (`10` ep) | **`0.832`** | **`0.618`** | **`0.608`** | **`0.736`** | `0.632` / `56.1 %` |
+
+5-class training (`e2_all_basic`) improved unseen photo/box detection (`AP50 +0.074`, `Photo F1 +0.058`, `Box Recall 0.575 → 0.693`), while slightly raising video count MAE (`+0.088`) from higher recall (`0.923` tree-presence recall, mean signed error `+0.46`).
+
+## 4. Test results (final run 2026-12-01 / 2026-12-02)
 | Suite | Result |
 |---|---|
-| Backend unit + API tests (`pytest tests`) – auth, roles, uploads incl. invalid files, video, review, census rules, weather caching, block map, dashboard, thumbnails, first-run setup | **32 / 32 pass** |
+| Backend unit + API tests (`pytest tests`) – auth, roles, uploads incl. invalid files, video, review, census rules, conditions, reports, retraining, weather caching, block map, dashboard, thumbnails, first-run setup | **37 / 37 pass** |
 | End-to-end with the real model and server (`tools/e2e/run_e2e.py`) – app counts equal offline evaluated counts; security checks | **16 / 16 pass** |
-| Browser check, desktop + phone (`tools/e2e/ui_check.py`, Edge) – all pages, map, census, keyboard review, weather | **29 / 29 pass, 0 JS errors** |
+| Browser check, desktop + phone (`tools/e2e/ui_check.py`, Edge) – all pages, map, census, conditions, reports, keyboard review, weather | **34 / 34 pass, 0 JS errors** |
 | Frontend type check + build | pass |
 | Backup tool (integrity check) | pass |
 | First-run setup in browser (empty database) | pass |
