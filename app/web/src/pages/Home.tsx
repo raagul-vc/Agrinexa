@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Leaf, Map as MapIcon, Rocket } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Leaf, Map as MapIcon, Rocket } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { MODULES } from "../Shell";
 import { useAuth, useEstate, useLoad } from "../state";
@@ -11,10 +12,13 @@ export default function Home() {
   const { estate, estateId, estates } = useEstate();
   const { data } = useLoad(() => api<Dashboard>(`/api/feature1/dashboard${estateId ? `?estate_id=${estateId}` : ""}`), [estateId]);
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
+  const [showPlanned, setShowPlanned] = useState(false);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const today = new Date().toISOString().slice(0, 10);
   const teamDone = (users.data?.length ?? 0) > 1;
+  const liveMod = MODULES[0];
+  const plannedMods = MODULES.slice(1);
   return (
     <div className="grid" style={{ gap: 22 }}>
       <section className="card hero">
@@ -48,19 +52,39 @@ export default function Home() {
         </section>
       )}
 
-      <div>
-        <div className="page-head" style={{ marginBottom: 14 }}><div><h1 style={{ fontSize: 18 }}>Modules</h1></div></div>
-        <div className="grid g-3">
-          {MODULES.map((m) => (
-            <Link key={m.key} to={m.live ? "/pollination" : `/${m.key}`} className={`card module${m.live ? " live" : ""}`}>
-              <span className={`badge num-badge ${m.live ? "good" : "outline"}`}>{m.live ? <><span className="dot" />Live</> : "Planned"}</span>
-              <div className="mi"><m.icon size={22} /></div>
-              <div><div className="muted small strong">Module {m.n}</div><h3>{m.name}</h3></div>
-              <p>{m.desc}</p>
-              {m.live && <span className="strong" style={{ color: "var(--brand)", display: "flex", alignItems: "center", gap: 6, fontSize: 13.5 }}>Open <ArrowRight size={15} /></span>}
-            </Link>
-          ))}
-        </div>
+      <div className="grid" style={{ gap: 14 }}>
+        <Link to="/pollination" className="card module live" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+          <div className="mi"><liveMod.icon size={22} /></div>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span className="muted small strong">Module {liveMod.n}</span>
+              <span className="badge good"><span className="dot" />Live</span>
+            </div>
+            <h3 style={{ marginTop: 2 }}>{liveMod.name}</h3>
+            <p style={{ margin: "4px 0 0" }}>{liveMod.desc}</p>
+          </div>
+          <span className="btn primary">Open <ArrowRight size={15} /></span>
+        </Link>
+
+        <section className="card">
+          <button type="button" className="card-head" style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer", borderBottom: showPlanned ? "1px solid var(--line)" : 0 }}
+            aria-expanded={showPlanned} onClick={() => setShowPlanned((v) => !v)}>
+            <h3>{showPlanned ? <ChevronDown size={16} /> : <ChevronRight size={16} />}Upcoming modules <span className="badge outline">{plannedMods.length}</span></h3>
+            <span className="sub">{showPlanned ? "Hide" : "Show"}</span>
+          </button>
+          {showPlanned && (
+            <div className="card-body grid g-2">
+              {plannedMods.map((m) => (
+                <Link key={m.key} to={`/${m.key}`} className="card module" style={{ boxShadow: "none" }}>
+                  <span className="badge num-badge outline">Planned</span>
+                  <div className="mi"><m.icon size={20} /></div>
+                  <div><div className="muted small strong">Module {m.n}</div><h3>{m.name}</h3></div>
+                  <p>{m.desc}</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
       <div className="grid g-main">

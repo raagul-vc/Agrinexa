@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BadgeCheck, Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FileText, FlaskConical, Flower2, Gauge, Home, Images, LayoutDashboard,
-  LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
+  BadgeCheck, Brain, Building2, Camera, ChevronDown, ChevronRight, ClipboardList, Cpu, FlaskConical, Flower2,
+  Gauge, FileText, Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
 import { useAuth, useEstate, useLoad } from "./state";
 import { api } from "./api";
@@ -33,14 +33,14 @@ function useOutside(open: boolean, close: () => void) {
   return ref;
 }
 
-function Menu({ label, icon, children, left }: { label: ReactNode; icon?: ReactNode; children: (close: () => void) => ReactNode; left?: boolean }) {
+function Menu({ label, icon, children }: { label: ReactNode; icon?: ReactNode; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const ref = useOutside(open, close);
   return (
     <div className="menu" ref={ref}>
       <button className="menu-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>{icon}{label}<ChevronDown size={14} /></button>
-      {open && <div className={`dropdown${left ? " left" : ""}`} role="menu">{children(close)}</div>}
+      {open && <div className="dropdown" role="menu">{children(close)}</div>}
     </div>
   );
 }
@@ -55,6 +55,9 @@ export default function Shell() {
   const loc = useLocation(); const nav = useNavigate();
   const pending = useLoad(() => (can("agronomist", "admin") ? api<{ remaining: number }>("/api/feature1/review-queue?limit=1") : Promise.resolve({ remaining: 0 })), [loc.pathname]);
   const settings = loc.pathname.startsWith("/settings") || loc.pathname.startsWith("/modules") || MODULES.some((m) => !m.live && loc.pathname.startsWith(`/${m.key}`));
+  const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
+  const [pollOpen, setPollOpen] = useState(inPollination);
+  useEffect(() => { setPollOpen(inPollination); }, [inPollination]);
   return (
     <div className="app">
       <header className="topnav">
@@ -78,35 +81,41 @@ export default function Shell() {
                   <span><b>{m.name} {m.live ? <span className="badge good" style={{ marginLeft: 4 }}>Live</span> : <span className="badge outline" style={{ marginLeft: 4 }}>Soon</span>}</b><span>Module {m.n}</span></span>
                 </Link>))}
               <div className="dd-sep" />
-              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>All modules</b><span>Platform roadmap</span></span></Link>
+              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>All modules</b></span></Link>
             </>}
           </Menu>
           <Menu label={<span className="avatar" aria-hidden="true">{initials(user?.full_name || user?.username || "")}</span>}>
             {(close) => <>
               <div style={{ padding: "8px 10px 10px" }}><b>{user?.full_name || user?.username}</b><div className="muted small" style={{ textTransform: "capitalize" }}>{user?.role}</div></div>
               <div className="dd-sep" />
-              <Link to="/settings/estates" className="dd-item" onClick={close}><span className="ic"><Building2 size={16} /></span><span><b>Estates & blocks</b><span>Plantation structure</span></span></Link>
-              {can("admin") && <Link to="/settings/users" className="dd-item" onClick={close}><span className="ic"><Users size={16} /></span><span><b>Users</b><span>Access and roles</span></span></Link>}
-              <Link to="/settings/models" className="dd-item" onClick={close}><span className="ic"><Cpu size={16} /></span><span><b>AI models</b><span>Accuracy and limitations</span></span></Link>
+              <Link to="/settings/estates" className="dd-item" onClick={close}><span className="ic"><Building2 size={16} /></span><span><b>Estates & blocks</b></span></Link>
+              {can("admin") && <Link to="/settings/users" className="dd-item" onClick={close}><span className="ic"><Users size={16} /></span><span><b>Users</b></span></Link>}
+              <Link to="/settings/models" className="dd-item" onClick={close}><span className="ic"><Cpu size={16} /></span><span><b>AI models</b></span></Link>
               <div className="dd-sep" />
               <button className="dd-item" onClick={() => { close(); logout(); nav("/login"); }}><span className="ic"><LogOut size={16} /></span><span><b>Sign out</b></span></button>
             </>}
           </Menu>
         </div>
         {!settings && (
-          <nav className="topnav-row r2" aria-label="Pollination Intelligence">
+          <nav className="topnav-row r2" aria-label="Primary navigation">
             <Tab to="/" end icon={<Home size={15} />}>Overview</Tab>
-            <span className="tab-module" style={{ marginLeft: 8 }}><Flower2 size={15} />Pollination</span>
-            <Tab to="/pollination" end icon={<LayoutDashboard size={15} />}>Dashboard</Tab>
-            <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
-            <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
-            <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
-            <Tab to="/pollination/conditions" icon={<Gauge size={15} />}>Conditions</Tab>
-            {can("agronomist", "admin") && <Tab to="/pollination/review" icon={<BadgeCheck size={15} />}
-              right={pending.data && pending.data.remaining > 0 ? <span className="count">{pending.data.remaining}</span> : undefined}>Expert review</Tab>}
-            <Tab to="/pollination/report" icon={<FileText size={15} />}>Reports</Tab>
+            <button type="button" className={`tab${inPollination || pollOpen ? " active" : ""}`} style={{ border: 0, background: inPollination || pollOpen ? undefined : "transparent", cursor: "pointer" }}
+              aria-expanded={pollOpen} onClick={() => setPollOpen((v) => !v)}>
+              <Flower2 size={15} />Pollination{pollOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+            {pollOpen && <>
+              <span className="tab-module" style={{ marginLeft: 4, paddingRight: 4, borderRightWidth: 1, height: 18 }} />
+              <Tab to="/pollination" end icon={<LayoutDashboard size={15} />}>Dashboard</Tab>
+              <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
+              <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
+              <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
+              <Tab to="/pollination/conditions" icon={<Gauge size={15} />}>Conditions</Tab>
+              {can("agronomist", "admin") && <Tab to="/pollination/review" icon={<BadgeCheck size={15} />}
+                right={pending.data && pending.data.remaining > 0 ? <span className="count">{pending.data.remaining}</span> : undefined}>Expert review</Tab>}
+              <Tab to="/pollination/report" icon={<FileText size={15} />}>Reports</Tab>
+            </>}
             <div className="spacer" />
-            {can("field", "admin") && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
+            {can("field", "admin") && (pollOpen || inPollination) && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
           </nav>
         )}
       </header>
