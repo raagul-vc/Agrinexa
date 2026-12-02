@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { BadgeCheck, Bug, Camera, Flower2, Grid3x3, Images, Sprout, TrendingUp } from "lucide-react";
+import { BadgeCheck, Bug, Camera, FileText, Flower2, Grid3x3, Images, TrendingUp } from "lucide-react";
 import { api, type Dashboard as D } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
 import { useAuth, useEstate, useLoad } from "../../state";
@@ -20,7 +20,8 @@ export default function Dashboard() {
         sub={<>{estate ? estate.name : "All estates"} {data?.data_classes.map((c) => <DataBadge key={c} c={c} />)}</>}
         actions={<>
           {can("field", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>}
-          <Link to="/pollination/census" className="btn"><Sprout size={16} />Field census</Link>
+          {can("agronomist", "admin") && (k?.pending_reviews ?? 0) > 0 && <Link to="/pollination/review" className="btn"><BadgeCheck size={16} />Review ({k?.pending_reviews})</Link>}
+          <Link to="/pollination/report" className="btn"><FileText size={16} />Reports</Link>
         </>} />
 
       <div className="grid g-4">

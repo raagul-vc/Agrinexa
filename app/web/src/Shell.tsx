@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BadgeCheck, Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FlaskConical, Flower2,
-  Gauge, FileText, Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
+  Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FlaskConical, Flower2,
+  Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
-import { useAuth, useEstate, useLoad } from "./state";
-import { api } from "./api";
+import { useAuth, useEstate } from "./state";
 import { initials } from "./ui";
 
 export const MODULES = [
@@ -53,7 +52,6 @@ export default function Shell() {
   const { user, logout, can } = useAuth();
   const { estates, estateId, setEstateId } = useEstate();
   const loc = useLocation(); const nav = useNavigate();
-  const pending = useLoad(() => (can("agronomist", "admin") ? api<{ remaining: number }>("/api/feature1/review-queue?limit=1") : Promise.resolve({ remaining: 0 })), [loc.pathname]);
   const settings = loc.pathname.startsWith("/settings") || loc.pathname.startsWith("/modules") || MODULES.some((m) => !m.live && loc.pathname.startsWith(`/${m.key}`));
   const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
   return (
@@ -103,10 +101,6 @@ export default function Shell() {
               <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
               <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
               <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
-              <Tab to="/pollination/conditions" icon={<Gauge size={15} />}>Conditions</Tab>
-              {can("agronomist", "admin") && <Tab to="/pollination/review" icon={<BadgeCheck size={15} />}
-                right={pending.data && pending.data.remaining > 0 ? <span className="count">{pending.data.remaining}</span> : undefined}>Expert review</Tab>}
-              <Tab to="/pollination/report" icon={<FileText size={15} />}>Reports</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
