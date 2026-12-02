@@ -9,7 +9,7 @@ Usage: C:/AgriNexaData/venv/Scripts/python.exe -I tools/e2e/ui_check.py --base h
 import argparse, json, os, sys, time
 from playwright.sync_api import sync_playwright
 
-ROUTES = ["/", "/pollination", "/map", "/pollination/capture", "/pollination/observations", "/pollination/census",
+ROUTES = ["/", "/pollination", "/learning", "/map", "/pollination/capture", "/pollination/observations", "/pollination/census",
           "/pollination/review", "/pollination/conditions", "/pollination/report", "/settings/estates", "/settings/users", "/settings/models", "/modules", "/simulator"]
 
 

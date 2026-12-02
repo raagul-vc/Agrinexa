@@ -10,7 +10,7 @@ import { initials } from "./ui";
 export const MODULES = [
   { n: 1, key: "pollination", name: "Pollination Intelligence", icon: Flower2, live: true,
     desc: "Inflorescence detection, video counting, field census, and weather." },
-  { n: 2, key: "learning", name: "Self-Learning Intelligence", icon: Brain, live: false,
+  { n: 2, key: "learning", name: "Self-Learning Intelligence", icon: Brain, live: true,
     desc: "Block yield, nutrient, and treatment analytics." },
   { n: 3, key: "simulator", name: "Scenario Simulator", icon: FlaskConical, live: false,
     desc: "What-if simulation for rainfall, fertiliser, and harvesting." },
@@ -54,6 +54,7 @@ export default function Shell() {
   const loc = useLocation(); const nav = useNavigate();
   const settings = loc.pathname.startsWith("/settings") || loc.pathname.startsWith("/modules") || MODULES.some((m) => !m.live && loc.pathname.startsWith(`/${m.key}`));
   const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
+  const inLearning = loc.pathname.startsWith("/learning");
   return (
     <div className="app">
       <header className="topnav">
@@ -72,7 +73,7 @@ export default function Shell() {
           <Menu label={<span className="txt">Modules</span>} icon={<LayoutGrid size={16} />}>
             {(close) => <>
               {MODULES.map((m) => (
-                <Link key={m.key} to={m.live ? "/pollination" : `/${m.key}`} className={`dd-item${m.live ? " live" : ""}`} onClick={close}>
+                <Link key={m.key} to={`/${m.key}`} className={`dd-item${m.live ? " live" : ""}`} onClick={close}>
                   <span className="ic"><m.icon size={17} /></span>
                   <span><b>{m.name} {m.live ? <span className="badge good" style={{ marginLeft: 4 }}>Live</span> : <span className="badge outline" style={{ marginLeft: 4 }}>Soon</span>}</b><span>Module {m.n}</span></span>
                 </Link>))}
@@ -101,6 +102,10 @@ export default function Shell() {
               <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
               <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
               <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
+            </>}
+            {inLearning && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><Brain size={15} />Self-Learning</span>
+              <Tab to="/learning" end icon={<LayoutDashboard size={15} />}>Yield &amp; DRIS</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}

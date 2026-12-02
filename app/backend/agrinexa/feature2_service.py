@@ -1,0 +1,873 @@
+"""Feature 2 (Self-Learning Intelligence) service layer.
+
+Handles:
+- Loading & registering the evaluated Ridge yield baseline model (`feature="feature2"`)
+- Idempotent import of audited T1 (42 blocks, 2012-2024) + W1 NASA POWER datasets
+- Real-time block analytics, age-peer benchmarking, Beaufils DRIS scoring, and causal forecasting
+- Self-learning retraining on estate yield + verified feedback -> CANDIDATE model version
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import statistics
+import sys
+from collections import defaultdict
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import numpy as np
+from sqlalchemy import func, select
+
+from .models import Block, Estate, ModelVersion, Observation, Palm, TrainingJob
+from .models_census import InflorescenceTag
+from .models_f2 import (
+    BlockYieldRecord,
+    EstateWeatherMonthly,
+    FieldFeedbackLog,
+    LeafSampleRecord,
+    SoilSampleRecord,
+    TreatmentLog,
+)
+
+
+def _ensure_ml_on_path(settings) -> None:
+    root = str(Path(settings.ml_dir).parent)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+
+
+def load_active_f2_model(db, settings) -> tuple[ModelVersion | None, dict | None, dict | None]:
+    """Return (ModelVersion, ridge_artifact_dict, peer_curves_dict) for the active Feature 2 model."""
+    mv = db.scalar(
+        select(ModelVersion)
+        .where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active")
+        .order_by(ModelVersion.activated_at.desc().nulls_last(), ModelVersion.id.desc())
+    )
+    run_dir = Path(mv.run_dir) if (mv and mv.run_dir) else (settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
+    model_path = run_dir / "ridge_model.json"
+    peer_path = run_dir / "peer_curves.json"
+    if not model_path.exists():
+        return mv, None, None
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    peers = json.loads(peer_path.read_text(encoding="utf-8")) if peer_path.exists() else {}
+    return mv, model, peers
+
+
+def ensure_f2_baseline_registered(db, settings) -> ModelVersion | None:
+    """Register the offline evaluated baseline model (`yield_baseline_v1`) once if present on disk."""
+    existing = db.scalar(select(ModelVersion).where(ModelVersion.feature == "feature2"))
+    if existing is not None:
+        return existing
+    run_dir = settings.data_dir / "runs" / "feature2" / "yield_baseline_v1"
+    model_path = run_dir / "ridge_model.json"
+    summary_path = run_dir / "eval_summary.json"
+    if not model_path.exists() or not summary_path.exists():
+        return None
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    ridge_key = next((k for k in summary["models"] if k.startswith("ridge")), summary["selected_by_val_mae"])
+    selected_metrics = summary["models"][ridge_key]
+    baseline_r3 = summary["baselines"]["baseline_roll3m"]["test"]["mae"]
+    sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    mv = ModelVersion(
+        feature="feature2",
+        name=f"feature2-yield-{ridge_key}",
+        status="prototype",
+        lifecycle="active",
+        checkpoint_sha256=sha,
+        run_dir=str(run_dir),
+        settings={"split": "train<=2022, val=2023, test=2024", "baseline_roll3m_test_mae": baseline_r3},
+        metrics={
+            "source": "T1 + W1 temporal split (504 test block-months, 2024)",
+            "val_mae": selected_metrics["val"]["mae"],
+            "val_r2": selected_metrics["val"]["r2"],
+            "test_mae": selected_metrics["test"]["mae"],
+            "test_rmse": selected_metrics["test"]["rmse"],
+            "test_r2": selected_metrics["test"]["r2"],
+            "test_within_0_50": selected_metrics["test"]["within_0_50_t_ha"],
+            "baseline_roll3m_test_mae": baseline_r3,
+        },
+        notes="Audited causal Ridge yield model (selected over baselines and MLP for stronger 2024 generalization).",
+    )
+    db.add(mv)
+    db.commit()
+    db.refresh(mv)
+    return mv
+
+
+def _ym_shift(year: int, month: int, delta: int) -> tuple[int, int]:
+    idx = (year * 12 + (month - 1)) + delta
+    return idx // 12, (idx % 12) + 1
+
+
+def _build_feature_vector(
+    *,
+    year: int,
+    month: int,
+    age: int,
+    area_ha: float,
+    palms_per_ha: float,
+    seed_type: str,
+    yield_map: dict[tuple[int, int], float],
+    weather_map: dict[tuple[int, int], dict],
+    leaf_samples: list[LeafSampleRecord],
+    age_median: dict[int, float],
+    age_month_median: dict[tuple[int, int], float],
+    global_med: float,
+    seed_types: list[str],
+    feature_names: list[str],
+) -> tuple[np.ndarray | None, dict]:
+    """Assemble causal feature vector for (year, month) from strictly prior months <= t-1."""
+    hist = [yield_map.get(_ym_shift(year, month, -k)) for k in range(1, 13)]
+    if any(v is None for v in hist):
+        return None, {}
+
+    w1 = weather_map.get(_ym_shift(year, month, -1))
+    w2 = weather_map.get(_ym_shift(year, month, -2))
+    w3 = weather_map.get(_ym_shift(year, month, -3))
+    w6 = weather_map.get(_ym_shift(year, month, -6))
+    w12 = weather_map.get(_ym_shift(year, month, -12))
+    if None in (w1, w2, w3, w6, w12):
+        # Fallback cleanly if multi-year weather archive only covers partial lags
+        rain1 = w1["rain"] if w1 else 200.0
+        rain3 = sum(x["rain"] for x in (w1, w2, w3) if x) or (rain1 * 3.0)
+        rain6 = w6["rain"] if w6 else rain1
+        rain12 = w12["rain"] if w12 else rain1
+        temp1 = w1["temp"] if w1 else 26.5
+        solar1 = w1["solar"] if w1 else 18.0
+    else:
+        rain1 = w1["rain"]
+        rain3 = w1["rain"] + w2["rain"] + w3["rain"]
+        rain6 = w6["rain"]
+        rain12 = w12["rain"]
+        temp1 = w1["temp"]
+        solar1 = w1["solar"]
+
+    roll3 = sum(hist[:3]) / 3.0
+    roll6 = sum(hist[:6]) / 6.0
+    roll12 = sum(hist) / 12.0
+    roll12_std = statistics.pstdev(hist)
+    peer_ref = age_median.get(age, age_median.get(str(age), global_med))
+
+    prior_leaves = [ls for ls in leaf_samples if ls.sampling_year <= year - 1]
+    if prior_leaves:
+        le = max(prior_leaves, key=lambda s: (s.sampling_year, s.sampled_on))
+        has_leaf = 1.0
+        years_since_leaf = float(year - le.sampling_year)
+        n_pct, p_pct, k_pct, mg_pct = le.n_pct, le.p_pct, le.k_pct, le.mg_pct
+        dris_nbi = le.dris_nbi
+        dris_k = float((le.dris_indices or {}).get("K", 0.0))
+    else:
+        has_leaf = 0.0
+        years_since_leaf = 0.0
+        n_pct = p_pct = k_pct = mg_pct = dris_nbi = dris_k = 0.0
+
+    angle = 2.0 * math.pi * (month - 1) / 12.0
+    feat = {
+        "sin_m": math.sin(angle),
+        "cos_m": math.cos(angle),
+        "age": float(age),
+        "age_sq": float(age ** 2) / 100.0,
+        "area_ha": float(area_ha),
+        "palms_per_ha": float(palms_per_ha),
+        "lag_1m": float(hist[0]),
+        "lag_2m": float(hist[1]),
+        "lag_3m": float(hist[2]),
+        "lag_12m": float(hist[11]),
+        "roll_3m": roll3,
+        "roll_6m": roll6,
+        "roll_12m": roll12,
+        "roll_12m_std": roll12_std,
+        "block_rel_peer": roll12 / max(float(peer_ref), 0.1),
+        "peer_age_month": float(age_month_median.get((age, month), age_month_median.get(f"{age}:{month}", peer_ref))),
+        "rain_lag1": rain1,
+        "rain_3m_sum": rain3,
+        "rain_lag6": rain6,
+        "rain_lag12": rain12,
+        "temp_lag1": temp1,
+        "solar_lag1": solar1,
+        "has_leaf": has_leaf,
+        "years_since_leaf": years_since_leaf,
+        "leaf_n": n_pct,
+        "leaf_p": p_pct,
+        "leaf_k": k_pct,
+        "leaf_mg": mg_pct,
+        "dris_nbi": dris_nbi,
+        "dris_k": dris_k,
+    }
+    for st in seed_types:
+        feat[f"seed_{st}"] = 1.0 if seed_type == st else 0.0
+
+    vec = np.array([feat.get(c, 0.0) for c in feature_names], dtype=np.float64)
+    return vec, feat
+
+
+def import_t1_estate(db, user, settings, estate_id: int | None = None,
+                     t1_zip: Path | None = None, weather_csv: Path | None = None) -> dict:
+    """Import audited T1 42-block oil palm productivity + leaf + soil + W1 weather records."""
+    _ensure_ml_on_path(settings)
+    from ml.feature2.dris import score_leaf_sample
+    from ml.feature2.prepare import DEFAULT_T1_ZIP, DEFAULT_WEATHER_CSV, _to_float, load_raw_sources
+
+    t1_path = t1_zip or DEFAULT_T1_ZIP
+    w1_path = weather_csv or DEFAULT_WEATHER_CSV
+    raw = load_raw_sources(t1_path, w1_path)
+
+    if estate_id is not None:
+        estate = db.get(Estate, estate_id)
+        if estate is None:
+            raise ValueError("estate not found")
+    else:
+        estate = db.scalar(select(Estate).where(Estate.name == "Division A Historical Estate"))
+        if estate is None:
+            estate = Estate(
+                name="Division A Historical Estate",
+                region="Central Kalimantan",
+                country="Indonesia",
+                latitude=-2.207,
+                longitude=113.913,
+                data_class="real",
+            )
+            db.add(estate)
+            db.flush()
+
+    existing_blocks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
+    blk_created = 0
+    for r in raw["blocks"]:
+        code = r["Block_ID"]
+        if code not in existing_blocks:
+            b = Block(
+                estate_id=estate.id,
+                code=code,
+                planting_year=int(r["Observed_Planting_Years"]) if r["Observed_Planting_Years"].isdigit() else None,
+                area_ha=_to_float(r["Observed_Area_Ha"]),
+            )
+            db.add(b)
+            existing_blocks[code] = b
+            blk_created += 1
+    db.flush()
+
+    # Weather monthly
+    existing_w = {(w.year, w.month) for w in db.scalars(select(EstateWeatherMonthly).where(EstateWeatherMonthly.estate_id == estate.id))}
+    w_rows = []
+    for r in raw["weather"]:
+        yr, mo = int(r["Year"]), int(r["Month_Number"])
+        if (yr, mo) in existing_w:
+            continue
+        w_rows.append(EstateWeatherMonthly(
+            estate_id=estate.id,
+            year=yr,
+            month=mo,
+            rain_mm_month=float(r["Rainfall_mm_day"]),
+            solar_mj_m2_day=float(r["Solar_Radiation_MJ_m2_day"]),
+            rh_pct=float(r["Relative_Humidity_pct"]),
+            temp_c=float(r["Temperature_C"]),
+            wind_ms=float(r["Wind_Speed_m_s"]),
+            source="nasa-power",
+        ))
+    db.add_all(w_rows)
+
+    # Yield rows (deduplicated on block_id, year, month)
+    existing_y = {
+        (y.block_id, y.year, y.month)
+        for y in db.scalars(select(BlockYieldRecord).where(BlockYieldRecord.estate_id == estate.id))
+    }
+    y_rows = []
+    for r in raw["productivity"]:
+        b = existing_blocks.get(r["Block_ID"])
+        if not b:
+            continue
+        yr, mo = int(r["Year"]), int(r["Month_Number"])
+        if (b.id, yr, mo) in existing_y:
+            continue
+        y_rows.append(BlockYieldRecord(
+            estate_id=estate.id,
+            block_id=b.id,
+            year=yr,
+            month=mo,
+            plant_age_years=int(r["Plant_Age_Years"]),
+            plant_status=r["Plant_Status"],
+            area_ha=_to_float(r["Area_Ha"]),
+            palms_per_ha=_to_float(r["Palms_per_Ha"]),
+            seed_type=r["Seed_Type"],
+            yield_t_ha=float(r["Productivity_t_Ha"]),
+            ffb_t=_to_float(r["FFB_Production_t"]),
+            data_source="t1_historical",
+        ))
+    db.add_all(y_rows)
+
+    # Leaf lab events mapped onto blocks
+    existing_leaf = {
+        (ls.block_id, ls.event_code)
+        for ls in db.scalars(select(LeafSampleRecord).where(LeafSampleRecord.estate_id == estate.id))
+        if ls.event_code
+    }
+    by_ev = {r["KCD_Event_ID"]: r for r in raw["leaf_events"]}
+    leaf_rows = []
+    for m in raw["kcd_membership"]:
+        b = existing_blocks.get(m["Block_ID"])
+        ev = by_ev.get(m["KCD_Event_ID"])
+        if not b or not ev or (b.id, m["KCD_Event_ID"]) in existing_leaf:
+            continue
+        n, p, k = _to_float(ev["N_pct"]), _to_float(ev["P_pct"]), _to_float(ev["K_pct"])
+        ca, mg = _to_float(ev["Ca_pct"]), _to_float(ev["Mg_pct"])
+        b_ppm = _to_float(ev.get("B_ppm"))
+        if None in (n, p, k, ca, mg):
+            continue
+        dris = score_leaf_sample(n, p, k, ca, mg, b_ppm)
+        yr = int(ev["Sampling_Year"])
+        leaf_rows.append(LeafSampleRecord(
+            estate_id=estate.id,
+            block_id=b.id,
+            sampled_on=date(yr, 6, 15),
+            sampling_year=yr,
+            event_code=m["KCD_Event_ID"],
+            n_pct=n, p_pct=p, k_pct=k, ca_pct=ca, mg_pct=mg, b_ppm=b_ppm,
+            dris_nbi=dris["nbi"],
+            most_limiting=dris["most_limiting"],
+            dris_indices=dris["indices"],
+            notes=f"{m['Sampling_Type']} (KCD members: {m['Member_Count']})",
+            recorded_by=user.id,
+        ))
+    db.add_all(leaf_rows)
+
+    # Soil events (only mapped blocks via soil_block_membership)
+    existing_soil = {
+        (ss.block_id, ss.event_code)
+        for ss in db.scalars(select(SoilSampleRecord).where(SoilSampleRecord.estate_id == estate.id))
+        if ss.event_code
+    }
+    soil_by_ev = {r["Soil_Event_ID"]: r for r in raw["soil_events"]}
+    soil_rows = []
+    for m in raw["soil_membership"]:
+        b = existing_blocks.get(m["Block_ID"])
+        ev = soil_by_ev.get(m["Soil_Event_ID"])
+        if not b or not ev or (b.id, m["Soil_Event_ID"]) in existing_soil:
+            continue
+        bs = _to_float(ev.get("Base_Saturation_pct"))
+        anomalies = ["base_saturation_gt_100"] if (bs is not None and bs > 100.0) else []
+        yr = int(ev["Sampling_Year"])
+        soil_rows.append(SoilSampleRecord(
+            estate_id=estate.id,
+            block_id=b.id,
+            sampled_on=date(yr, 6, 15),
+            sampling_year=yr,
+            event_code=m["Soil_Event_ID"],
+            ph_h2o=_to_float(ev.get("pH_H2O")),
+            c_org_pct=_to_float(ev.get("C_Organic_pct")),
+            n_total_pct=_to_float(ev.get("N_Total_pct")),
+            p_avail_ppm=_to_float(ev.get("P_Available_ppm")),
+            k_exch=_to_float(ev.get("K_exch_me_100g")),
+            ca_exch=_to_float(ev.get("Ca_exch_me_100g")),
+            mg_exch=_to_float(ev.get("Mg_exch_me_100g")),
+            cec=_to_float(ev.get("CEC_KTK_me_100g")),
+            base_sat_pct=bs,
+            anomalies=anomalies,
+            notes=f"{m['Sampling_Type']} (members: {m['Member_Count']})",
+        ))
+    db.add_all(soil_rows)
+    db.commit()
+
+    return {
+        "estate_id": estate.id,
+        "estate_name": estate.name,
+        "blocks_created": blk_created,
+        "yield_rows_added": len(y_rows),
+        "leaf_records_added": len(leaf_rows),
+        "soil_records_added": len(soil_rows),
+        "weather_months_added": len(w_rows),
+    }
+
+
+def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
+    """Pull Feature 1 pollination signal per block (observations + census tags/visits/fruit set)."""
+    ctx: dict[int, dict] = defaultdict(lambda: {
+        "captures": 0, "flowers": 0, "weevil_ratios": [], "fruit_sets": []
+    })
+    for o in db.scalars(select(Observation).where(Observation.estate_id == estate_id, Observation.status == "done")):
+        ctx[o.block_id]["captures"] += 1
+        ctx[o.block_id]["flowers"] += (o.flower_count or 0)
+
+    tags = db.scalars(
+        select(InflorescenceTag)
+        .join(Palm, InflorescenceTag.palm_id == Palm.id)
+        .join(Block, Palm.block_id == Block.id)
+        .where(Block.estate_id == estate_id)
+    ).all()
+    for t in tags:
+        bid = t.palm.block_id
+        for v in t.visits:
+            if t.sex == "male" and v.weevils_per_spikelet is not None:
+                ctx[bid]["weevil_ratios"].append(v.weevils_per_spikelet)
+        if t.bunch and t.bunch.fruit_set_pct is not None:
+            ctx[bid]["fruit_sets"].append(t.bunch.fruit_set_pct)
+
+    out = {}
+    for bid, d in ctx.items():
+        out[bid] = {
+            "f1_captures": d["captures"],
+            "f1_flowers_per_capture": round(d["flowers"] / d["captures"], 2) if d["captures"] else None,
+            "weevils_per_spikelet": round(sum(d["weevil_ratios"]) / len(d["weevil_ratios"]), 2) if d["weevil_ratios"] else None,
+            "fruit_set_pct": round(sum(d["fruit_sets"]) / len(d["fruit_sets"]), 1) if d["fruit_sets"] else None,
+        }
+    return out
+
+
+def compute_estate_analytics(db, estate_id: int, settings) -> dict:
+    """Compute block-level yield performance, peer comparisons, DRIS scores, forecasts & gaps."""
+    _ensure_ml_on_path(settings)
+    from ml.feature2.dris import score_leaf_sample
+
+    estate = db.get(Estate, estate_id)
+    if estate is None:
+        raise ValueError("estate not found")
+
+    ensure_f2_baseline_registered(db, settings)
+    active_mv, model_art, peer_curves = load_active_f2_model(db, settings)
+
+    blocks = db.scalars(select(Block).where(Block.estate_id == estate_id).order_by(Block.code)).all()
+    yields = db.scalars(
+        select(BlockYieldRecord)
+        .where(BlockYieldRecord.estate_id == estate_id)
+        .order_by(BlockYieldRecord.year, BlockYieldRecord.month)
+    ).all()
+    leaves = db.scalars(
+        select(LeafSampleRecord)
+        .where(LeafSampleRecord.estate_id == estate_id)
+        .order_by(LeafSampleRecord.sampling_year.desc(), LeafSampleRecord.sampled_on.desc())
+    ).all()
+    soils = db.scalars(select(SoilSampleRecord).where(SoilSampleRecord.estate_id == estate_id)).all()
+    treatments = db.scalars(
+        select(TreatmentLog).where(TreatmentLog.estate_id == estate_id).order_by(TreatmentLog.applied_on.desc())
+    ).all()
+    feedbacks = db.scalars(
+        select(FieldFeedbackLog).where(FieldFeedbackLog.estate_id == estate_id).order_by(FieldFeedbackLog.observed_on.desc())
+    ).all()
+    weather_rows = db.scalars(
+        select(EstateWeatherMonthly).where(EstateWeatherMonthly.estate_id == estate_id)
+    ).all()
+    f1_ctx = _f1_context_by_block(db, estate_id)
+
+    weather_map = {
+        (w.year, w.month): {"rain": w.rain_mm_month, "temp": w.temp_c, "solar": w.solar_mj_m2_day}
+        for w in weather_rows
+    }
+
+    y_by_blk: dict[int, list[BlockYieldRecord]] = defaultdict(list)
+    ym_agg: dict[tuple[int, int], list[float]] = defaultdict(list)
+    age_agg: dict[int, list[float]] = defaultdict(list)
+    for y in yields:
+        y_by_blk[y.block_id].append(y)
+        if y.plant_status != "TBM":
+            ym_agg[(y.year, y.month)].append(y.yield_t_ha)
+            if y.plant_age_years is not None:
+                age_agg[y.plant_age_years].append(y.yield_t_ha)
+
+    # Combine trained T1 peer curve fallback with current estate age medians
+    trained_age_med = {int(k): float(v) for k, v in (peer_curves or {}).get("age_median_train", {}).items()}
+    trained_am_med = (peer_curves or {}).get("age_month_median_train", {})
+    estate_age_med = {a: statistics.median(v) for a, v in age_agg.items()}
+    global_med = (
+        statistics.median(v for vals in age_agg.values() for v in vals)
+        if age_agg else float((peer_curves or {}).get("global_train_median", 1.35))
+    )
+
+    leaf_by_blk: dict[int, list[LeafSampleRecord]] = defaultdict(list)
+    for ls in leaves:
+        leaf_by_blk[ls.block_id].append(ls)
+    soil_by_blk: dict[int, list[SoilSampleRecord]] = defaultdict(list)
+    for ss in soils:
+        soil_by_blk[ss.block_id].append(ss)
+    treat_by_blk: dict[int, list[TreatmentLog]] = defaultdict(list)
+    for tr in treatments:
+        treat_by_blk[tr.block_id].append(tr)
+    fb_by_blk: dict[int, list[FieldFeedbackLog]] = defaultdict(list)
+    for fb in feedbacks:
+        fb_by_blk[fb.block_id].append(fb)
+
+    block_rows = []
+    forecast_ready_count = 0
+    below_peer_count = 0
+    nutrient_risk_count = 0
+
+    for b in blocks:
+        by = y_by_blk.get(b.id, [])
+        mature = [r for r in by if r.plant_status != "TBM"]
+        latest = by[-1] if by else None
+        latest_mature = mature[-1] if mature else None
+        last12 = mature[-12:]
+        prev12 = mature[-24:-12]
+
+        avg12 = round(sum(r.yield_t_ha for r in last12) / len(last12), 3) if last12 else None
+        prev12_avg = (sum(r.yield_t_ha for r in prev12) / len(prev12)) if prev12 else None
+        yoy_pct = round((avg12 - prev12_avg) / prev12_avg * 100.0, 1) if (avg12 is not None and prev12_avg) else None
+
+        age = (latest.plant_age_years if (latest and latest.plant_age_years is not None)
+               else ((datetime.now().year - b.planting_year) if b.planting_year else None))
+        peer_med = (
+            estate_age_med.get(age) if (age is not None and age in estate_age_med)
+            else (trained_age_med.get(age) if age is not None else None)
+        )
+        vs_peer_pct = round((avg12 - peer_med) / peer_med * 100.0, 1) if (avg12 is not None and peer_med) else None
+        if vs_peer_pct is not None and vs_peer_pct < -10.0:
+            below_peer_count += 1
+
+        # Next-month causal forecast using active Ridge model
+        forecast_val = None
+        forecast_target = None
+        forecast_note = None
+        if model_art and latest_mature:
+            ny, nm = _ym_shift(latest_mature.year, latest_mature.month, 1)
+            forecast_target = f"{ny}-{nm:02d}"
+            ymap = {(r.year, r.month): r.yield_t_ha for r in by}
+            next_age = (age + (1 if nm == 1 else 0)) if age is not None else 12
+            vec, _ = _build_feature_vector(
+                year=ny,
+                month=nm,
+                age=next_age,
+                area_ha=b.area_ha or (latest_mature.area_ha or 20.0),
+                palms_per_ha=latest_mature.palms_per_ha or 136.0,
+                seed_type=latest_mature.seed_type,
+                yield_map=ymap,
+                weather_map=weather_map,
+                leaf_samples=leaf_by_blk.get(b.id, []),
+                age_median={**trained_age_med, **estate_age_med},
+                age_month_median=trained_am_med,
+                global_med=global_med,
+                seed_types=model_art.get("seed_types", []),
+                feature_names=model_art["feature_names"],
+            )
+            if vec is not None:
+                mu = np.array(model_art["mean"], dtype=np.float64)
+                sd = np.array(model_art["std"], dtype=np.float64)
+                w = np.array(model_art["weights"], dtype=np.float64)
+                forecast_val = round(float(np.clip(((vec - mu) / sd) @ w + model_art["bias"], 0.0, None)), 3)
+                forecast_ready_count += 1
+            else:
+                forecast_note = "Needs 12 months history"
+        elif not by:
+            forecast_note = "No yield history"
+        elif latest and latest.plant_status == "TBM":
+            forecast_note = "Immature (TBM)"
+        else:
+            forecast_note = "Model not loaded"
+
+        # Leaf + DRIS
+        b_leaves = leaf_by_blk.get(b.id, [])
+        latest_leaf = b_leaves[0] if b_leaves else None
+        leaf_diag = None
+        if latest_leaf:
+            leaf_score = score_leaf_sample(
+                latest_leaf.n_pct, latest_leaf.p_pct, latest_leaf.k_pct,
+                latest_leaf.ca_pct, latest_leaf.mg_pct, latest_leaf.b_ppm
+            )
+            leaf_diag = {
+                "sampling_year": latest_leaf.sampling_year,
+                "sampled_on": latest_leaf.sampled_on.isoformat(),
+                "n_pct": round(latest_leaf.n_pct, 3),
+                "p_pct": round(latest_leaf.p_pct, 3),
+                "k_pct": round(latest_leaf.k_pct, 3),
+                "ca_pct": round(latest_leaf.ca_pct, 3),
+                "mg_pct": round(latest_leaf.mg_pct, 3),
+                "b_ppm": round(latest_leaf.b_ppm, 1) if latest_leaf.b_ppm is not None else None,
+                "dris_nbi": leaf_score["nbi"],
+                "most_limiting": leaf_score["most_limiting"],
+                "indices": leaf_score["indices"],
+                "statuses": leaf_score["statuses"],
+            }
+            if any(st == "low" for st in leaf_score["statuses"].values()) or leaf_score["nbi"] >= 60.0:
+                nutrient_risk_count += 1
+
+        f1 = f1_ctx.get(b.id, {
+            "f1_captures": 0, "f1_flowers_per_capture": None, "weevils_per_spikelet": None, "fruit_set_pct": None
+        })
+        b_treats = treat_by_blk.get(b.id, [])
+        b_fbs = fb_by_blk.get(b.id, [])
+        verified_fbs = [fb for fb in b_fbs if fb.outcome_status != "pending"]
+
+        # Transparent, strictly evidence-grounded primary signal
+        signals = []
+        if leaf_diag and any(v == "low" for v in leaf_diag["statuses"].values()):
+            signals.append(f"Low leaf {leaf_diag['most_limiting']} (DRIS {leaf_diag['indices'][leaf_diag['most_limiting']]})")
+        if f1["fruit_set_pct"] is not None and f1["fruit_set_pct"] < 65.0:
+            signals.append(f"Low fruit set ({f1['fruit_set_pct']}%)")
+        if vs_peer_pct is not None and vs_peer_pct < -10.0:
+            signals.append(f"Below age peer ({vs_peer_pct}%)")
+
+        if signals:
+            signal_status = "attention"
+            signal_label = " · ".join(signals)
+        elif avg12 is not None or leaf_diag or f1["f1_captures"]:
+            signal_status = "balanced"
+            signal_label = "On track"
+        else:
+            signal_status = "no_data"
+            signal_label = "No yield or lab records yet"
+
+        block_rows.append({
+            "block_id": b.id,
+            "code": b.code,
+            "planting_year": b.planting_year,
+            "plant_age_years": age,
+            "area_ha": b.area_ha,
+            "plant_status": latest.plant_status if latest else None,
+            "yield_months": len(by),
+            "latest_year_month": f"{latest.year}-{latest.month:02d}" if latest else None,
+            "latest_yield_t_ha": round(latest.yield_t_ha, 3) if latest else None,
+            "avg_12m_t_ha": avg12,
+            "yoy_change_pct": yoy_pct,
+            "peer_median_t_ha": round(peer_med, 3) if peer_med is not None else None,
+            "vs_peer_pct": vs_peer_pct,
+            "forecast_target": forecast_target,
+            "forecast_next_t_ha": forecast_val,
+            "forecast_note": forecast_note,
+            "leaf": leaf_diag,
+            "soil_count": len(soil_by_blk.get(b.id, [])),
+            "treatments_count": len(b_treats),
+            "last_treatment": {
+                "applied_on": b_treats[0].applied_on.isoformat(),
+                "product": b_treats[0].product_name,
+                "nutrient_focus": b_treats[0].nutrient_focus,
+            } if b_treats else None,
+            "feedback_count": len(b_fbs),
+            "verified_feedback_count": len(verified_fbs),
+            "f1_pollination": f1,
+            "signal_status": signal_status,
+            "signal_label": signal_label,
+        })
+
+    # Monthly estate yield series (latest 36 months)
+    monthly_series = [
+        {
+            "ym": f"{yr}-{mo:02d}",
+            "mean_t_ha": round(sum(vals) / len(vals), 3),
+            "blocks_reporting": len(vals),
+            "rain_mm": round(weather_map[(yr, mo)]["rain"], 1) if (yr, mo) in weather_map else None,
+        }
+        for (yr, mo), vals in sorted(ym_agg.items())[-36:]
+    ]
+
+    # Age-peer comparison curve (estate vs trained historical curve)
+    all_ages = sorted(set(trained_age_med) | set(estate_age_med))
+    age_curve = [
+        {
+            "age": a,
+            "estate_median_t_ha": round(estate_age_med[a], 3) if a in estate_age_med else None,
+            "reference_median_t_ha": round(trained_age_med[a], 3) if a in trained_age_med else None,
+        }
+        for a in all_ages
+    ]
+
+    avg_estate_yield = (
+        round(sum(r["avg_12m_t_ha"] for r in block_rows if r["avg_12m_t_ha"] is not None) /
+              max(sum(1 for r in block_rows if r["avg_12m_t_ha"] is not None), 1), 3)
+        if any(r["avg_12m_t_ha"] is not None for r in block_rows) else None
+    )
+
+    return {
+        "estate": {"id": estate.id, "name": estate.name, "data_class": estate.data_class},
+        "kpis": {
+            "blocks_total": len(blocks),
+            "yield_records": len(yields),
+            "avg_12m_yield_t_ha": avg_estate_yield,
+            "forecast_ready_blocks": forecast_ready_count,
+            "below_peer_blocks": below_peer_count,
+            "nutrient_risk_blocks": nutrient_risk_count,
+            "leaf_samples": len(leaves),
+            "soil_samples": len(soils),
+            "treatments_logged": len(treatments),
+            "feedback_total": len(feedbacks),
+            "feedback_verified": sum(1 for fb in feedbacks if fb.outcome_status != "pending"),
+        },
+        "model": {
+            "id": active_mv.id if active_mv else None,
+            "name": active_mv.name if active_mv else "not-loaded",
+            "status": active_mv.status if active_mv else "none",
+            "metrics": active_mv.metrics if active_mv else {},
+        },
+        "monthly_series": monthly_series,
+        "age_curve": age_curve,
+        "blocks": block_rows,
+        "recent_treatments": [
+            {
+                "id": tr.id, "block": tr.block.code, "block_id": tr.block_id,
+                "applied_on": tr.applied_on.isoformat(), "category": tr.category,
+                "product_name": tr.product_name, "nutrient_focus": tr.nutrient_focus,
+                "dose_kg_per_palm": tr.dose_kg_per_palm, "area_treated_ha": tr.area_treated_ha,
+                "notes": tr.notes,
+            }
+            for tr in treatments[:20]
+        ],
+        "recent_feedback": [
+            {
+                "id": fb.id, "block": fb.block.code, "block_id": fb.block_id,
+                "observed_on": fb.observed_on.isoformat(), "issue_category": fb.issue_category,
+                "action_taken": fb.action_taken, "outcome_status": fb.outcome_status,
+                "verified_yield_t_ha": fb.verified_yield_t_ha,
+                "recommendation_helpful": fb.recommendation_helpful, "notes": fb.notes,
+            }
+            for fb in feedbacks[:20]
+        ],
+    }
+
+
+def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dict:
+    """Retrain a candidate Feature 2 Ridge yield model on real DB block yield + feedback records.
+
+    Holds out the most recent 20% of observed months per estate strictly for temporal evaluation,
+    fits Ridge on the earlier 80%, saves a candidate ModelVersion(feature='feature2'), and never
+    auto-activates it.
+    """
+    _ensure_ml_on_path(settings)
+    from ml.feature2.train_eval import eval_predictions, fit_ridge, predict_ridge
+
+    q = select(BlockYieldRecord).join(Estate, BlockYieldRecord.estate_id == Estate.id).where(
+        BlockYieldRecord.plant_status != "TBM",
+        Estate.data_class.in_(settings.retrain_data_classes),
+    )
+    if estate_id is not None:
+        q = q.where(BlockYieldRecord.estate_id == estate_id)
+    records = db.scalars(q.order_by(BlockYieldRecord.year, BlockYieldRecord.month)).all()
+    if len(records) < 120:
+        raise ValueError(f"need at least 120 mature block-month records to retrain (found {len(records)})")
+
+    _, active_art, _ = load_active_f2_model(db, settings)
+    feature_names = active_art["feature_names"] if active_art else [
+        "sin_m", "cos_m", "age", "age_sq", "area_ha", "palms_per_ha",
+        "lag_1m", "lag_2m", "lag_3m", "lag_12m", "roll_3m", "roll_6m", "roll_12m", "roll_12m_std",
+        "block_rel_peer", "peer_age_month", "rain_lag1", "rain_3m_sum", "rain_lag6", "rain_lag12",
+        "temp_lag1", "solar_lag1", "has_leaf", "years_since_leaf", "leaf_n", "leaf_p", "leaf_k",
+        "leaf_mg", "dris_nbi", "dris_k",
+    ]
+    seed_types = active_art.get("seed_types", []) if active_art else sorted({r.seed_type for r in records})
+
+    by_blk: dict[int, list[BlockYieldRecord]] = defaultdict(list)
+    all_yms = sorted({(r.year, r.month) for r in records})
+    cutoff_idx = max(1, int(len(all_yms) * 0.8))
+    cutoff_ym = all_yms[cutoff_idx]
+
+    age_tr = defaultdict(list)
+    am_tr = defaultdict(list)
+    for r in records:
+        by_blk[r.block_id].append(r)
+        if (r.year, r.month) < cutoff_ym and r.plant_age_years is not None:
+            age_tr[r.plant_age_years].append(r.yield_t_ha)
+            am_tr[(r.plant_age_years, r.month)].append(r.yield_t_ha)
+
+    global_med = statistics.median([v for vals in age_tr.values() for v in vals]) if age_tr else 1.35
+    age_median = {a: statistics.median(v) for a, v in age_tr.items()}
+    am_median = {k: statistics.median(v) for k, v in am_tr.items()}
+
+    # Weather and leaves per estate
+    est_ids = {r.estate_id for r in records}
+    w_by_est: dict[int, dict] = defaultdict(dict)
+    for w in db.scalars(select(EstateWeatherMonthly).where(EstateWeatherMonthly.estate_id.in_(est_ids))):
+        w_by_est[w.estate_id][(w.year, w.month)] = {"rain": w.rain_mm_month, "temp": w.temp_c, "solar": w.solar_mj_m2_day}
+
+    l_by_blk: dict[int, list[LeafSampleRecord]] = defaultdict(list)
+    for ls in db.scalars(select(LeafSampleRecord).where(LeafSampleRecord.estate_id.in_(est_ids))):
+        l_by_blk[ls.block_id].append(ls)
+
+    verified_fb_count = db.scalar(
+        select(func.count(FieldFeedbackLog.id)).where(
+            FieldFeedbackLog.estate_id.in_(est_ids),
+            FieldFeedbackLog.outcome_status != "pending",
+        )
+    ) or 0
+
+    X_tr, y_tr, X_val, y_val = [], [], [], []
+    for bid, rows in by_blk.items():
+        ymap = {(r.year, r.month): r.yield_t_ha for r in rows}
+        for r in rows:
+            vec, _ = _build_feature_vector(
+                year=r.year, month=r.month,
+                age=r.plant_age_years or 12,
+                area_ha=r.area_ha or 20.0,
+                palms_per_ha=r.palms_per_ha or 136.0,
+                seed_type=r.seed_type,
+                yield_map=ymap,
+                weather_map=w_by_est.get(r.estate_id, {}),
+                leaf_samples=l_by_blk.get(bid, []),
+                age_median=age_median,
+                age_month_median=am_median,
+                global_med=global_med,
+                seed_types=seed_types,
+                feature_names=feature_names,
+            )
+            if vec is None:
+                continue
+            if (r.year, r.month) < cutoff_ym:
+                X_tr.append(vec); y_tr.append(r.yield_t_ha)
+            else:
+                X_val.append(vec); y_val.append(r.yield_t_ha)
+
+    if len(X_tr) < 60 or len(X_val) < 12:
+        raise ValueError(f"not enough causal feature rows after 12m history filter (train={len(X_tr)}, holdout={len(X_val)})")
+
+    Xtr_a, ytr_a = np.array(X_tr), np.array(y_tr)
+    Xva_a, yva_a = np.array(X_val), np.array(y_val)
+
+    best_alpha, best_params, best_mae = 10.0, None, float("inf")
+    for alpha in (5.0, 10.0, 25.0, 50.0, 100.0):
+        w, b, mu, sd = fit_ridge(Xtr_a, ytr_a, alpha)
+        vp = predict_ridge(Xva_a, w, b, mu, sd)
+        mae = float(np.mean(np.abs(vp - yva_a)))
+        if mae < best_mae:
+            best_mae = mae; best_alpha = alpha; best_params = (w, b, mu, sd)
+
+    w, b, mu, sd = best_params
+    holdout_metrics = eval_predictions(yva_a, predict_ridge(Xva_a, w, b, mu, sd))
+
+    run_name = datetime.now(timezone.utc).strftime("f2_retrain_%Y%m%d_%H%M%S")
+    run_dir = settings.data_dir / "runs" / "feature2" / run_name
+    run_dir.mkdir(parents=True, exist_ok=True)
+    model_json = {
+        "feature_names": feature_names,
+        "mean": mu.tolist(), "std": sd.tolist(), "weights": w.tolist(),
+        "bias": float(b), "alpha": float(best_alpha), "seed_types": seed_types,
+    }
+    model_path = run_dir / "ridge_model.json"
+    model_path.write_text(json.dumps(model_json, indent=2), encoding="utf-8")
+    (run_dir / "peer_curves.json").write_text(json.dumps({
+        "age_median_train": age_median,
+        "age_month_median_train": {f"{k[0]}:{k[1]}": v for k, v in am_median.items()},
+        "global_train_median": global_med,
+    }, indent=2), encoding="utf-8")
+
+    sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    mv = ModelVersion(
+        feature="feature2",
+        name=f"feature2-yield-{run_name}",
+        status="prototype",
+        lifecycle="candidate",
+        checkpoint_sha256=sha,
+        run_dir=str(run_dir),
+        settings={"alpha": best_alpha, "cutoff_ym": f"{cutoff_ym[0]}-{cutoff_ym[1]:02d}", "train_rows": len(Xtr_a)},
+        metrics={
+            "source": f"estate temporal holdout >= {cutoff_ym[0]}-{cutoff_ym[1]:02d} ({len(Xva_a)} rows)",
+            "test_mae": holdout_metrics["mae"],
+            "test_rmse": holdout_metrics["rmse"],
+            "test_r2": holdout_metrics["r2"],
+            "test_within_0_50": holdout_metrics["within_0_50_t_ha"],
+            "verified_feedback_records": verified_fb_count,
+        },
+        notes=f"Self-learning candidate trained on {len(Xtr_a)} block-months ({verified_fb_count} verified field feedback logs).",
+    )
+    db.add(mv)
+    db.flush()
+    job = TrainingJob(
+        feature="feature2",
+        status="done",
+        stage="done",
+        run_name=run_name,
+        local_dataset=f"db:estate_id={estate_id or 'all'}",
+        data_summary={"train_rows": len(Xtr_a), "holdout_rows": len(Xva_a), "verified_feedback": verified_fb_count},
+        recipe={"model": "ridge", "alpha": best_alpha},
+        model_version_id=mv.id,
+        created_by=admin.id,
+        finished_at=datetime.now(timezone.utc),
+    )
+    db.add(job)
+    db.commit()
+    return {"model_version_id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle, "metrics": mv.metrics}

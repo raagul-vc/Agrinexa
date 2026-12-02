@@ -3,7 +3,7 @@
   <br/><br/>
 
   **AI-Powered Oil Palm Plantation Intelligence Platform**  
-  *Current live scope: **Feature 1 — Pollination Intelligence**: inflorescence detection & counting, field census, weather context, and agronomist review.*
+  *Current live scope: **Feature 1 — Pollination Intelligence** & **Feature 2 — Self-Learning Intelligence**.*
 </div>
 
 <p align="center">
@@ -32,7 +32,7 @@ flowchart LR
 | # | Module | Status | Scope |
 |---|---|---|---|
 | **1** | **Pollination Intelligence** | **Live (Prototype)** | Inflorescence detection & counting (photo/video), field census (male/female tags, weevil counts, measured fruit-set), 7-day weather context, block map, expert review |
-| **2** | **Self-Learning Intelligence** | Planned | Block profiles integrating yield, nutrients, treatments, and verified feedback |
+| **2** | **Self-Learning Intelligence** | **Live (Prototype)** | Block yield & age-peer analytics, causal next-month yield forecast, Beaufils DRIS leaf nutrient scoring, treatments & verified field feedback loop, candidate retraining |
 | **3** | **Scenario Simulator** | Planned | What-if modelling for rainfall, fertiliser timing, and harvesting |
 | **4** | **Inspection Agent** | Planned | Field inspection prioritisation from worker photos and voice reports |
 | **5** | **Plantation Network** | Planned | Edge models near sensors and cross-estate learning |
@@ -130,9 +130,10 @@ app/backend/agrinexa/   FastAPI backend (platform core + feature1 + field census
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
+ml/feature2/            Beaufils DRIS scoring, causal panel prep & Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
-tests/                  32 unit & API tests (pytest)
-docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion Report
+tests/                  41 unit & API tests (pytest)
+docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion & Module 2 reports
 reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 ```
 

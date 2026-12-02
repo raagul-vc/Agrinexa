@@ -52,7 +52,7 @@ export default function Home() {
         <div className="card-head"><h3>Platform modules</h3><span className="sub">{MODULES.length} features</span></div>
         <div>
           {MODULES.map((m) => (
-            <Link key={m.key} to={m.live ? "/pollination" : `/${m.key}`} className="list-row" style={{ color: "inherit", textDecoration: "none", justifyContent: "space-between", flexWrap: "wrap" }}>
+            <Link key={m.key} to={`/${m.key}`} className="list-row" style={{ color: "inherit", textDecoration: "none", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 240, flex: 1 }}>
                 <div className="ic" style={{ width: 38, height: 38, borderRadius: 10, display: "grid", placeItems: "center", flex: "none",
                   background: m.live ? "var(--brand)" : "var(--surface-3)", color: m.live ? "#fff" : "var(--ink-2)" }}>

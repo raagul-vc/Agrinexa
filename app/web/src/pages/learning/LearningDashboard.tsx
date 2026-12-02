@@ -1,0 +1,581 @@
+import { useState } from "react";
+import {
+  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, FlaskConical, Leaf, Plus, RefreshCw, TrendingUp,
+} from "lucide-react";
+import { api } from "../../api";
+import { AreaChart, BarChart } from "../../charts";
+import { useAuth, useEstate, useLoad, useToast } from "../../state";
+import { Card, DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
+
+interface BlockRow {
+  block_id: number; code: string; planting_year: number | null; plant_age_years: number | null;
+  area_ha: number | null; plant_status: string | null; yield_months: number;
+  latest_year_month: string | null; latest_yield_t_ha: number | null; avg_12m_t_ha: number | null;
+  yoy_change_pct: number | null; peer_median_t_ha: number | null; vs_peer_pct: number | null;
+  forecast_target: string | null; forecast_next_t_ha: number | null; forecast_note: string | null;
+  leaf: {
+    sampling_year: number; sampled_on: string; n_pct: number; p_pct: number; k_pct: number;
+    ca_pct: number; mg_pct: number; b_ppm: number | null; dris_nbi: number;
+    most_limiting: string; indices: Record<string, number>; statuses: Record<string, string>;
+  } | null;
+  soil_count: number; treatments_count: number;
+  last_treatment: { applied_on: string; product: string; nutrient_focus: string } | null;
+  feedback_count: number; verified_feedback_count: number;
+  f1_pollination: { f1_captures: number; f1_flowers_per_capture: number | null; weevils_per_spikelet: number | null; fruit_set_pct: number | null };
+  signal_status: "attention" | "balanced" | "no_data"; signal_label: string;
+}
+
+interface F2Overview {
+  estate: { id: number; name: string; data_class: string };
+  kpis: {
+    blocks_total: number; yield_records: number; avg_12m_yield_t_ha: number | null;
+    forecast_ready_blocks: number; below_peer_blocks: number; nutrient_risk_blocks: number;
+    leaf_samples: number; soil_samples: number; treatments_logged: number;
+    feedback_total: number; feedback_verified: number;
+  };
+  model: { id: number | null; name: string; status: string; metrics: Record<string, any> };
+  monthly_series: { ym: string; mean_t_ha: number; blocks_reporting: number; rain_mm: number | null }[];
+  age_curve: { age: number; estate_median_t_ha: number | null; reference_median_t_ha: number | null }[];
+  blocks: BlockRow[];
+  recent_treatments: {
+    id: number; block: string; block_id: number; applied_on: string; category: string;
+    product_name: string; nutrient_focus: string; dose_kg_per_palm: number | null; area_treated_ha: number | null; notes: string;
+  }[];
+  recent_feedback: {
+    id: number; block: string; block_id: number; observed_on: string; issue_category: string;
+    action_taken: string; outcome_status: string; verified_yield_t_ha: number | null; recommendation_helpful: boolean | null; notes: string;
+  }[];
+}
+
+interface ModelsResp {
+  models: {
+    id: number; name: string; lifecycle: string; status: string; live: boolean;
+    metrics: Record<string, any>; notes: string; created_at: string; activated_at: string | null;
+  }[];
+}
+
+type TabKey = "overview" | "dris" | "actions" | "models";
+type ModalKind = null | "yield" | "leaf" | "treatment" | "feedback";
+
+const NUT_TONE: Record<string, string> = { optimal: "good", low: "bad", high: "warn", missing: "outline" };
+const OUTCOME_TONE: Record<string, string> = { improved: "good", pending: "info", no_change: "warn", declined: "bad" };
+
+export default function LearningDashboard() {
+  const { estate, estateId, setEstateId, reload: reloadEstates } = useEstate();
+  const { can } = useAuth();
+  const toast = useToast();
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [modal, setModal] = useState<ModalKind>(null);
+  const [detailBlockId, setDetailBlockId] = useState<number | null>(null);
+  const [busyImport, setBusyImport] = useState(false);
+  const [busyRetrain, setBusyRetrain] = useState(false);
+
+  const { data, error, loading, reload } = useLoad(
+    () => (estateId ? api<F2Overview>(`/api/feature2/overview?estate_id=${estateId}`) : Promise.resolve(null)),
+    [estateId],
+  );
+  const { data: modResp, reload: reloadModels } = useLoad(() => api<ModelsResp>("/api/feature2/models"), []);
+  const { data: blockDet } = useLoad(
+    () => (detailBlockId ? api<any>(`/api/feature2/blocks/${detailBlockId}`) : Promise.resolve(null)),
+    [detailBlockId],
+  );
+
+  const today = new Date().toISOString().slice(0, 10);
+  const blocks = estate?.blocks ?? [];
+  const defaultBlockId = blocks[0]?.id ?? 0;
+
+  const [yForm, setYForm] = useState({ block_id: 0, year: 2025, month: 1, yield_t_ha: "1.45" });
+  const [lForm, setLForm] = useState({ block_id: 0, sampled_on: today, n_pct: "2.45", p_pct: "0.155", k_pct: "0.95", ca_pct: "0.60", mg_pct: "0.25", b_ppm: "18" });
+  const [tForm, setTForm] = useState({ block_id: 0, applied_on: today, category: "fertiliser", product_name: "MOP (KCl)", nutrient_focus: "K", dose_kg_per_palm: "2.0", notes: "" });
+  const [fForm, setFForm] = useState({ block_id: 0, observed_on: today, issue_category: "nutrient_imbalance", action_taken: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
+
+  const openModal = (k: ModalKind) => {
+    const bid = defaultBlockId;
+    if (k === "yield") setYForm((s) => ({ ...s, block_id: bid }));
+    if (k === "leaf") setLForm((s) => ({ ...s, block_id: bid }));
+    if (k === "treatment") setTForm((s) => ({ ...s, block_id: bid }));
+    if (k === "feedback") setFForm((s) => ({ ...s, block_id: bid }));
+    setModal(k);
+  };
+
+  async function importHistorical() {
+    setBusyImport(true);
+    try {
+      const res = await api<any>("/api/feature2/import-t1", { method: "POST", json: {} });
+      toast(`Imported ${res.estate_name}: ${res.yield_rows_added} yield rows, ${res.leaf_records_added} leaf events`);
+      await reloadEstates();
+      setEstateId(res.estate_id);
+      reload();
+    } catch (x: any) {
+      toast(x.message, true);
+    } finally {
+      setBusyImport(false);
+    }
+  }
+
+  async function triggerRetrain() {
+    setBusyRetrain(true);
+    try {
+      const res = await api<any>("/api/feature2/retrain", { method: "POST", json: { estate_id: estateId } });
+      toast(`Candidate created: ${res.name} (MAE ${res.metrics.test_mae})`);
+      reloadModels();
+      reload();
+    } catch (x: any) {
+      toast(x.message, true);
+    } finally {
+      setBusyRetrain(false);
+    }
+  }
+
+  if (error) return <ErrorBox msg={error} />;
+
+  return (
+    <div className="grid" style={{ gap: 20 }}>
+      <PageHead
+        eyebrow={<><Brain size={14} />Module 2</>}
+        title="Self-Learning Intelligence"
+        sub={<>{estate?.name ?? "Select an estate"} {estate && <DataBadge c={estate.data_class} />}</>}
+        actions={
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {can("field", "agronomist", "admin") && blocks.length > 0 && (
+              <>
+                <button className="btn sm" onClick={() => openModal("yield")}><Plus size={14} />Log yield</button>
+                <button className="btn sm" onClick={() => openModal("treatment")}><Plus size={14} />Log treatment</button>
+                <button className="btn primary sm" onClick={() => openModal("feedback")}><CheckCircle2 size={14} />Log feedback</button>
+              </>
+            )}
+          </div>
+        }
+      />
+
+      {/* Sub-navigation bar */}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
+        {([
+          ["overview", "Yield & Forecasts", TrendingUp],
+          ["dris", "Leaf & DRIS Diagnostics", Leaf],
+          ["actions", "Treatments & Feedback", FlaskConical],
+          ["models", "Self-Learning Models", Cpu],
+        ] as const).map(([k, label, Icon]) => (
+          <button key={k} className={`btn sm ${tab === k ? "primary" : "ghost"}`} onClick={() => setTab(k)}>
+            <Icon size={14} />{label}
+          </button>
+        ))}
+      </div>
+
+      {!data || loading ? <Spinner /> : (<>
+        {/* Onboarding banner when selected estate has no Module 2 history */}
+        {data.kpis.yield_records === 0 && (
+          <Card title="No yield history loaded for this estate" icon={<Database size={16} />}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+              <p className="muted small" style={{ margin: 0, maxWidth: 620 }}>
+                Log monthly block yields manually using <b>Log yield</b>, or import the audited 42-block 2012–2024 historical estate (T1 + NASA POWER + DRIS) to inspect yield curves, forecasts, and peer benchmarks immediately.
+              </p>
+              {can("admin", "agronomist") && (
+                <button className="btn primary" disabled={busyImport} onClick={importHistorical}>
+                  <Database size={15} />{busyImport ? "Importing…" : "Import 42-block T1 history"}
+                </button>
+              )}
+            </div>
+          </Card>
+        )}
+
+        {/* Top 4 KPIs */}
+        <div className="grid g-4">
+          <Kpi icon={<TrendingUp size={20} />} label="12-month mean yield"
+            value={data.kpis.avg_12m_yield_t_ha != null ? `${fmt(data.kpis.avg_12m_yield_t_ha, 2)} t/Ha` : "–"}
+            hint={`${fmt(data.kpis.yield_records)} block-months · ${data.kpis.blocks_total} blocks`} />
+          <Kpi icon={<Brain size={20} />} label="Forecast-ready blocks"
+            value={`${data.kpis.forecast_ready_blocks} / ${data.kpis.blocks_total}`}
+            hint={data.model.metrics?.test_mae != null ? `Active MAE ${fmt(data.model.metrics.test_mae, 3)} t/Ha` : "Ridge baseline"}
+            tone="blue" />
+          <Kpi icon={<AlertTriangle size={20} />} label="Attention blocks"
+            value={data.blocks.filter((b) => b.signal_status === "attention").length}
+            hint={`${data.kpis.nutrient_risk_blocks} nutrient risk · ${data.kpis.below_peer_blocks} below peer`}
+            tone={data.blocks.some((b) => b.signal_status === "attention") ? "amber" : ""} />
+          <Kpi icon={<Activity size={20} />} label="Treatments & feedback"
+            value={`${data.kpis.treatments_logged} / ${data.kpis.feedback_verified}`}
+            hint={`${data.kpis.leaf_samples} leaf labs · ${data.kpis.feedback_total} total feedback`} />
+        </div>
+
+        {/* TAB 1: YIELD & FORECASTS */}
+        {tab === "overview" && (
+          <>
+            <div className="grid g-main">
+              <Card title="Monthly estate FFB yield" sub="t/Ha mean across reporting mature blocks" icon={<TrendingUp size={16} />}>
+                {data.monthly_series.length ? (
+                  <AreaChart
+                    label="Monthly mean estate yield"
+                    unit=" t/Ha"
+                    data={data.monthly_series.map((m) => ({
+                      label: m.ym.slice(2),
+                      value: m.mean_t_ha,
+                      sub: `${m.blocks_reporting} blocks${m.rain_mm != null ? ` · ${fmt(m.rain_mm, 0)} mm rain` : ""}`,
+                    }))}
+                  />
+                ) : <Empty title="No monthly yield records yet" />}
+              </Card>
+
+              <Card title="Age-peer curve" sub="Median yield vs trained 42-block reference" icon={<Activity size={16} />}>
+                {data.age_curve.some((a) => a.reference_median_t_ha != null || a.estate_median_t_ha != null) ? (
+                  <BarChart
+                    label="Yield by palm age"
+                    unit=" t/Ha"
+                    height={240}
+                    data={data.age_curve.map((a) => ({
+                      label: `${a.age}y`,
+                      value: a.estate_median_t_ha ?? a.reference_median_t_ha ?? 0,
+                      sub: a.reference_median_t_ha != null ? `Ref curve: ${fmt(a.reference_median_t_ha, 2)} t/Ha` : undefined,
+                    }))}
+                  />
+                ) : <Empty title="No age curve data" />}
+              </Card>
+            </div>
+
+            <Card title="Block yield, peer benchmark & next-month forecast" sub={`${data.blocks.length} blocks · click row for full history`} pad={false}>
+              {!data.blocks.length ? <Empty title="No blocks in estate" /> : (
+                <div className="table-wrap"><table className="t">
+                  <thead>
+                    <tr>
+                      <th>Block</th><th>Age</th><th>Latest Yield</th><th>12m Avg</th>
+                      <th>vs Age Peer</th><th>Next Forecast</th><th>DRIS Limiting</th>
+                      <th>Feature 1 Pollination</th><th>Signal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.blocks.map((b) => (
+                      <tr key={b.block_id} style={{ cursor: "pointer" }} onClick={() => setDetailBlockId(b.block_id)}>
+                        <td className="strong">{b.code}</td>
+                        <td className="num">{b.plant_age_years != null ? `${b.plant_age_years}y` : "–"}</td>
+                        <td className="num">
+                          {b.latest_yield_t_ha != null ? `${fmt(b.latest_yield_t_ha, 2)}` : "–"}
+                          {b.latest_year_month && <div className="small muted">{b.latest_year_month}</div>}
+                        </td>
+                        <td className="num strong">{b.avg_12m_t_ha != null ? `${fmt(b.avg_12m_t_ha, 2)}` : "–"}</td>
+                        <td className="num">
+                          {b.vs_peer_pct != null ? (
+                            <span className={`badge ${b.vs_peer_pct < -10 ? "bad" : b.vs_peer_pct > 10 ? "good" : "outline"}`}>
+                              {b.vs_peer_pct > 0 ? "+" : ""}{b.vs_peer_pct}%
+                            </span>
+                          ) : "–"}
+                        </td>
+                        <td className="num">
+                          {b.forecast_next_t_ha != null ? (
+                            <><b>{fmt(b.forecast_next_t_ha, 2)}</b><div className="small muted">{b.forecast_target}</div></>
+                          ) : <span className="small muted">{b.forecast_note ?? "–"}</span>}
+                        </td>
+                        <td>
+                          {b.leaf ? (
+                            <>
+                              <span className={`badge ${b.leaf.statuses[b.leaf.most_limiting] === "low" ? "bad" : "info"}`}>
+                                {b.leaf.most_limiting} ({b.leaf.indices[b.leaf.most_limiting]})
+                              </span>
+                              <div className="small muted">NBI {b.leaf.dris_nbi} ({b.leaf.sampling_year})</div>
+                            </>
+                          ) : <span className="muted small">No leaf lab</span>}
+                        </td>
+                        <td className="small">
+                          {b.f1_pollination.f1_captures > 0 || b.f1_pollination.fruit_set_pct != null ? (
+                            <>
+                              <div>{b.f1_pollination.f1_flowers_per_capture != null ? `${b.f1_pollination.f1_flowers_per_capture} fl/cap` : `${b.f1_pollination.f1_captures} cap`}</div>
+                              <div className="muted">
+                                {b.f1_pollination.weevils_per_spikelet != null ? `${b.f1_pollination.weevils_per_spikelet} wv/sp · ` : ""}
+                                {b.f1_pollination.fruit_set_pct != null ? `${b.f1_pollination.fruit_set_pct}% FS` : ""}
+                              </div>
+                            </>
+                          ) : <span className="muted">No F1 data</span>}
+                        </td>
+                        <td>
+                          <span className={`badge ${b.signal_status === "attention" ? "warn" : b.signal_status === "balanced" ? "good" : "outline"}`}>
+                            {b.signal_label}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              )}
+            </Card>
+          </>
+        )}
+
+        {/* TAB 2: LEAF & DRIS */}
+        {tab === "dris" && (
+          <Card
+            title="Leaf foliar concentrations & Beaufils DRIS balance"
+            sub={`${data.blocks.filter((b) => b.leaf).length} blocks with lab events`}
+            icon={<Leaf size={16} />}
+            right={can("agronomist", "admin") && blocks.length > 0 && (
+              <button className="btn primary sm" onClick={() => openModal("leaf")}><Plus size={14} />Log leaf sample</button>
+            )}
+            pad={false}
+          >
+            <div className="table-wrap"><table className="t">
+              <thead>
+                <tr><th>Block</th><th>Year</th><th>N %</th><th>P %</th><th>K %</th><th>Ca %</th><th>Mg %</th><th>B ppm</th><th>DRIS NBI</th><th>Most Limiting</th></tr>
+              </thead>
+              <tbody>
+                {data.blocks.map((b) => (
+                  <tr key={b.block_id}>
+                    <td className="strong">{b.code}</td>
+                    <td>{b.leaf?.sampling_year ?? "–"}</td>
+                    {b.leaf ? (
+                      <>
+                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.N]}`}>{fmt(b.leaf.n_pct, 2)}</span></td>
+                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.P]}`}>{fmt(b.leaf.p_pct, 3)}</span></td>
+                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.K]}`}>{fmt(b.leaf.k_pct, 2)}</span></td>
+                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.Ca]}`}>{fmt(b.leaf.ca_pct, 2)}</span></td>
+                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.Mg]}`}>{fmt(b.leaf.mg_pct, 2)}</span></td>
+                        <td>{b.leaf.b_ppm != null ? fmt(b.leaf.b_ppm, 1) : "–"}</td>
+                        <td className="num strong">{b.leaf.dris_nbi}</td>
+                        <td><span className="badge warn">{b.leaf.most_limiting} ({b.leaf.indices[b.leaf.most_limiting]})</span></td>
+                      </>
+                    ) : <td colSpan={8} className="muted small">No leaf sample recorded</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          </Card>
+        )}
+
+        {/* TAB 3: TREATMENTS & FEEDBACK */}
+        {tab === "actions" && (
+          <div className="grid g-2" style={{ gap: 20 }}>
+            <Card
+              title="Fertiliser & biological treatment log"
+              sub={`${data.recent_treatments.length} recent`}
+              right={can("field", "agronomist", "admin") && blocks.length > 0 && (
+                <button className="btn sm" onClick={() => openModal("treatment")}><Plus size={14} />Add</button>
+              )}
+              pad={false}
+            >
+              {!data.recent_treatments.length ? <Empty title="No treatments logged yet" /> : (
+                <div className="table-wrap"><table className="t">
+                  <thead><tr><th>Date</th><th>Block</th><th>Product</th><th>Nutrient</th><th>Dose</th></tr></thead>
+                  <tbody>
+                    {data.recent_treatments.map((tr) => (
+                      <tr key={tr.id}>
+                        <td className="small">{fmtDate(tr.applied_on)}</td>
+                        <td className="strong">{tr.block}</td>
+                        <td><b>{tr.product_name}</b><div className="small muted">{tr.category}</div></td>
+                        <td><span className="badge info">{tr.nutrient_focus}</span></td>
+                        <td className="num">{tr.dose_kg_per_palm != null ? `${tr.dose_kg_per_palm} kg/palm` : "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              )}
+            </Card>
+
+            <Card
+              title="Verified field feedback (self-learning ground truth)"
+              sub={`${data.kpis.feedback_verified} verified`}
+              right={can("field", "agronomist", "admin") && blocks.length > 0 && (
+                <button className="btn sm" onClick={() => openModal("feedback")}><Plus size={14} />Add</button>
+              )}
+              pad={false}
+            >
+              {!data.recent_feedback.length ? <Empty title="No field feedback recorded yet" /> : (
+                <div className="table-wrap"><table className="t">
+                  <thead><tr><th>Date</th><th>Block</th><th>Issue</th><th>Outcome</th><th>Verified Yield</th></tr></thead>
+                  <tbody>
+                    {data.recent_feedback.map((fb) => (
+                      <tr key={fb.id}>
+                        <td className="small">{fmtDate(fb.observed_on)}</td>
+                        <td className="strong">{fb.block}</td>
+                        <td>{human(fb.issue_category)}{fb.action_taken && <div className="small muted">{fb.action_taken}</div>}</td>
+                        <td><span className={`badge ${OUTCOME_TONE[fb.outcome_status] ?? ""}`}>{human(fb.outcome_status)}</span></td>
+                        <td className="num">{fb.verified_yield_t_ha != null ? `${fmt(fb.verified_yield_t_ha, 2)} t/Ha` : "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              )}
+            </Card>
+          </div>
+        )}
+
+        {/* TAB 4: SELF-LEARNING MODELS */}
+        {tab === "models" && (
+          <Card
+            title="Yield model registry & self-learning retraining"
+            sub="Candidates require admin approval before becoming active"
+            icon={<Cpu size={16} />}
+            right={can("admin") && (
+              <button className="btn primary sm" disabled={busyRetrain} onClick={triggerRetrain}>
+                <RefreshCw size={14} className={busyRetrain ? "spin" : ""} />{busyRetrain ? "Training…" : "Retrain candidate"}
+              </button>
+            )}
+            pad={false}
+          >
+            {!modResp?.models.length ? <Empty title="No Module 2 models registered yet" /> : (
+              <div className="table-wrap"><table className="t">
+                <thead><tr><th>Model Name</th><th>Lifecycle</th><th>Holdout MAE</th><th>R²</th><th>RMSE</th><th>Notes</th><th>Action</th></tr></thead>
+                <tbody>
+                  {modResp.models.map((m) => (
+                    <tr key={m.id}>
+                      <td className="strong">{m.name}<div className="small muted">{m.metrics.source}</div></td>
+                      <td><span className={`badge ${m.lifecycle === "active" ? "good" : m.lifecycle === "candidate" ? "brand" : "outline"}`}>{m.lifecycle}</span></td>
+                      <td className="num strong">{fmt(m.metrics.test_mae, 4)}</td>
+                      <td className="num">{fmt(m.metrics.test_r2, 3)}</td>
+                      <td className="num">{fmt(m.metrics.test_rmse, 4)}</td>
+                      <td className="small muted">{m.notes}</td>
+                      <td>
+                        {can("admin") && m.lifecycle !== "active" && (
+                          <button className="btn sm" onClick={async () => {
+                            try {
+                              await api(`/api/feature2/models/${m.id}/activate`, { method: "POST" });
+                              toast(`Activated ${m.name}`); reloadModels(); reload();
+                            } catch (x: any) { toast(x.message, true); }
+                          }}>Activate</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table></div>
+            )}
+          </Card>
+        )}
+      </>)}
+
+      {/* BLOCK DETAIL MODAL */}
+      {detailBlockId && blockDet && (
+        <Modal title={`Block ${blockDet.block.code} · History & Lab`} onClose={() => setDetailBlockId(null)}>
+          <div className="grid" style={{ gap: 14 }}>
+            <div className="small muted">
+              Planting year: <b>{blockDet.block.planting_year ?? "–"}</b> · Area: <b>{blockDet.block.area_ha ?? "–"} Ha</b> · Soil lab records: <b>{blockDet.soil_samples.length}</b>
+            </div>
+            {blockDet.yields.length > 0 && (
+              <AreaChart
+                label="Block monthly yields"
+                unit=" t/Ha"
+                height={180}
+                data={blockDet.yields.map((y: any) => ({ label: y.ym.slice(2), value: y.yield_t_ha, sub: `${y.plant_status}` }))}
+              />
+            )}
+            {blockDet.soil_samples.some((s: any) => s.anomalies?.length) && (
+              <div className="badge warn">Audit note: soil sample flags Base Saturation &gt; 100% anomaly (kept raw, not imputed)</div>
+            )}
+            {blockDet.leaf_samples.length > 0 && (
+              <div className="small">
+                <b>Latest leaf DRIS ({blockDet.leaf_samples[0].sampling_year}):</b> N={fmt(blockDet.leaf_samples[0].n_pct, 2)}%, P={fmt(blockDet.leaf_samples[0].p_pct, 3)}%, K={fmt(blockDet.leaf_samples[0].k_pct, 2)}%, Mg={fmt(blockDet.leaf_samples[0].mg_pct, 2)}% · Limiting: <b>{blockDet.leaf_samples[0].most_limiting}</b> (NBI {blockDet.leaf_samples[0].dris_nbi})
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {/* LOG YIELD MODAL */}
+      {modal === "yield" && (
+        <Modal title="Log monthly block yield" onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await api("/api/feature2/yields", { method: "POST", json: { ...yForm, yield_t_ha: Number(yForm.yield_t_ha) } });
+              toast("Yield saved"); setModal(null); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Block</span>
+                <select className="input" value={yForm.block_id} onChange={(e) => setYForm({ ...yForm, block_id: Number(e.target.value) })}>
+                  {blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}
+                </select>
+              </label>
+              <label className="field"><span>Year</span><input className="input" type="number" value={yForm.year} onChange={(e) => setYForm({ ...yForm, year: Number(e.target.value) })} /></label>
+              <label className="field"><span>Month (1–12)</span><input className="input" type="number" min={1} max={12} value={yForm.month} onChange={(e) => setYForm({ ...yForm, month: Number(e.target.value) })} /></label>
+              <label className="field"><span>Yield (t/Ha/month)</span><input className="input" type="number" step="0.01" min={0} value={yForm.yield_t_ha} onChange={(e) => setYForm({ ...yForm, yield_t_ha: e.target.value })} required /></label>
+            </div>
+            <div className="actions"><button type="submit" className="btn primary">Save yield</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {/* LOG LEAF SAMPLE MODAL */}
+      {modal === "leaf" && (
+        <Modal title="Log foliar lab sample (auto Beaufils DRIS)" onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const r = await api<any>("/api/feature2/leaf-samples", {
+                method: "POST",
+                json: {
+                  block_id: lForm.block_id, sampled_on: lForm.sampled_on,
+                  n_pct: Number(lForm.n_pct), p_pct: Number(lForm.p_pct), k_pct: Number(lForm.k_pct),
+                  ca_pct: Number(lForm.ca_pct), mg_pct: Number(lForm.mg_pct), b_ppm: lForm.b_ppm ? Number(lForm.b_ppm) : null,
+                },
+              });
+              toast(`Saved leaf lab · NBI ${r.dris_nbi} · Limiting: ${r.most_limiting}`); setModal(null); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Block</span><select className="input" value={lForm.block_id} onChange={(e) => setLForm({ ...lForm, block_id: Number(e.target.value) })}>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
+              <label className="field"><span>Sampled date</span><input className="input" type="date" value={lForm.sampled_on} onChange={(e) => setLForm({ ...lForm, sampled_on: e.target.value })} /></label>
+              <label className="field"><span>N (%)</span><input className="input" type="number" step="0.01" value={lForm.n_pct} onChange={(e) => setLForm({ ...lForm, n_pct: e.target.value })} required /></label>
+              <label className="field"><span>P (%)</span><input className="input" type="number" step="0.001" value={lForm.p_pct} onChange={(e) => setLForm({ ...lForm, p_pct: e.target.value })} required /></label>
+              <label className="field"><span>K (%)</span><input className="input" type="number" step="0.01" value={lForm.k_pct} onChange={(e) => setLForm({ ...lForm, k_pct: e.target.value })} required /></label>
+              <label className="field"><span>Ca (%)</span><input className="input" type="number" step="0.01" value={lForm.ca_pct} onChange={(e) => setLForm({ ...lForm, ca_pct: e.target.value })} required /></label>
+              <label className="field"><span>Mg (%)</span><input className="input" type="number" step="0.01" value={lForm.mg_pct} onChange={(e) => setLForm({ ...lForm, mg_pct: e.target.value })} required /></label>
+              <label className="field"><span>Boron (ppm)</span><input className="input" type="number" step="0.1" value={lForm.b_ppm} onChange={(e) => setLForm({ ...lForm, b_ppm: e.target.value })} /></label>
+            </div>
+            <div className="actions"><button type="submit" className="btn primary">Compute DRIS & save</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {/* LOG TREATMENT MODAL */}
+      {modal === "treatment" && (
+        <Modal title="Log fertiliser or biological treatment" onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await api("/api/feature2/treatments", {
+                method: "POST",
+                json: { ...tForm, dose_kg_per_palm: tForm.dose_kg_per_palm ? Number(tForm.dose_kg_per_palm) : null },
+              });
+              toast("Treatment logged"); setModal(null); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Block</span><select className="input" value={tForm.block_id} onChange={(e) => setTForm({ ...tForm, block_id: Number(e.target.value) })}>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
+              <label className="field"><span>Applied on</span><input className="input" type="date" value={tForm.applied_on} onChange={(e) => setTForm({ ...tForm, applied_on: e.target.value })} /></label>
+              <label className="field"><span>Category</span><select className="input" value={tForm.category} onChange={(e) => setTForm({ ...tForm, category: e.target.value })}><option value="fertiliser">Fertiliser</option><option value="biological">Biological</option><option value="ameliorant">Ameliorant</option><option value="pruning">Pruning</option><option value="other">Other</option></select></label>
+              <label className="field"><span>Product name</span><input className="input" value={tForm.product_name} onChange={(e) => setTForm({ ...tForm, product_name: e.target.value })} required /></label>
+              <label className="field"><span>Nutrient focus</span><input className="input" value={tForm.nutrient_focus} onChange={(e) => setTForm({ ...tForm, nutrient_focus: e.target.value })} /></label>
+              <label className="field"><span>Dose (kg / palm)</span><input className="input" type="number" step="0.1" value={tForm.dose_kg_per_palm} onChange={(e) => setTForm({ ...tForm, dose_kg_per_palm: e.target.value })} /></label>
+            </div>
+            <div className="actions"><button type="submit" className="btn primary">Save treatment</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {/* LOG FEEDBACK MODAL */}
+      {modal === "feedback" && (
+        <Modal title="Log verified field feedback" onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await api("/api/feature2/feedback", {
+                method: "POST",
+                json: {
+                  ...fForm,
+                  verified_yield_t_ha: fForm.verified_yield_t_ha ? Number(fForm.verified_yield_t_ha) : null,
+                },
+              });
+              toast("Verified feedback logged"); setModal(null); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Block</span><select className="input" value={fForm.block_id} onChange={(e) => setFForm({ ...fForm, block_id: Number(e.target.value) })}>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
+              <label className="field"><span>Observed on</span><input className="input" type="date" value={fForm.observed_on} onChange={(e) => setFForm({ ...fForm, observed_on: e.target.value })} /></label>
+              <label className="field"><span>Issue category</span><select className="input" value={fForm.issue_category} onChange={(e) => setFForm({ ...fForm, issue_category: e.target.value })}><option value="nutrient_imbalance">Nutrient imbalance</option><option value="pollination_deficit">Pollination deficit</option><option value="moisture_stress">Moisture stress</option><option value="pest_disease">Pest / disease</option><option value="other">Other</option></select></label>
+              <label className="field"><span>Outcome</span><select className="input" value={fForm.outcome_status} onChange={(e) => setFForm({ ...fForm, outcome_status: e.target.value })}><option value="improved">Improved</option><option value="no_change">No change</option><option value="declined">Declined</option><option value="pending">Pending</option></select></label>
+              <label className="field"><span>Action taken</span><input className="input" value={fForm.action_taken} onChange={(e) => setFForm({ ...fForm, action_taken: e.target.value })} placeholder="e.g. Applied 2 kg MOP/palm" /></label>
+              <label className="field"><span>Verified post-action yield (t/Ha)</span><input className="input" type="number" step="0.01" value={fForm.verified_yield_t_ha} onChange={(e) => setFForm({ ...fForm, verified_yield_t_ha: e.target.value })} /></label>
+            </div>
+            <div className="actions"><button type="submit" className="btn primary">Save feedback</button></div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}

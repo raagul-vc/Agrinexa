@@ -11,6 +11,7 @@ import { Spinner } from "./ui";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
 import ComingSoon from "./pages/ComingSoon";
+import LearningDashboard from "./pages/learning/LearningDashboard";
 import Dashboard from "./pages/pollination/Dashboard";
 import Capture from "./pages/pollination/Capture";
 import Observations from "./pages/pollination/Observations";
@@ -52,7 +53,8 @@ function App() {
         <Route path="settings/estates" element={<Estates />} />
         <Route path="settings/users" element={<Guard roles={["admin"]}><Users /></Guard>} />
         <Route path="settings/models" element={<Models />} />
-        {["learning", "simulator", "inspection", "network"].map((k) => <Route key={k} path={k} element={<ComingSoon />} />)}
+        <Route path="learning" element={<LearningDashboard />} />
+        {["simulator", "inspection", "network"].map((k) => <Route key={k} path={k} element={<ComingSoon />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

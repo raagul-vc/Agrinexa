@@ -1,0 +1,173 @@
+"""Module 2 (Self-Learning Intelligence) unit & API tests."""
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "app" / "backend"))
+sys.path.insert(0, str(ROOT))
+
+from agrinexa.config import Settings  # noqa: E402
+from agrinexa.main import create_app  # noqa: E402
+from agrinexa.models import User  # noqa: E402
+from agrinexa.security import hash_password  # noqa: E402
+from ml.feature2.dris import score_leaf_sample  # noqa: E402
+
+PW = "correct-horse-1"
+
+
+@pytest.fixture()
+def f2_env(tmp_path):
+    s = Settings(
+        data_dir=tmp_path / "data",
+        db_url=f"sqlite:///{(tmp_path / 'f2test.db').as_posix()}",
+        load_model=False,
+        retrain_data_classes=("test", "real"),
+    )
+    app = create_app(s)
+    with TestClient(app) as c:
+        with app.state.sessionmaker() as db:
+            for name, role in (("admin1", "admin"), ("field1", "field"), ("agro1", "agronomist")):
+                db.add(User(username=name, password_hash=hash_password(PW), role=role))
+            db.commit()
+        tok = {
+            n: c.post("/api/auth/login", json={"username": n, "password": PW}).json()["token"]
+            for n in ("admin1", "field1", "agro1")
+        }
+        hdr = {n: {"Authorization": f"Bearer {t}"} for n, t in tok.items()}
+        est = c.post("/api/estates", json={"name": "F2 Estate", "data_class": "test"}, headers=hdr["admin1"]).json()
+        blk = c.post(
+            f"/api/estates/{est['id']}/blocks",
+            json={"code": "BLK-01", "planting_year": 2014, "area_ha": 25.0},
+            headers=hdr["admin1"],
+        ).json()
+        yield c, app, hdr, est, blk
+
+
+def test_dris_indices_balanced_zero_sum():
+    res = score_leaf_sample(n_pct=2.55, p_pct=0.16, k_pct=0.80, ca_pct=0.60, mg_pct=0.25, b_ppm=18.0)
+    assert abs(sum(res["indices"].values())) < 0.05
+    assert res["most_limiting"] == "K"
+    assert res["statuses"]["K"] == "low"
+    assert res["statuses"]["N"] == "optimal"
+    assert res["nbi"] > 0
+
+
+def test_feature2_crud_and_analytics(f2_env):
+    c, _, hdr, est, blk = f2_env
+
+    # Yields
+    for i in range(15):
+        yr = 2023 + (i // 12)
+        mo = (i % 12) + 1
+        r = c.post(
+            "/api/feature2/yields",
+            json={"block_id": blk["id"], "year": yr, "month": mo, "yield_t_ha": 1.25 + 0.05 * (mo % 4)},
+            headers=hdr["field1"],
+        )
+        assert r.status_code == 201
+
+    # Leaf lab -> role guard (field cannot create lab record; agro can)
+    leaf_payload = {
+        "block_id": blk["id"], "sampled_on": "2024-02-01",
+        "n_pct": 2.15, "p_pct": 0.16, "k_pct": 0.98, "ca_pct": 0.62, "mg_pct": 0.27, "b_ppm": 16.0,
+    }
+    assert c.post("/api/feature2/leaf-samples", json=leaf_payload, headers=hdr["field1"]).status_code == 403
+    lr = c.post("/api/feature2/leaf-samples", json=leaf_payload, headers=hdr["agro1"])
+    assert lr.status_code == 201
+    assert lr.json()["most_limiting"] == "N"
+
+    # Treatment log + verified feedback
+    tr = c.post(
+        "/api/feature2/treatments",
+        json={"block_id": blk["id"], "applied_on": "2024-02-15", "category": "fertiliser",
+              "product_name": "Urea 46%", "nutrient_focus": "N", "dose_kg_per_palm": 1.5},
+        headers=hdr["field1"],
+    )
+    assert tr.status_code == 201
+
+    fb = c.post(
+        "/api/feature2/feedback",
+        json={"block_id": blk["id"], "observed_on": "2024-04-20", "treatment_id": tr.json()["id"],
+              "issue_category": "nutrient_imbalance", "action_taken": "Applied 1.5 kg/palm Urea",
+              "outcome_status": "improved", "verified_yield_t_ha": 1.55, "recommendation_helpful": True},
+        headers=hdr["agro1"],
+    )
+    assert fb.status_code == 201
+
+    ov = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["field1"]).json()
+    assert ov["kpis"]["yield_records"] == 15
+    assert ov["kpis"]["leaf_samples"] == 1
+    assert ov["kpis"]["treatments_logged"] == 1
+    assert ov["kpis"]["feedback_verified"] == 1
+    assert ov["blocks"][0]["signal_status"] == "attention"
+
+    det = c.get(f"/api/feature2/blocks/{blk['id']}", headers=hdr["field1"]).json()
+    assert len(det["yields"]) == 15
+    assert len(det["treatments"]) == 1
+    assert len(det["feedback"]) == 1
+
+
+def test_feature2_retrain_and_activate(f2_env):
+    c, _, hdr, est, blk = f2_env
+    # Too few rows -> 422
+    assert c.post("/api/feature2/retrain", json={"estate_id": est["id"]}, headers=hdr["admin1"]).status_code == 422
+
+    # Populate 3 blocks x 45 months = 135 rows so causal >=12m filter has plenty for train+holdout
+    b2 = c.post(f"/api/estates/{est['id']}/blocks", json={"code": "BLK-02", "planting_year": 2013, "area_ha": 22.0}, headers=hdr["admin1"]).json()
+    b3 = c.post(f"/api/estates/{est['id']}/blocks", json={"code": "BLK-03", "planting_year": 2015, "area_ha": 18.0}, headers=hdr["admin1"]).json()
+    for b in (blk, b2, b3):
+        for i in range(45):
+            yr = 2021 + (i // 12)
+            mo = (i % 12) + 1
+            r = c.post(
+                "/api/feature2/yields",
+                json={"block_id": b["id"], "year": yr, "month": mo, "yield_t_ha": 1.1 + 0.08 * (mo % 5)},
+                headers=hdr["admin1"],
+            )
+            assert r.status_code == 201
+
+    assert c.post("/api/feature2/retrain", json={"estate_id": est["id"]}, headers=hdr["agro1"]).status_code == 403
+    rt = c.post("/api/feature2/retrain", json={"estate_id": est["id"]}, headers=hdr["admin1"])
+    assert rt.status_code == 201
+    cand = rt.json()
+    assert cand["lifecycle"] == "candidate"
+
+    act = c.post(f"/api/feature2/models/{cand['model_version_id']}/activate", headers=hdr["admin1"])
+    assert act.status_code == 200
+    assert act.json()["lifecycle"] == "active"
+
+    # Candidate now makes next-month forecast on blocks with >=12m history
+    ov = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["admin1"]).json()
+    assert ov["kpis"]["forecast_ready_blocks"] == 3
+    assert all(b["forecast_next_t_ha"] is not None for b in ov["blocks"])
+
+
+def test_import_t1_estate_creates_estate_and_is_idempotent(tmp_path):
+    import zipfile
+    from agrinexa import feature2_service as f2s
+    base = "Long-Term Block-Level Oil Palm Productivity Datase/"
+    zip_path = tmp_path / "mini_t1.zip"
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.writestr(base + "block_characteristics.csv", "Division_ID,Block_ID,Observed_Planting_Years,Observed_Seed_Types,Observed_Area_Ha\nDivision_A,B001,2012,PPKS,20\n")
+        z.writestr(base + "productivity_monthly.csv", "Year,Month_Number,Month,Division_ID,Block_ID,Planting_Year,Plant_Age_Years,Plant_Status,Area_Ha,Productive_Palms,Palms_per_Ha,Seed_Type,Productivity_t_Ha,FFB_Production_kg,FFB_Production_t\n2022,1,Januari,Division_A,B001,2012,10,TM-Utama,20,2700,135,PPKS,1.4,28000,28\n")
+        z.writestr(base + "leaf_sampling_event.csv", "Sampling_Year,KCD_Event_ID,Planting_Year,Area_Ha,N_pct,P_pct,K_pct,Ca_pct,Mg_pct,B_ppm\n2021,KCD_1,2012,20,2.5,0.16,1.0,0.6,0.25,18\n")
+        z.writestr(base + "kcd_block_membership.csv", "Sampling_Year,KCD_Event_ID,Block_ID,Member_Count,Sampling_Type\n2021,KCD_1,B001,1,single-block\n")
+        z.writestr(base + "soil_sampling_event.csv", "Sampling_Year,Soil_Event_ID,Reported_Planting_Year,Sand_pct,Silt_pct,Clay_pct,pH_H2O,pH_KCl,C_Organic_pct,N_Total_pct,C_N,P_Available_ppm,K_exch_me_100g,Ca_exch_me_100g,Na_exch_me_100g,Mg_exch_me_100g,JKB_me_100g,CEC_KTK_me_100g,Base_Saturation_pct,Al_exch_me_100g\n")
+        z.writestr(base + "soil_block_membership.csv", "Sampling_Year,Soil_Event_ID,Division_ID,Block_ID,Member_Count,Sampling_Type\n")
+    w_csv = tmp_path / "w.csv"
+    w_csv.write_text("Year,Month_Number,Solar_Radiation_MJ_m2_day,Rainfall_mm_day,Relative_Humidity_pct,Temperature_C,Wind_Speed_m_s\n2022,1,18.0,250.0,88.0,26.5,0.1\n", encoding="utf-8")
+
+    s = Settings(data_dir=tmp_path / "d", db_url=f"sqlite:///{(tmp_path / 'imp.db').as_posix()}", load_model=False)
+    app = create_app(s)
+    with TestClient(app):
+        with app.state.sessionmaker() as db:
+            u = User(username="u1", password_hash=hash_password(PW), role="admin")
+            db.add(u); db.flush()
+            r1 = f2s.import_t1_estate(db, u, s, t1_zip=zip_path, weather_csv=w_csv)
+            assert r1["estate_name"] == "Division A Historical Estate"
+            assert r1["yield_rows_added"] == 1
+            r2 = f2s.import_t1_estate(db, u, s, t1_zip=zip_path, weather_csv=w_csv)
+            assert r2["yield_rows_added"] == 0

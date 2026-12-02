@@ -1,0 +1,22 @@
+{
+  "checks": [
+    {
+      "check": "learning_overview",
+      "overflow": false,
+      "attention_blocks": 40
+    },
+    {
+      "check": "Leaf & DRIS Diagnostics",
+      "overflow": false
+    },
+    {
+      "check": "Treatments & Feedback",
+      "overflow": false
+    },
+    {
+      "check": "Self-Learning Models",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

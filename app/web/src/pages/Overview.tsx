@@ -9,7 +9,7 @@ export default function Modules() {
       <PageHead eyebrow={<><LayoutGrid size={14} />Platform</>} title="Modules" />
       <div className="grid g-3">
         {MODULES.map((m) => (
-          <Link key={m.key} to={m.live ? "/pollination" : `/${m.key}`} className={`card module${m.live ? " live" : ""}`}>
+          <Link key={m.key} to={`/${m.key}`} className={`card module${m.live ? " live" : ""}`}>
             <span className={`badge num-badge ${m.live ? "good" : "outline"}`}>{m.live ? <><span className="dot" />Live</> : "Planned"}</span>
             <div className="mi"><m.icon size={21} /></div>
             <div><div className="muted small strong">Module {m.n}</div><h3>{m.name}</h3></div>

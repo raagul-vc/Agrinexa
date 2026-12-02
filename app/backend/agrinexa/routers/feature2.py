@@ -1,0 +1,300 @@
+"""Feature 2 (Self-Learning Intelligence) API endpoints.
+
+Provides:
+- Estate yield analytics, age-peer benchmarking, leaf DRIS nutrient balance & next-month yield forecasts
+- One-click idempotent import of audited T1 + W1 historical 42-block records
+- Live logging of monthly yields, leaf lab samples (with auto-DRIS), treatments, and verified field feedback
+- Self-learning model registry, candidate retraining, and manual admin activation
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from .. import feature2_service as f2
+from ..deps import audit, current_user, get_db, require_roles
+from ..models import Block, ModelVersion, TrainingJob, now
+from ..models_f2 import (
+    BlockYieldRecord,
+    FieldFeedbackLog,
+    LeafSampleRecord,
+    SoilSampleRecord,
+    TreatmentLog,
+)
+
+router = APIRouter(prefix="/api/feature2")
+
+
+@router.get("/overview")
+def overview(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    try:
+        return f2.compute_estate_analytics(db, estate_id, request.app.state.settings)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+class ImportT1In(BaseModel):
+    estate_id: int | None = None
+
+
+@router.post("/import-t1")
+def import_t1(body: ImportT1In, request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+    try:
+        res = f2.import_t1_estate(db, user, request.app.state.settings, estate_id=body.estate_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, f"Historical source file not found: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    audit(db, user, "import_t1_history", "estate", res["estate_id"], added_yields=res["yield_rows_added"])
+    db.commit()
+    return res
+
+
+@router.get("/blocks/{block_id}")
+def block_detail(block_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
+    b = db.get(Block, block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    yields = db.scalars(
+        select(BlockYieldRecord).where(BlockYieldRecord.block_id == block_id)
+        .order_by(BlockYieldRecord.year, BlockYieldRecord.month)
+    ).all()
+    leaves = db.scalars(
+        select(LeafSampleRecord).where(LeafSampleRecord.block_id == block_id)
+        .order_by(LeafSampleRecord.sampling_year.desc(), LeafSampleRecord.sampled_on.desc())
+    ).all()
+    soils = db.scalars(
+        select(SoilSampleRecord).where(SoilSampleRecord.block_id == block_id)
+        .order_by(SoilSampleRecord.sampling_year.desc())
+    ).all()
+    treats = db.scalars(
+        select(TreatmentLog).where(TreatmentLog.block_id == block_id).order_by(TreatmentLog.applied_on.desc())
+    ).all()
+    fbs = db.scalars(
+        select(FieldFeedbackLog).where(FieldFeedbackLog.block_id == block_id).order_by(FieldFeedbackLog.observed_on.desc())
+    ).all()
+    return {
+        "block": {"id": b.id, "estate_id": b.estate_id, "code": b.code, "planting_year": b.planting_year, "area_ha": b.area_ha},
+        "yields": [
+            {"id": y.id, "year": y.year, "month": y.month, "ym": f"{y.year}-{y.month:02d}",
+             "plant_age_years": y.plant_age_years, "plant_status": y.plant_status,
+             "yield_t_ha": round(y.yield_t_ha, 3), "ffb_t": y.ffb_t, "data_source": y.data_source}
+            for y in yields[-36:]
+        ],
+        "leaf_samples": [
+            {"id": ls.id, "sampled_on": ls.sampled_on.isoformat(), "sampling_year": ls.sampling_year,
+             "event_code": ls.event_code, "n_pct": ls.n_pct, "p_pct": ls.p_pct, "k_pct": ls.k_pct,
+             "ca_pct": ls.ca_pct, "mg_pct": ls.mg_pct, "b_ppm": ls.b_ppm,
+             "dris_nbi": ls.dris_nbi, "most_limiting": ls.most_limiting, "dris_indices": ls.dris_indices, "notes": ls.notes}
+            for ls in leaves
+        ],
+        "soil_samples": [
+            {"id": ss.id, "sampled_on": ss.sampled_on.isoformat(), "sampling_year": ss.sampling_year,
+             "event_code": ss.event_code, "ph_h2o": ss.ph_h2o, "c_org_pct": ss.c_org_pct, "p_avail_ppm": ss.p_avail_ppm,
+             "k_exch": ss.k_exch, "cec": ss.cec, "base_sat_pct": ss.base_sat_pct, "anomalies": ss.anomalies, "notes": ss.notes}
+            for ss in soils
+        ],
+        "treatments": [
+            {"id": tr.id, "applied_on": tr.applied_on.isoformat(), "category": tr.category,
+             "product_name": tr.product_name, "nutrient_focus": tr.nutrient_focus,
+             "dose_kg_per_palm": tr.dose_kg_per_palm, "area_treated_ha": tr.area_treated_ha, "notes": tr.notes}
+            for tr in treats
+        ],
+        "feedback": [
+            {"id": fb.id, "observed_on": fb.observed_on.isoformat(), "issue_category": fb.issue_category,
+             "action_taken": fb.action_taken, "outcome_status": fb.outcome_status,
+             "verified_yield_t_ha": fb.verified_yield_t_ha, "recommendation_helpful": fb.recommendation_helpful, "notes": fb.notes}
+            for fb in fbs
+        ],
+    }
+
+
+class YieldIn(BaseModel):
+    block_id: int
+    year: int = Field(ge=2000, le=2050)
+    month: int = Field(ge=1, le=12)
+    yield_t_ha: float = Field(ge=0.0, le=15.0)
+    plant_status: str = Field(default="TM-Utama", max_length=24)
+    ffb_t: float | None = Field(default=None, ge=0.0)
+
+
+@router.post("/yields", status_code=201)
+def add_yield(body: YieldIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+    b = db.get(Block, body.block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    existing = db.scalar(
+        select(BlockYieldRecord).where(
+            BlockYieldRecord.block_id == b.id,
+            BlockYieldRecord.year == body.year,
+            BlockYieldRecord.month == body.month,
+        )
+    )
+    age = (body.year - b.planting_year) if b.planting_year else None
+    if existing:
+        existing.yield_t_ha = body.yield_t_ha
+        existing.plant_status = body.plant_status
+        existing.ffb_t = body.ffb_t
+        existing.data_source = "manual"
+        rec = existing
+    else:
+        rec = BlockYieldRecord(
+            estate_id=b.estate_id, block_id=b.id, year=body.year, month=body.month,
+            plant_age_years=age, plant_status=body.plant_status, area_ha=b.area_ha,
+            yield_t_ha=body.yield_t_ha, ffb_t=body.ffb_t, data_source="manual",
+        )
+        db.add(rec)
+    db.flush()
+    audit(db, user, "log_block_yield", "m2_block_yield", rec.id, block=b.code, ym=f"{body.year}-{body.month:02d}")
+    db.commit()
+    return {"id": rec.id, "block": b.code, "ym": f"{body.year}-{body.month:02d}", "yield_t_ha": rec.yield_t_ha}
+
+
+class LeafSampleIn(BaseModel):
+    block_id: int
+    sampled_on: date
+    n_pct: float = Field(gt=0.0, le=10.0)
+    p_pct: float = Field(gt=0.0, le=5.0)
+    k_pct: float = Field(gt=0.0, le=10.0)
+    ca_pct: float = Field(gt=0.0, le=10.0)
+    mg_pct: float = Field(gt=0.0, le=5.0)
+    b_ppm: float | None = Field(default=None, gt=0.0, le=200.0)
+    notes: str = Field(default="", max_length=500)
+
+
+@router.post("/leaf-samples", status_code=201)
+def add_leaf_sample(body: LeafSampleIn, request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+    b = db.get(Block, body.block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    f2._ensure_ml_on_path(request.app.state.settings)
+    from ml.feature2.dris import score_leaf_sample
+
+    dris = score_leaf_sample(body.n_pct, body.p_pct, body.k_pct, body.ca_pct, body.mg_pct, body.b_ppm)
+    rec = LeafSampleRecord(
+        estate_id=b.estate_id, block_id=b.id, sampled_on=body.sampled_on, sampling_year=body.sampled_on.year,
+        event_code=f"LAB_{b.code}_{body.sampled_on.isoformat()}",
+        n_pct=body.n_pct, p_pct=body.p_pct, k_pct=body.k_pct, ca_pct=body.ca_pct, mg_pct=body.mg_pct, b_ppm=body.b_ppm,
+        dris_nbi=dris["nbi"], most_limiting=dris["most_limiting"], dris_indices=dris["indices"],
+        notes=body.notes, recorded_by=user.id,
+    )
+    db.add(rec)
+    db.flush()
+    audit(db, user, "log_leaf_sample", "m2_leaf_sample", rec.id, block=b.code, dris_nbi=rec.dris_nbi)
+    db.commit()
+    return {"id": rec.id, "dris_nbi": rec.dris_nbi, "most_limiting": rec.most_limiting, "indices": rec.dris_indices, "statuses": dris["statuses"]}
+
+
+class TreatmentIn(BaseModel):
+    block_id: int
+    applied_on: date
+    category: str = Field(pattern="^(fertiliser|biological|ameliorant|pruning|other)$")
+    product_name: str = Field(min_length=1, max_length=120)
+    nutrient_focus: str = Field(default="NPK", max_length=32)
+    dose_kg_per_palm: float | None = Field(default=None, ge=0.0, le=50.0)
+    area_treated_ha: float | None = Field(default=None, ge=0.0, le=500.0)
+    notes: str = Field(default="", max_length=500)
+
+
+@router.post("/treatments", status_code=201)
+def add_treatment(body: TreatmentIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+    b = db.get(Block, body.block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    rec = TreatmentLog(
+        estate_id=b.estate_id, block_id=b.id, applied_on=body.applied_on, category=body.category,
+        product_name=body.product_name.strip(), nutrient_focus=body.nutrient_focus.strip() or "NPK",
+        dose_kg_per_palm=body.dose_kg_per_palm, area_treated_ha=body.area_treated_ha or b.area_ha,
+        notes=body.notes.strip(), recorded_by=user.id,
+    )
+    db.add(rec)
+    db.flush()
+    audit(db, user, "log_treatment", "m2_treatment", rec.id, block=b.code, product=rec.product_name)
+    db.commit()
+    return {"id": rec.id, "block": b.code, "product_name": rec.product_name}
+
+
+class FeedbackIn(BaseModel):
+    block_id: int
+    observed_on: date
+    treatment_id: int | None = None
+    issue_category: str = Field(pattern="^(pollination_deficit|nutrient_imbalance|moisture_stress|pest_disease|other)$")
+    recommended_action: str = Field(default="", max_length=200)
+    action_taken: str = Field(default="", max_length=200)
+    outcome_status: str = Field(default="pending", pattern="^(pending|improved|no_change|declined)$")
+    verified_yield_t_ha: float | None = Field(default=None, ge=0.0, le=15.0)
+    recommendation_helpful: bool | None = None
+    notes: str = Field(default="", max_length=500)
+
+
+@router.post("/feedback", status_code=201)
+def add_feedback(body: FeedbackIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+    b = db.get(Block, body.block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    rec = FieldFeedbackLog(
+        estate_id=b.estate_id, block_id=b.id, observed_on=body.observed_on, treatment_id=body.treatment_id,
+        issue_category=body.issue_category, recommended_action=body.recommended_action.strip(),
+        action_taken=body.action_taken.strip(), outcome_status=body.outcome_status,
+        verified_yield_t_ha=body.verified_yield_t_ha, recommendation_helpful=body.recommendation_helpful,
+        notes=body.notes.strip(), recorded_by=user.id,
+    )
+    db.add(rec)
+    db.flush()
+    audit(db, user, "log_field_feedback", "m2_feedback", rec.id, block=b.code, outcome=rec.outcome_status)
+    db.commit()
+    return {"id": rec.id, "block": b.code, "outcome_status": rec.outcome_status}
+
+
+@router.get("/models")
+def list_models(request: Request, user=Depends(current_user), db=Depends(get_db)):
+    f2.ensure_f2_baseline_registered(db, request.app.state.settings)
+    mvs = db.scalars(select(ModelVersion).where(ModelVersion.feature == "feature2").order_by(ModelVersion.id.desc())).all()
+    jobs = db.scalars(select(TrainingJob).where(TrainingJob.feature == "feature2").order_by(TrainingJob.id.desc()).limit(10)).all()
+    return {
+        "models": [
+            {"id": m.id, "name": m.name, "lifecycle": m.lifecycle, "status": m.status, "live": m.lifecycle == "active",
+             "metrics": m.metrics, "settings": m.settings, "notes": m.notes, "created_at": m.created_at.isoformat(),
+             "activated_at": m.activated_at.isoformat() if m.activated_at else None}
+            for m in mvs
+        ],
+        "jobs": [
+            {"id": j.id, "status": j.status, "run_name": j.run_name, "data_summary": j.data_summary,
+             "created_at": j.created_at.isoformat(), "model_version_id": j.model_version_id}
+            for j in jobs
+        ],
+    }
+
+
+class RetrainF2In(BaseModel):
+    estate_id: int | None = None
+
+
+@router.post("/retrain", status_code=201)
+def retrain(body: RetrainF2In, request: Request, admin=Depends(require_roles("admin")), db=Depends(get_db)):
+    try:
+        res = f2.run_self_learning_retrain(db, admin, body.estate_id, request.app.state.settings)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    audit(db, admin, "retrain_f2_yield", "model_version", res["model_version_id"], name=res["name"])
+    db.commit()
+    return res
+
+
+@router.post("/models/{model_id}/activate")
+def activate_model(model_id: int, admin=Depends(require_roles("admin")), db=Depends(get_db)):
+    mv = db.get(ModelVersion, model_id)
+    if mv is None or mv.feature != "feature2":
+        raise HTTPException(404, "Feature 2 model version not found")
+    for prev in db.scalars(select(ModelVersion).where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active")):
+        if prev.id != mv.id:
+            prev.lifecycle = "retired"
+    mv.lifecycle = "active"
+    mv.activated_at = datetime.now(timezone.utc)
+    mv.activated_by = admin.id
+    audit(db, admin, "activate_f2_model", "model_version", mv.id, name=mv.name)
+    db.commit()
+    return {"id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle}

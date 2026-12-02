@@ -1,0 +1,164 @@
+{
+  "t1_raw_zip": {
+    "productivity_rows": 6552,
+    "unique_blocks": 42,
+    "block_range": "B001..B042",
+    "year_range": "2012..2024",
+    "block_characteristics_rows": 42,
+    "plant_status_counts": {
+      "TM-Utama": 3192,
+      "TBM": 1800,
+      "TM-1": 372,
+      "TM-2": 372,
+      "TM-Tua": 444,
+      "TM-3": 372
+    },
+    "zero_productivity_by_status": {
+      "TBM": 1800
+    },
+    "productivity_by_status": {
+      "TBM": {
+        "count": 1800,
+        "zero_count": 1800,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "nonzero_min": null
+      },
+      "TM-1": {
+        "count": 372,
+        "zero_count": 0,
+        "min": 0.197,
+        "max": 0.833,
+        "mean": 0.5129,
+        "nonzero_min": 0.197
+      },
+      "TM-2": {
+        "count": 372,
+        "zero_count": 0,
+        "min": 0.353,
+        "max": 1.572,
+        "mean": 0.8975,
+        "nonzero_min": 0.353
+      },
+      "TM-3": {
+        "count": 372,
+        "zero_count": 0,
+        "min": 0.554,
+        "max": 1.901,
+        "mean": 1.2727,
+        "nonzero_min": 0.554
+      },
+      "TM-Tua": {
+        "count": 444,
+        "zero_count": 0,
+        "min": 0.224,
+        "max": 2.198,
+        "mean": 1.1518,
+        "nonzero_min": 0.224
+      },
+      "TM-Utama": {
+        "count": 3192,
+        "zero_count": 0,
+        "min": 0.362,
+        "max": 4.03,
+        "mean": 1.5709,
+        "nonzero_min": 0.362
+      }
+    },
+    "temporal_splits": {
+      "train_le_2022": {
+        "TM-Utama": 2448,
+        "TBM": 1800,
+        "TM-1": 372,
+        "TM-2": 372,
+        "TM-Tua": 180,
+        "TM-3": 372
+      },
+      "val_2023": {
+        "TM-Tua": 132,
+        "TM-Utama": 372
+      },
+      "test_2024": {
+        "TM-Tua": 132,
+        "TM-Utama": 372
+      }
+    },
+    "leaf_events": 256,
+    "leaf_unique_blocks_via_kcd_membership": 42,
+    "leaf_events_by_year": {
+      "2015": 24,
+      "2016": 28,
+      "2017": 28,
+      "2018": 35,
+      "2019": 36,
+      "2020": 34,
+      "2021": 37,
+      "2022": 34
+    },
+    "leaf_empty_cells": {
+      "B_ppm": 152
+    },
+    "soil_events": 23,
+    "soil_unique_blocks_via_membership": 7,
+    "soil_events_by_year": {
+      "2017": 9,
+      "2020": 14
+    },
+    "soil_base_saturation_gt_100": 2,
+    "soil_empty_cells": {}
+  },
+  "palm_ai_master_csv": {
+    "rows": 6552,
+    "column_count": 63,
+    "leftover_metadata_columns_nonempty": {
+      "File": 0,
+      "Variable": 0,
+      "Definition": 0,
+      "Unit/Type": 0
+    },
+    "availability_flag_combos": {
+      "('False', 'False', 'True', '1', 'False')": 3036,
+      "('True', 'False', 'True', '1', 'False')": 3420,
+      "('True', 'True', 'True', '1', 'True')": 96
+    },
+    "rows_with_base_saturation_gt_100": 24,
+    "top_10_sparse_columns": {
+      "Observed_Planting_Years": 6552,
+      "Observed_Seed_Types": 6552,
+      "Observed_Area_Ha": 6552,
+      "File": 6552,
+      "Variable": 6552,
+      "Definition": 6552,
+      "Unit/Type": 6552,
+      "KCD_Event_ID": 6552,
+      "Member_Count": 6552,
+      "Sampling_Type": 6552
+    },
+    "treatment_or_feedback_columns": []
+  },
+  "weather_w1_vs_clean": {
+    "w1_raw_header_prectot": [
+      "PRECTOTCORR_SUM       MERRA-2 Precipitation Corrected Sum (mm/day) "
+    ],
+    "w1_2012_jan_PRECTOTCORR_SUM": "343.88",
+    "clean_csv_rows": 156,
+    "clean_csv_2012_jan_Rainfall_mm_day": "343.88",
+    "clean_csv_rainfall_min_max": [
+      7.79,
+      573.37
+    ],
+    "unit_mismatch_detected": true
+  },
+  "dris_reference": {
+    "dris_reference_rows": 3700,
+    "dris_summary_rows": 5,
+    "dris_summary_nutrients": [
+      "N",
+      "P",
+      "K",
+      "Ca",
+      "Mg"
+    ]
+  }
+}
