@@ -37,6 +37,16 @@
     },
     {
       "viewport": "desktop",
+      "page": "/pollination/conditions",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "page": "/pollination/report",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "desktop",
       "page": "/settings/estates",
       "horizontal_overflow": false
     },
@@ -79,6 +89,11 @@
       "fruit_set_ring_90pct": true
     },
     {
+      "viewport": "desktop",
+      "page": "review flow",
+      "keyboard_review_saved": true
+    },
+    {
       "viewport": "phone",
       "page": "/",
       "horizontal_overflow": false
@@ -111,6 +126,16 @@
     {
       "viewport": "phone",
       "page": "/pollination/review",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/conditions",
+      "horizontal_overflow": false
+    },
+    {
+      "viewport": "phone",
+      "page": "/pollination/report",
       "horizontal_overflow": false
     },
     {

@@ -29,6 +29,13 @@
 | Field census | **Field census** → *Tag inflorescence* | Tag male/female inflorescences; add visits (stage; on male at anthesis: weevils counted and spikelets sampled); for females record the bunch analysis after harvest → measured fruit set. |
 | Expert review | **Expert review** | One detection at a time. Keys **1–8** choose the label, **Enter** saves. These labels train the next model. |
 | Overview | **Overview**, **Dashboard**, **Block map** | Block map colours each block by the chosen layer; hatched = no data (not zero). |
+| Pollination conditions | **Conditions** | Per block: weevils per male spikelet, male inflorescences at anthesis, measured fruit set, rain in the last 7 days, each compared with the estate median. *OK / Watch / Risk* appears only after the agronomist sets thresholds (**Thresholds** button) – there is no published threshold to build in. Guidance, not a prediction. |
+| Reports | **Reports** | Choose the period → **Print / Save PDF** for managers, or **Blocks (Excel)** / **Captures (Excel)** downloads. |
+| Improve the AI (admin) | Avatar menu → **AI models** → *Learn from expert reviews* | Shows how many expert-verified photos are usable (50 needed). **Start retraining** builds a *candidate* model (1–2 h). Compare it with the live model on the same tests, then **Review & activate**. You can roll back to an earlier version the same way. |
+
+### What counts as expert-verified (for retraining)
+A photo is used only when every detection on it was reviewed as *clear* with a definite label, and the expert check on
+the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/demo estates are never used.
 
 ## 5. How to read the results
 * The AI counts **visible inflorescences**. It does **not** say male/female, pollination success or fruit set.

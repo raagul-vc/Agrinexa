@@ -27,22 +27,20 @@ export default function Login() {
         <div className="brand"><span className="brand-mark"><Sprout size={18} /></span><span className="brand-name">AgriNexa<small>Plantation Intelligence</small></span></div>
         <div>
           <h2>Plantation intelligence for <em>oil palm estates.</em></h2>
-          <p>One platform for field capture, AI analysis and expert-verified records – built on real data, with every result traceable.</p>
           <ul>
-            <li><CheckCircle2 size={18} />Inflorescence detection from phone photos and videos</li>
-            <li><CheckCircle2 size={18} />Field census: weevil counts and measured fruit-set</li>
-            <li><CheckCircle2 size={18} />Expert review that improves the models over time</li>
+            <li><CheckCircle2 size={18} />Inflorescence detection from photos and videos</li>
+            <li><CheckCircle2 size={18} />Field census: weevil counts and fruit-set</li>
+            <li><CheckCircle2 size={18} />Expert review and model retraining</li>
           </ul>
         </div>
-        <span className="muted small">Pollination Intelligence · prototype release</span>
+        <span className="muted small">Pollination Intelligence</span>
       </div>
       <div className="login-form">
         {setup === null ? <Loader2 className="spin" /> : (
           <form onSubmit={submit}>
             {setup ? <div><span className="badge brand"><ShieldCheck size={13} />First-time setup</span>
-              <h1 style={{ fontSize: 26, marginTop: 10 }}>Create the administrator</h1>
-              <p className="muted" style={{ margin: "6px 0 0" }}>No accounts exist yet. This first account manages estates, blocks and users. This screen disappears once it is created.</p></div>
-              : <div><h1 style={{ fontSize: 26 }}>Welcome back</h1><p className="muted" style={{ margin: "6px 0 0" }}>Sign in to your AgriNexa workspace.</p></div>}
+              <h1 style={{ fontSize: 26, marginTop: 10 }}>Create administrator</h1></div>
+              : <div><h1 style={{ fontSize: 26 }}>Sign in</h1></div>}
             <label className="field"><span>Username</span><input className="input" name="u" autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} required autoFocus
               {...(setup ? { pattern: "[A-Za-z0-9_.\\-]{3,64}", title: "3–64 letters, numbers, . _ -" } : {})} /></label>
             {setup && <label className="field"><span>Full name</span><input className="input" value={n} onChange={(e) => setN(e.target.value)} maxLength={128} /></label>}
@@ -51,7 +49,6 @@ export default function Login() {
             {setup && <label className="field"><span>Repeat password</span><input className="input" type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>}
             {err && <div className="notice amber" role="alert">{err}</div>}
             <button className="btn primary lg" disabled={busy}>{busy && <Loader2 size={16} className="spin" />}{setup ? "Create administrator" : "Sign in"}</button>
-            {!setup && <p className="muted small" style={{ margin: 0 }}>Accounts are created by your administrator.</p>}
           </form>
         )}
       </div>

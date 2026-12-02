@@ -29,13 +29,13 @@ export default function TagDetail() {
         title={<span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>Tag {t.tag_code} <span className={`badge ${t.sex === "female" ? "brand" : t.sex === "male" ? "info" : "outline"}`} style={{ textTransform: "capitalize" }}>{t.sex}</span><StatusBadge s={t.status} /></span>}
         sub={<>Palm {t.palm} · first seen {fmtDate(t.first_seen)}{t.notes ? ` · ${t.notes}` : ""}</>}
         actions={write && <>
-          <button className="btn primary" onClick={() => setVisit(true)}><Plus size={16} />Add visit</button>
-          {t.sex === "female" && <button className="btn" onClick={() => { if (t.bunch) setB({ date: t.bunch.harvest_date, w: String(t.bunch.bunch_weight_kg ?? ""), fe: String(t.bunch.fertile_fruits), pa: String(t.bunch.parthenocarpic_fruits), ab: String(t.bunch.aborted_fruits), mn: t.bunch.method_notes }); setBunch(true); }}>
+          <button className="btn primary" onClick={() => { setV({ date: today(), stage: "anthesis", sp: "", wv: "", obs: "", notes: "" }); setVisit(true); }}><Plus size={16} />Add visit</button>
+          {t.sex === "female" && <button className="btn" onClick={() => { if (t.bunch) setB({ date: t.bunch.harvest_date, w: String(t.bunch.bunch_weight_kg ?? ""), fe: String(t.bunch.fertile_fruits), pa: String(t.bunch.parthenocarpic_fruits), ab: String(t.bunch.aborted_fruits), mn: t.bunch.method_notes }); else setB({ date: today(), w: "", fe: "", pa: "", ab: "0", mn: "" }); setBunch(true); }}>
             <Scale size={16} />{t.bunch ? "Edit" : "Record"} bunch analysis</button>}
         </>} />
       <div className="grid g-side">
         <Card title="Visit history" icon={<Bug size={16} />} sub={`${visits.length} visit${visits.length === 1 ? "" : "s"}`}>
-          {!visits.length ? <Empty title="No visits yet">Record the stage at each visit; on male inflorescences at anthesis, add a weevil count.</Empty> : (
+          {!visits.length ? <Empty title="No visits yet" /> : (
             <div className="timeline">{[...visits].reverse().map((x) => (
               <div key={x.id} className={`tl-item ${x.stage === "anthesis" ? "anthesis" : ""}`}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
@@ -48,8 +48,8 @@ export default function TagDetail() {
         </Card>
         <div className="grid" style={{ gap: 18, alignContent: "start" }}>
           <Card title="Bunch analysis" icon={<Scale size={16} />}>
-            {t.sex !== "female" ? <p className="muted" style={{ margin: 0 }}>Bunch analysis applies to female inflorescences only.</p>
-              : !t.bunch ? <Empty title="Not harvested yet">Record fertile, parthenocarpic and aborted fruits after harvest.</Empty> : (
+            {t.sex !== "female" ? <p className="muted" style={{ margin: 0 }}>Female inflorescences only.</p>
+              : !t.bunch ? <Empty title="Not harvested yet" /> : (
                 <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
                   {t.bunch.fruit_set_pct != null && <Ring value={t.bunch.fruit_set_pct} label="fruit set" />}
                   <dl className="kv"><dt>Harvested</dt><dd>{fmtDate(t.bunch.harvest_date)}</dd>
@@ -65,9 +65,11 @@ export default function TagDetail() {
       </div>
 
       {visit && <Modal title="Add visit" onClose={() => setVisit(false)}>
-        <form className="grid" style={{ gap: 14 }} onSubmit={(e) => { e.preventDefault(); send(`/api/feature1/census/tags/${t.id}/visits`, "POST", {
-          visit_date: v.date, stage: v.stage, spikelets_sampled: v.sp ? Number(v.sp) : null, weevils_counted: v.wv ? Number(v.wv) : null,
-          observation_id: v.obs ? Number(v.obs) : null, notes: v.notes }, "Visit saved", () => setVisit(false)); }}>
+        <form className="grid" style={{ gap: 14 }} onSubmit={(e) => { e.preventDefault();
+          if ((v.sp === "") !== (v.wv === "")) return toast("Enter both spikelets sampled and weevils counted, or neither", true);
+          send(`/api/feature1/census/tags/${t.id}/visits`, "POST", {
+            visit_date: v.date, stage: v.stage, spikelets_sampled: v.sp !== "" ? Number(v.sp) : null, weevils_counted: v.wv !== "" ? Number(v.wv) : null,
+            observation_id: v.obs !== "" ? Number(v.obs) : null, notes: v.notes }, "Visit saved", () => setVisit(false)); }}>
           <div className="form-grid">
             <label className="field"><span>Date</span><input className="input" type="date" min={t.first_seen} max={today()} value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} required /></label>
             <label className="field"><span>Stage</span><select className="select" value={v.stage} onChange={(e) => setV({ ...v, stage: e.target.value })}>
@@ -93,7 +95,6 @@ export default function TagDetail() {
             <label className="field"><span>Aborted fruits</span><input className="input" type="number" min={0} value={b.ab} onChange={(e) => setB({ ...b, ab: e.target.value })} /></label>
           </div>
           <label className="field"><span>Method notes</span><input className="input" maxLength={2000} value={b.mn} onChange={(e) => setB({ ...b, mn: e.target.value })} /></label>
-          <p className="muted small" style={{ margin: 0 }}>Fruit set = fertile ÷ (fertile + parthenocarpic + aborted). Raw counts are stored, so the definition can be changed later.</p>
           <div className="actions"><button className="btn primary">Save analysis</button><button type="button" className="btn ghost" onClick={() => setBunch(false)}>Cancel</button></div>
         </form></Modal>}
     </div>

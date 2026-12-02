@@ -15,8 +15,7 @@ export default function Observations() {
   const { data, loading, error } = useLoad(() => api<Observation[]>(`/api/feature1/observations?${qs}`), [qs.toString()]);
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <PageHead eyebrow={<><Images size={14} />Pollination Intelligence</>} title="Observations"
-        sub="Every photo and video captured in the field, with the AI result and expert checks."
+      <PageHead eyebrow={<><Images size={14} />Pollination</>} title="Observations"
         actions={can("field", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>} />
       <div className="toolbar">
         <div className="search"><Search size={16} /><input className="input" placeholder="Search palm tag" value={palm} onChange={(e) => setPalm(e.target.value)} aria-label="Search palm tag" /></div>

@@ -17,5 +17,25 @@ def make_engine(url: str):
     return eng
 
 
+MIGRATIONS = {  # table -> {column: DDL type/default}; additive only, never drops or rewrites data
+    "model_versions": {"run_dir": "VARCHAR(512)", "lifecycle": "VARCHAR(12) DEFAULT 'active'", "activated_at": "DATETIME",
+                       "activated_by": "INTEGER", "notes": "TEXT DEFAULT ''"},
+}
+
+
+def migrate(engine):
+    """Add columns introduced after a database was created (create_all only creates missing tables)."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in MIGRATIONS.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for col, ddl in cols.items():
+                if col not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+
+
 def make_sessionmaker(engine):
     return sessionmaker(bind=engine, expire_on_commit=False)

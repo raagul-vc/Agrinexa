@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BadgeCheck, Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FlaskConical, Flower2, Home, Images, LayoutDashboard,
+  BadgeCheck, Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FileText, FlaskConical, Flower2, Gauge, Home, Images, LayoutDashboard,
   LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
 import { useAuth, useEstate, useLoad } from "./state";
@@ -10,15 +10,15 @@ import { initials } from "./ui";
 
 export const MODULES = [
   { n: 1, key: "pollination", name: "Pollination Intelligence", icon: Flower2, live: true,
-    desc: "Detect and count inflorescences from photos and videos, record field census and fruit-set, with weather context." },
+    desc: "Inflorescence detection, video counting, field census, and weather." },
   { n: 2, key: "learning", name: "Self-Learning Intelligence", icon: Brain, live: false,
-    desc: "Block profiles that learn from yield, nutrients, treatments and verified field feedback." },
+    desc: "Block yield, nutrient, and treatment analytics." },
   { n: 3, key: "simulator", name: "Scenario Simulator", icon: FlaskConical, live: false,
-    desc: "Ask what-if questions - rainfall, fertiliser timing, harvesting - answered with validated models." },
+    desc: "What-if simulation for rainfall, fertiliser, and harvesting." },
   { n: 4, key: "inspection", name: "Inspection Agent", icon: ScanSearch, live: false,
-    desc: "Prioritise field inspections, analyse worker photos and voice reports, with human approval." },
+    desc: "Prioritised field inspections from worker photos and notes." },
   { n: 5, key: "network", name: "Plantation Network", icon: Network, live: false,
-    desc: "Edge models near sensors and privacy-preserving learning across estates." },
+    desc: "Edge inference and cross-estate learning." },
 ] as const;
 
 function useOutside(open: boolean, close: () => void) {
@@ -101,8 +101,10 @@ export default function Shell() {
             <Tab to="/map" icon={<MapIcon size={15} />}>Block map</Tab>
             <Tab to="/pollination/observations" icon={<Images size={15} />}>Captures</Tab>
             <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
+            <Tab to="/pollination/conditions" icon={<Gauge size={15} />}>Conditions</Tab>
             {can("agronomist", "admin") && <Tab to="/pollination/review" icon={<BadgeCheck size={15} />}
               right={pending.data && pending.data.remaining > 0 ? <span className="count">{pending.data.remaining}</span> : undefined}>Expert review</Tab>}
+            <Tab to="/pollination/report" icon={<FileText size={15} />}>Reports</Tab>
             <div className="spacer" />
             {can("field", "admin") && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
           </nav>

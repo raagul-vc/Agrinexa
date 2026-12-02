@@ -99,6 +99,29 @@ class ModelVersion(Base):
     settings: Mapped[dict] = mapped_column(JSON, default=dict)  # thresholds, tracker params
     metrics: Mapped[dict] = mapped_column(JSON, default=dict)   # measured test metrics
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    run_dir: Mapped[str | None] = mapped_column(String(512), nullable=True)   # folder with best.pt + evaluation files
+    lifecycle: Mapped[str] = mapped_column(String(12), default="active")      # candidate | active | retired
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    activated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class TrainingJob(Base):
+    """A retraining run started by an admin from expert-verified data. Produces a CANDIDATE model only."""
+    __tablename__ = "training_jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    feature: Mapped[str] = mapped_column(String(32), default="feature1")
+    status: Mapped[str] = mapped_column(String(12), default="queued")  # queued | running | done | failed
+    stage: Mapped[str] = mapped_column(String(40), default="")
+    run_name: Mapped[str] = mapped_column(String(128))
+    local_dataset: Mapped[str] = mapped_column(String(512))
+    data_summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    recipe: Mapped[dict] = mapped_column(JSON, default=dict)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    model_version_id: Mapped[int | None] = mapped_column(ForeignKey("model_versions.id"), nullable=True)
 
 
 class Observation(Base):
@@ -183,6 +206,15 @@ class WeatherDaily(Base):
     rh_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     source: Mapped[str] = mapped_column(String(24))  # open-meteo-archive | open-meteo-forecast
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AppSetting(Base):
+    """Key/value settings edited in the app (e.g. agronomist-set pollination thresholds). Every change is audited."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class AuditLog(Base):

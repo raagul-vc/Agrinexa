@@ -46,7 +46,7 @@ class TorchFlowerDetector(FlowerDetector):
         import torch
         if str(ml_dir) not in sys.path:
             sys.path.insert(0, str(ml_dir))
-        from train import build_model  # noqa: E402  (ml/feature1/train.py)
+        from train import flower_label, model_from_checkpoint  # noqa: E402  (ml/feature1/train.py)
         ckpt = run_dir / "best.pt"
         if not ckpt.exists():
             raise FileNotFoundError(f"model checkpoint not found: {ckpt}")
@@ -57,22 +57,27 @@ class TorchFlowerDetector(FlowerDetector):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         st = torch.load(ckpt, map_location="cpu", weights_only=False)
         cfg = st["config"]
-        self.model = build_model(cfg["min_size"], cfg["max_size"], pretrained=False)
-        self.model.load_state_dict(st["model"]); self.model.to(self.device).eval()
+        self.model = model_from_checkpoint(st, self.device); self.fl = flower_label(cfg)
         self.lock = threading.Lock()
         sha = hashlib.sha256(ckpt.read_bytes()).hexdigest()
         t = ev["test"]
+        named = [v["named"] for v in ct.get("per_video", [])]
+        local = json.loads((run_dir / "eval_local.json").read_text()) if (run_dir / "eval_local.json").exists() else None
+        self.run_dir = run_dir
         self.info = ModelInfo(
             name=f"feature1-flower-{cfg['run']}-e{st['epoch']}", checkpoint_sha256=sha,
             settings={"image_score_threshold": ev["threshold_from_val"], "tracker": cv["params_from_val"],
-                      "video_stride": cv["stride"], "architecture": cfg["model"], "input_min_size": cfg["min_size"],
-                      "input_max_size": cfg["max_size"], "device": str(self.device)},
+                      "video_stride": cv["stride"], "architecture": cfg["model"], "classes": cfg.get("classes", "flower"),
+                      "augmentation": cfg.get("aug", "basic"), "input_min_size": cfg["min_size"],
+                      "input_max_size": cfg["max_size"], "device": str(self.device), "run_dir": str(run_dir)},
             metrics={"source": "test split (57 unseen trees), evaluated once; thresholds chosen on validation",
                      "box_ap50": t["ap50"], "box_ap50_ci95": t["ci95_bootstrap_by_video"]["ap50"],
                      "box_precision": t["box"]["precision"], "box_recall": t["box"]["recall"], "box_f1": t["box"]["f1"],
                      "image_presence_f1": t["image"]["f1"], "image_presence_f1_ci95": t["ci95_bootstrap_by_video"]["image_f1"],
                      "tree_count_mae": ct["mae"], "tree_count_exact": ct["exact_count_accuracy"],
-                     "tree_count_within_1": ct["within_1_accuracy"], "baseline_always_zero_mae": 0.737},
+                     "tree_count_within_1": ct["within_1_accuracy"],
+                     "baseline_always_zero_mae": round(sum(abs(n) for n in named) / len(named), 3) if named else None,
+                     **({"local_holdout": local} if local else {})},
             limitations=LIMITATIONS)
         log.info("loaded %s on %s", self.info.name, self.device)
 
@@ -83,7 +88,11 @@ class TorchFlowerDetector(FlowerDetector):
         with self.lock, torch.no_grad(), torch.autocast(self.device.type, dtype=torch.bfloat16,
                                                          enabled=self.device.type == "cuda"):
             out = self.model(tens)
-        return [(o["boxes"].float().cpu().numpy(), o["scores"].float().cpu().numpy()) for o in out]
+        res = []
+        for o in out:
+            k = (o["labels"] == self.fl).cpu()
+            res.append((o["boxes"].float().cpu()[k].numpy(), o["scores"].float().cpu()[k].numpy()))
+        return res
 
 
 def analyse_image(detector: FlowerDetector, img):

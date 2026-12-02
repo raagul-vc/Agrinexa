@@ -20,14 +20,14 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from metrics import iou_matrix  # noqa: E402
-from train import build_model  # noqa: E402
+from train import flower_label, model_from_checkpoint  # noqa: E402
 
 log = logging.getLogger("count_videos")
 
 
 @torch.no_grad()
-def detect_video(model, path, stride, device, batch=8):
-    """Return list of (boxes Nx4, scores N) for every stride-th frame."""
+def detect_video(model, path, stride, device, batch=8, fl=1):
+    """Return list of (boxes Nx4, scores N) of Flower detections (model label fl) for every stride-th frame."""
     cap = cv2.VideoCapture(path); out, buf, k = [], [], 0
     while True:
         ok, fr = cap.read()
@@ -36,18 +36,22 @@ def detect_video(model, path, stride, device, batch=8):
         if k % stride == 0:
             buf.append(torch.from_numpy(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float().div(255))
         if len(buf) == batch:
-            out += _run(model, buf, device); buf = []
+            out += _run(model, buf, device, fl); buf = []
         k += 1
     if buf:
-        out += _run(model, buf, device)
+        out += _run(model, buf, device, fl)
     cap.release()
     return out
 
 
-def _run(model, imgs, device):
+def _run(model, imgs, device, fl=1):
     with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
         res = model([i.to(device) for i in imgs])
-    return [(r["boxes"].float().cpu().numpy(), r["scores"].float().cpu().numpy()) for r in res]
+    out = []
+    for r in res:
+        k = (r["labels"] == fl).cpu()
+        out.append((r["boxes"].float().cpu()[k].numpy(), r["scores"].float().cpu()[k].numpy()))
+    return out
 
 
 def build_tracks(dets, score_thr, iou_thr, min_hits, max_gap):
@@ -100,8 +104,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     st = torch.load(os.path.join(a.run, "best.pt"), map_location="cpu", weights_only=False)
-    model = build_model(st["config"]["min_size"], st["config"]["max_size"], pretrained=False)
-    model.load_state_dict(st["model"]); model.to(device).eval()
+    model = model_from_checkpoint(st, device); fl = flower_label(st["config"])
     named = {v["file"]: v["name_counts"].get("Flower", 0) for v in json.load(open(a.names, encoding="utf-8"))["videos"]}
     split_vids = {}
     for r in csv.DictReader(open(os.path.join(a.data, "manifest.csv"), encoding="utf-8")):
@@ -110,7 +113,7 @@ def main():
     dets = {}
     for sp in ("val", "test"):
         for i, v in enumerate(sorted(split_vids[sp])):
-            dets[v] = detect_video(model, os.path.join(a.videos, v), a.stride, device)
+            dets[v] = detect_video(model, os.path.join(a.videos, v), a.stride, device, fl=fl)
             if i % 10 == 0:
                 log.info("%s video %d/%d", sp, i, len(split_vids[sp]))
 

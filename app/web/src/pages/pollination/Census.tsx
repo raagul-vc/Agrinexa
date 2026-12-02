@@ -20,8 +20,7 @@ export default function Census() {
   const [f, setF] = useState({ palm: "", code: "", sex: "female", first: new Date().toISOString().slice(0, 10), notes: "" });
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <PageHead eyebrow={<><ClipboardList size={14} />Pollination Intelligence</>} title="Field census"
-        sub="Measured records for pollination: tag an inflorescence, log visits with weevil counts, and record the bunch analysis at harvest."
+      <PageHead eyebrow={<><ClipboardList size={14} />Pollination</>} title="Field census"
         actions={can("field", "agronomist", "admin") && block && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />Tag inflorescence</button>} />
       <div className="toolbar">
         <select className="select" style={{ width: 190 }} value={block} onChange={(e) => setBlock(Number(e.target.value))} aria-label="Block">
@@ -32,7 +31,7 @@ export default function Census() {
       </div>
       {error ? <ErrorBox msg={error} /> : (
         <Card pad={false}>
-          {loading && !data ? <Spinner /> : !rows.length ? <Empty title="No tagged inflorescences" icon={<Sprout size={22} />}>Tag an inflorescence on a palm to start recording visits.</Empty> : (
+          {loading && !data ? <Spinner /> : !rows.length ? <Empty title="No tagged inflorescences" icon={<Sprout size={22} />} /> : (
             <div className="table-wrap"><table className="t">
               <thead><tr><th>Tag</th><th>Palm</th><th>Sex</th><th>First seen</th><th>Visits</th><th>Latest stage</th><th>Fruit set</th><th>Status</th></tr></thead>
               <tbody>{rows.map((t) => (

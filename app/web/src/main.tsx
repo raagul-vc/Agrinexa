@@ -18,6 +18,8 @@ import ObservationDetail from "./pages/pollination/ObservationDetail";
 import Census from "./pages/pollination/Census";
 import TagDetail from "./pages/pollination/TagDetail";
 import Review from "./pages/pollination/Review";
+import Conditions from "./pages/pollination/Conditions";
+import Report from "./pages/pollination/Report";
 import Estates from "./pages/settings/Estates";
 import Users from "./pages/settings/Users";
 import Models from "./pages/settings/Models";
@@ -45,6 +47,8 @@ function App() {
         <Route path="pollination/census" element={<Census />} />
         <Route path="pollination/census/:id" element={<TagDetail />} />
         <Route path="pollination/review" element={<Guard roles={["agronomist", "admin"]}><Review /></Guard>} />
+        <Route path="pollination/conditions" element={<Conditions />} />
+        <Route path="pollination/report" element={<Report />} />
         <Route path="settings/estates" element={<Estates />} />
         <Route path="settings/users" element={<Guard roles={["admin"]}><Users /></Guard>} />
         <Route path="settings/models" element={<Models />} />

@@ -65,7 +65,7 @@ export default function ObservationDetail() {
                     <div className="muted">inflorescence{o.flower_count === 1 ? "" : "s"} detected {o.media_kind === "video" ? "on this palm" : "in this photo"}</div></div>
                 </div>}
             {o.status === "done" && <div className="muted small" style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}>
-              <Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s · <span className="proto">Prototype model</span></div>}
+              <Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s</div>}
             {o.notes && <><div className="divider" /><div className="small"><b>Notes</b><div className="muted">{o.notes}</div></div></>}
           </section>
           <WeatherCard estateId={o.estate_id} end={o.observed_on} title="Weather before capture" />
@@ -73,7 +73,7 @@ export default function ObservationDetail() {
       </div>
 
       <Card title="Detections" sub={`${dets.length} found`} icon={<Flower2 size={16} />}>
-        {o.status !== "done" ? <Empty title="Results appear after analysis" /> : !dets.length ? <Empty title="No inflorescences detected">If you can see one, an expert can record it below as missed.</Empty> : (
+        {o.status !== "done" ? <Empty title="Results appear after analysis" /> : !dets.length ? <Empty title="No inflorescences detected" /> : (
           <div className="gallery">{dets.map((d, i) => (
             <div key={d.id} className="gtile">
               <AuthImg src={`/api/feature1/detections/${d.id}/crop`} alt={`Detection ${i + 1}`} />

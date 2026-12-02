@@ -21,7 +21,7 @@ export function WeatherCard({ estateId, end, title = "Weather – last 7 days" }
             <BarChart label="Daily rain (mm)" height={150} color="var(--series-rain)" unit=" mm"
               data={(w.daily ?? []).map((d) => ({ label: new Date(d.day + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }),
                 value: d.rain_mm ?? 0, sub: `${fmt(d.temp_mean_c, 1)}°C · ${fmt(d.rh_mean_pct)}% RH${d.source.includes("forecast") ? " · model data" : ""}` }))} />
-            <p className="muted small" style={{ margin: 0 }}>Gridded weather (reanalysis/model) for the estate location – not a rain gauge. Data: Open-Meteo.com (CC BY 4.0).</p>
+            <p className="muted small" style={{ margin: 0 }}>Open-Meteo (CC BY 4.0)</p>
           </div>
         )}
     </Card>

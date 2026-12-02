@@ -109,6 +109,29 @@ def list_users(admin=Depends(require_roles("admin")), db=Depends(get_db)):
     return [user_out(u) | {"active": u.active} for u in db.scalars(select(User).order_by(User.username))]
 
 
+class UserPatch(BaseModel):
+    active: bool | None = None
+    role: str | None = None
+    full_name: str | None = Field(default=None, max_length=128)
+
+
+@router.patch("/users/{user_id}")
+def patch_user(user_id: int, body: UserPatch, admin=Depends(require_roles("admin")), db=Depends(get_db)):
+    u = db.get(User, user_id)
+    if u is None:
+        raise HTTPException(404, "user not found")
+    if body.role is not None and body.role not in ROLES:
+        raise HTTPException(422, f"role must be one of {ROLES}")
+    if u.id == admin.id and (body.active is False or (body.role is not None and body.role != "admin")):
+        raise HTTPException(409, "cannot disable or demote your own admin account")
+    for k, v in body.model_dump(exclude_none=True).items():
+        setattr(u, k, v)
+    if body.active is False:
+        db.query(SessionToken).filter(SessionToken.user_id == u.id).delete()
+    audit(db, admin, "update_user", "user", u.id, **body.model_dump(exclude_none=True)); db.commit()
+    return user_out(u) | {"active": u.active}
+
+
 # ---------- plantation context ----------
 class EstateIn(BaseModel):
     name: str = Field(min_length=1, max_length=128)

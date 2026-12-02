@@ -44,8 +44,7 @@ export default function Review() {
   const total = q.remaining + done;
   return (
     <div className="grid" style={{ gap: 20 }}>
-      <PageHead eyebrow={<><BadgeCheck size={14} />Pollination Intelligence</>} title="Expert review"
-        sub="Confirm what each AI detection really shows. Your labels become the training data for the next, better model." />
+      <PageHead eyebrow={<><BadgeCheck size={14} />Pollination</>} title="Expert review" />
       <div className="card card-pad" style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }} className="small"><b>{done} reviewed this session</b><span className="muted">{q.remaining} remaining</span></div>

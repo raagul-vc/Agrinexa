@@ -52,7 +52,6 @@ export default function EstateMap() {
         <div>
           <div className="eyebrow"><MapPinned size={14} />Estate map</div>
           <h1>{estate?.name ?? "Estate"} <DataBadge c={estate?.data_class ?? "real"} /></h1>
-          <p>Every block at a glance. Choose what the colour shows, then select a block for its details.</p>
         </div>
         <div className="seg" role="group" aria-label="Period">
           {PERIODS.map(([d, l]) => <button key={l} className={days === d ? "on" : ""} onClick={() => setDays(d)}>{l}</button>)}
@@ -87,7 +86,7 @@ export default function EstateMap() {
             <span className="strong" style={{ color: "var(--ink-2)" }}>{L.label}</span>
             <span className="ramp">{fmt(0)}{RAMP.map((c) => <i key={c} style={{ background: c }} />)}{fmt(max, max % 1 ? 1 : 0)}{L.unit}</span>
             <span className="ramp"><span className="swatch-nodata" />no data</span>
-            <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}><Info size={13} />Schematic layout, not to scale – add block boundaries for the real map</span>
+            <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}><Info size={13} />Schematic grid</span>
           </div>
         </section>
 
@@ -132,7 +131,7 @@ export default function EstateMap() {
                 <div><b className="num">{totals.p}</b><span>awaiting review</span></div>
               </div>
               <div className="card-body" style={{ display: "flex", gap: 10, alignItems: "center", color: "var(--ink-3)" }}>
-                <MousePointerClick size={18} /><span className="small">Select a block on the map to see its captures, census and actions.</span>
+                <MousePointerClick size={18} /><span className="small">Select a block to view details.</span>
               </div>
               <div className="card-body" style={{ paddingTop: 0 }}><Link to="/pollination" className="btn" style={{ width: "100%" }}>Open insights <ArrowRight size={15} /></Link></div>
             </section>

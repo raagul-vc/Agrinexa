@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { BadgeCheck, Bug, Camera, Flower2, Grid3x3, Images, Info, Sprout, TrendingUp } from "lucide-react";
+import { BadgeCheck, Bug, Camera, Flower2, Grid3x3, Images, Sprout, TrendingUp } from "lucide-react";
 import { api, type Dashboard as D } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
 import { useAuth, useEstate, useLoad } from "../../state";
@@ -16,8 +16,8 @@ export default function Dashboard() {
   const k = data?.kpis;
   return (
     <div className="grid" style={{ gap: 20 }}>
-      <PageHead eyebrow={<><Flower2 size={14} />Module 1 · Pollination Intelligence</>} title="Pollination dashboard"
-        sub={<>Flowering activity across {estate ? estate.name : "your estates"}, from field captures and the field census. {data?.data_classes.map((c) => <DataBadge key={c} c={c} />)}</>}
+      <PageHead eyebrow={<><Flower2 size={14} />Pollination</>} title="Pollination dashboard"
+        sub={<>{estate ? estate.name : "All estates"} {data?.data_classes.map((c) => <DataBadge key={c} c={c} />)}</>}
         actions={<>
           {can("field", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>}
           <Link to="/pollination/census" className="btn"><Sprout size={16} />Field census</Link>
@@ -27,7 +27,7 @@ export default function Dashboard() {
         <Kpi icon={<Images size={19} />} label="Observations analysed" value={fmt(k?.observations)} hint={k ? `${fmt(k.in_progress)} in progress` : " "} />
         <Kpi icon={<Flower2 size={19} />} label="Inflorescences detected" value={fmt(k?.flowering_structures)}
           hint={k && k.observations ? `${fmt(k.flowering_structures / k.observations, 1)} per observation` : " "} />
-        <Kpi tone="blue" icon={<Grid3x3 size={19} />} label="Palms / blocks covered" value={k ? `${fmt(k.palms_observed)} / ${fmt(k.blocks_covered)}` : "–"} hint="palms tagged on upload" />
+        <Kpi tone="blue" icon={<Grid3x3 size={19} />} label="Palms / blocks covered" value={k ? `${fmt(k.palms_observed)} / ${fmt(k.blocks_covered)}` : "–"} />
         <Kpi tone="amber" icon={<BadgeCheck size={19} />} label="Awaiting expert review" value={fmt(k?.pending_reviews)} hint={k ? `${fmt(k.reviewed_detections)} reviewed` : " "} />
       </div>
 
@@ -58,7 +58,6 @@ export default function Dashboard() {
                 <div className="wx-stat"><span>Mean fruit set</span><b className="num">{data.census.mean_fruit_set_pct == null ? "–" : `${fmt(data.census.mean_fruit_set_pct, 1)}%`}</b>
                   <span>{data.census.bunch_analyses} bunch analyses</span></div>
               </div>
-              <div className="notice"><Info size={16} /><span>Fruit-set <b>prediction</b> unlocks once enough tagged female inflorescences have both an anthesis visit and a bunch analysis. Until then only measured values are shown.</span></div>
             </div>
           )}
         </Card>

@@ -18,7 +18,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from metrics import ap50_95, average_precision, best_f1_threshold, image_presence, iou_matrix, pr_at_threshold  # noqa: E402
-from train import FlowerDataset, build_model, collate, predict  # noqa: E402
+from train import FlowerDataset, collate, flower_label, model_from_checkpoint, predict  # noqa: E402
 
 log = logging.getLogger("evaluate")
 
@@ -78,16 +78,15 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     st = torch.load(os.path.join(a.run, a.ckpt), map_location="cpu", weights_only=False)
-    cfg = st["config"]
-    model = build_model(cfg["min_size"], cfg["max_size"], pretrained=False)
-    model.load_state_dict(st["model"]); model.to(device)
+    cfg = st["config"]; fl = flower_label(cfg)
+    model = model_from_checkpoint(st, device)
 
     vid_of = {r["image"]: r["video"] for r in csv.DictReader(open(os.path.join(a.data, "manifest.csv"), encoding="utf-8"))}
-    load = lambda sp: torch.utils.data.DataLoader(FlowerDataset(a.data, sp, False), a.batch, collate_fn=collate, num_workers=0)
-    Pv, Gv = predict(model, load("val"), device)
+    load = lambda sp: torch.utils.data.DataLoader(FlowerDataset(a.data, sp, False, cfg.get("classes", "flower")), a.batch, collate_fn=collate, num_workers=0)
+    Pv, Gv = predict(model, load("val"), device, fl)
     thr = best_f1_threshold(Pv, Gv)
     log.info("threshold chosen on val: %.2f", thr)
-    Pt, Gt = predict(model, load("test"), device)
+    Pt, Gt = predict(model, load("test"), device, fl)
 
     res = {"run": cfg["run"], "checkpoint": a.ckpt, "checkpoint_epoch": st["epoch"], "threshold_from_val": thr,
            "val": {"ap50": average_precision(Pv, Gv, 0.5), "ap50_95": ap50_95(Pv, Gv), "box": pr_at_threshold(Pv, Gv, thr),

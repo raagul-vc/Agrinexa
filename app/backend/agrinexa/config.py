@@ -22,6 +22,12 @@ class Settings:
     # The free API is for non-commercial use; for commercial use set AGRINEXA_OPENMETEO_API_KEY (paid plan).
     weather_enabled: bool = field(default_factory=lambda: os.getenv("AGRINEXA_WEATHER", "1") == "1")
     openmeteo_api_key: str = field(default_factory=lambda: os.getenv("AGRINEXA_OPENMETEO_API_KEY", ""))
+    # Self-learning loop (retraining from expert-verified reviews)
+    retrain_data_classes: tuple = field(default_factory=lambda: tuple(os.getenv("AGRINEXA_RETRAIN_DATA_CLASSES", "real").split(",")))
+    base_dataset: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_F1_BASE_DATASET", "C:/AgriNexaData/datasets/d1_flower_v1")))
+    runs_dir: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_F1_RUNS_DIR", "C:/AgriNexaData/runs/feature1")))
+    d1_videos: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_D1_VIDEOS", "C:/PalmVisionData/raw/d1_fruits_kalimantan/videos")))
+    d1_video_names: Path = field(default_factory=lambda: REPO / "reports" / "phase1" / "d1_videos.json")
     load_model: bool = True  # tests switch this off and inject a fake detector
 
     def __post_init__(self):

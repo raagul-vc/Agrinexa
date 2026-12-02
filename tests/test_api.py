@@ -200,3 +200,15 @@ def test_failed_processing_is_recorded(env):
     app.state.worker.drain()
     o = c.get(f"/api/feature1/observations/{oid}", headers=hdr["field1"]).json()
     assert o["status"] == "failed" and "GPU exploded" in o["error"]
+
+
+def test_patch_user_and_self_guard(env):
+    c, app, hdr, *_ = env
+    users = c.get("/api/users", headers=hdr["admin1"]).json()
+    me = next(u for u in users if u["username"] == "admin1")
+    field = next(u for u in users if u["username"] == "field1")
+    assert c.patch(f"/api/users/{me['id']}", json={"active": False}, headers=hdr["admin1"]).status_code == 409
+    assert c.patch(f"/api/users/{field['id']}", json={"active": False}, headers=hdr["admin1"]).json()["active"] is False
+    assert c.get("/api/auth/me", headers=hdr["field1"]).status_code == 401
+    assert c.patch(f"/api/users/{field['id']}", json={"active": True, "role": "agronomist"}, headers=hdr["admin1"]).json()["role"] == "agronomist"
+    assert c.patch(f"/api/users/{field['id']}", json={"active": False}, headers=hdr["agro1"]).status_code == 403
