@@ -1,18 +1,9 @@
 <div align="center">
-  <img src="docs/assets/agrinexa-banner.svg" alt="AgriNexa — AI-Powered Oil Palm Plantation Intelligence Platform" width="100%"/>
+  <img src="docs/assets/agrinexa-banner.svg" alt="AgriNexa — Tech Stack Circuit Hub" width="100%"/>
   <br/><br/>
 
-  [![CI](https://github.com/raagul-vc/agrinexa/actions/workflows/ci.yml/badge.svg)](https://github.com/raagul-vc/agrinexa/actions/workflows/ci.yml)
-  ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
-  ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=flat-square&logo=fastapi&logoColor=white)
-  ![React](https://img.shields.io/badge/React_18-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=0b1523)
-  ![PyTorch](https://img.shields.io/badge/PyTorch-Faster_R--CNN-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
-  ![Backend Tests](https://img.shields.io/badge/pytest-32%2F32_pass-10b981?style=flat-square)
-  ![E2E](https://img.shields.io/badge/E2E_Real_Model-16%2F16-0ea5e9?style=flat-square)
-  ![UI Check](https://img.shields.io/badge/Browser_UI-29%2F29-34d399?style=flat-square)
-
   **AI-Powered Oil Palm Plantation Intelligence Platform**  
-  *Current live scope: **Feature 1 — Pollination Intelligence (prototype)**: inflorescence detection & counting, field census, weather context, and agronomist review.*
+  *Current live scope: **Feature 1 — Pollination Intelligence**: inflorescence detection & counting, field census, weather context, and agronomist review.*
 </div>
 
 <p align="center">
