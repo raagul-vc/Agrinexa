@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Camera, ClipboardList, Images, Info, Lock, MapPinned, MousePointerClick, X } from "lucide-react";
+import { ArrowRight, Camera, ClipboardList, Images, Info, MapPinned, MousePointerClick, X } from "lucide-react";
 import { api } from "../api";
 import { useAuth, useEstate, useLoad } from "../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, Spinner, fmt, fmtDate } from "../ui";
@@ -59,36 +59,56 @@ export default function EstateMap() {
       </div>
 
       <div className="map-layout">
-        <section className="card map-stage">
-          <div className="map-toolbar">
-            <div className="seg" role="group" aria-label="Map layer">
-              {LAYERS.map((l) => <button key={l.key} className={layer === l.key ? "on" : ""} onClick={() => setLayer(l.key)}>{l.label}</button>)}
-              <button disabled title="Arrives with Module 2"><Lock size={12} style={{ verticalAlign: -1 }} /> Yield</button>
+        <div className="grid" style={{ gap: 18 }}>
+          <section className="card map-stage">
+            <div className="map-toolbar">
+              <div className="seg" role="group" aria-label="Map layer">
+                {LAYERS.map((l) => <button key={l.key} className={layer === l.key ? "on" : ""} onClick={() => setLayer(l.key)}>{l.label}</button>)}
+              </div>
             </div>
-          </div>
-          {loading && !data ? <Spinner label="Loading blocks" /> : !blocks.length ? <Empty title="No blocks in this estate">Add blocks under Estates & blocks.</Empty> : (
-            <div className="map-grid" style={{ ["--cols" as string]: cols, ["--cols-sm" as string]: Math.min(cols, 3) }}>
-              {blocks.map((r) => {
-                const v = val(r); const has = v != null; const s = has ? step(v!) : -1;
-                return (
-                  <button key={r.block_id} className={`tile${!has ? " nodata" : s >= 3 ? " dark" : ""}${sel === r.block_id ? " sel" : ""}`}
-                    style={has ? { background: RAMP[s] } : undefined} onClick={() => setSel(sel === r.block_id ? null : r.block_id)}
-                    aria-pressed={sel === r.block_id} aria-label={`Block ${r.code}: ${has ? `${fmt(v, L.d)}${L.unit} ${L.label}` : "no data"}`}>
-                    {r.in_progress > 0 && <span className="live-dot" title="Analysis in progress" />}
-                    <span className="code">{r.code}</span>
-                    <span><span className="val num">{has ? `${fmt(v, v! % 1 ? L.d : 0)}${L.unit}` : "No data"}</span>
-                      <span className="sub" style={{ display: "block" }}>{has ? L.sub(r) : "nothing recorded"}</span></span>
-                  </button>);
-              })}
+            {loading && !data ? <Spinner label="Loading blocks" /> : !blocks.length ? <Empty title="No blocks in this estate">Add blocks under Estates & blocks.</Empty> : (
+              <div className="map-grid" style={{ ["--cols" as string]: cols, ["--cols-sm" as string]: Math.min(cols, 3) }}>
+                {blocks.map((r) => {
+                  const v = val(r); const has = v != null; const s = has ? step(v!) : -1;
+                  return (
+                    <button key={r.block_id} className={`tile${!has ? " nodata" : s >= 3 ? " dark" : ""}${sel === r.block_id ? " sel" : ""}`}
+                      style={has ? { background: RAMP[s] } : undefined} onClick={() => setSel(sel === r.block_id ? null : r.block_id)}
+                      aria-pressed={sel === r.block_id} aria-label={`Block ${r.code}: ${has ? `${fmt(v, L.d)}${L.unit} ${L.label}` : "no data"}`}>
+                      {r.in_progress > 0 && <span className="live-dot" title="Analysis in progress" />}
+                      <span className="code">{r.code}</span>
+                      <span><span className="val num">{has ? `${fmt(v, v! % 1 ? L.d : 0)}${L.unit}` : "No data"}</span>
+                        <span className="sub" style={{ display: "block" }}>{has ? L.sub(r) : "nothing recorded"}</span></span>
+                    </button>);
+                })}
+              </div>
+            )}
+            <div className="map-legend">
+              <span className="strong" style={{ color: "var(--ink-2)" }}>{L.label}</span>
+              <span className="ramp">{fmt(0)}{RAMP.map((c) => <i key={c} style={{ background: c }} />)}{fmt(max, max % 1 ? 1 : 0)}{L.unit}</span>
+              <span className="ramp"><span className="swatch-nodata" />no data</span>
+              <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}><Info size={13} />Schematic grid</span>
             </div>
+          </section>
+
+          {blocks.length > 0 && (
+            <Card title="All blocks" sub={`${blocks.length} total`} pad={false}>
+              <div className="table-wrap"><table className="t">
+                <thead><tr><th>Block</th><th>Captures</th><th>Inflorescences</th><th>Weevils / spikelet</th><th>Fruit set</th><th>Last capture</th></tr></thead>
+                <tbody>{blocks.map((r) => (
+                  <tr key={r.block_id} className="click" onClick={() => setSel(r.block_id)}
+                    style={sel === r.block_id ? { background: "var(--brand-soft)" } : undefined}>
+                    <td className="strong">{r.code}</td>
+                    <td className="num">{r.observations}</td>
+                    <td className="num">{r.inflorescences ?? "–"}</td>
+                    <td className="num">{fmt(r.weevils_per_spikelet, 1)}</td>
+                    <td className="num">{r.fruit_set_pct == null ? "–" : `${fmt(r.fruit_set_pct, 1)}%`}</td>
+                    <td>{r.last_observed ? fmtDate(r.last_observed) : <span className="muted">–</span>}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            </Card>
           )}
-          <div className="map-legend">
-            <span className="strong" style={{ color: "var(--ink-2)" }}>{L.label}</span>
-            <span className="ramp">{fmt(0)}{RAMP.map((c) => <i key={c} style={{ background: c }} />)}{fmt(max, max % 1 ? 1 : 0)}{L.unit}</span>
-            <span className="ramp"><span className="swatch-nodata" />no data</span>
-            <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}><Info size={13} />Schematic grid</span>
-          </div>
-        </section>
+        </div>
 
         <aside className="panel">
           {cur ? (
