@@ -66,7 +66,7 @@ const NUT_TONE: Record<string, string> = { optimal: "good", low: "bad", high: "w
 const OUTCOME_TONE: Record<string, string> = { improved: "good", pending: "info", no_change: "warn", declined: "bad" };
 
 export default function LearningDashboard() {
-  const { estate, estateId, setEstateId, reload: reloadEstates } = useEstate();
+  const { estates, estate, estateId, setEstateId, reload: reloadEstates } = useEstate();
   const { can } = useAuth();
   const toast = useToast();
   const [tab, setTab] = useState<TabKey>("overview");
@@ -194,16 +194,25 @@ export default function LearningDashboard() {
               <p className="muted small" style={{ margin: 0, maxWidth: 620 }}>
                 {data.kpis.treatments_logged > 0
                   ? `This estate already holds ${fmt(data.kpis.treatments_logged)} treatments, ${data.kpis.leaf_samples} leaf labs, and ${data.kpis.soil_samples} soil labs. Upload a block yield CSV or log yields to enable yield forecasting.`
-                  : "Log block yields, upload your estate CSV, or import one of the audited real estate datasets (T1 Indonesia, PHC Yaligimba, or PHC Lokutu)."}
+                  : "Switch to a loaded real dataset estate below, upload your estate CSV, or import audited T1 / PHC records."}
               </p>
-              {can("admin", "agronomist") && (
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
-                  <button className="btn primary sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-t1", (r) => `Imported ${r.estate_name}: ${r.yield_rows_added} yield rows, ${r.leaf_records_added} leaf events`)}>
-                    <Database size={14} />{busyImport ? "Importing…" : "Import T1 (42 blocks)"}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {estates.filter((e) => e.data_class === "real" && e.id !== estateId).map((e) => (
+                  <button key={e.id} className="btn primary sm" onClick={() => setEstateId(e.id)}>
+                    <Database size={14} />Open {e.name}
                   </button>
-                </div>
-              )}
+                ))}
+                {can("admin", "agronomist") && (
+                  <>
+                    <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
+                    {!estates.some((e) => e.name === "Division A Historical Estate") && (
+                      <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-t1", (r) => `Imported ${r.estate_name}: ${r.yield_rows_added} yield rows, ${r.leaf_records_added} leaf events`)}>
+                        <Database size={14} />{busyImport ? "Importing…" : "Import T1 (42 blocks)"}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </Card>
         )}
