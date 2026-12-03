@@ -33,6 +33,15 @@
 | Reports | **Reports** | Choose the period → **Print / Save PDF** for managers, or **Blocks (Excel)** / **Captures (Excel)** downloads. |
 | Improve the AI (admin) | Avatar menu → **AI models** → *Learn from expert reviews* | Shows how many expert-verified photos are usable (50 needed). **Start retraining** builds a *candidate* model (1–2 h). Compare it with the live model on the same tests, then **Review & activate**. You can roll back to an earlier version the same way. |
 
+## 4b. Module 2 – Self-Learning Intelligence (`/learning`)
+| Task | Where | Notes |
+|---|---|---|
+| Yield & forecasts | **Yield & Forecasts** tab | View monthly (`t/Ha/mo`) or annual (`t/Ha/yr`) estate trends, age-peer curves, next-period Ridge forecast, Feature 1 pollination context (`fl/cap`, `wv/sp`, `fruit set %`), and search/attention filters. |
+| Leaf & DRIS | **Leaf & DRIS Diagnostics** tab | Enter foliar lab values (`N, P, K, Ca, Mg, B`) to auto-compute Beaufils DRIS NBI & most-limiting nutrient alongside soil `pH / CEC`. |
+| Treatments & feedback | **Treatments & Feedback** tab | Log fertiliser/biological treatments (`kg/palm`) and field outcomes; use **Verify** on pending items when harvest results arrive. |
+| CSV import & export | **Upload CSV** / **Export CSV** | Download sample CSV templates (`yields`, `leaf_samples`, `treatments`), upload estate CSVs, or export the full block analytics table. |
+| Candidate retraining | **Self-Learning Models** tab | Admins can retrain a candidate yield model on held-out estate history and approve/activate it manually. |
+
 ### What counts as expert-verified (for retraining)
 A photo is used only when every detection on it was reviewed as *clear* with a definite label, and the expert check on
 the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/demo estates are never used.
