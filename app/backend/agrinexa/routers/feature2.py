@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -95,6 +95,25 @@ async def upload_csv(
     audit(db, user, "upload_f2_csv", "estate", estate_id, kind=kind, rows=res["rows_processed"])
     db.commit()
     return res
+
+
+_CSV_TEMPLATES = {
+    "yields": "block_code,year,month,yield_t_ha,plant_status\nBLK-A1,2026,12,1.45,TM-Utama\n",
+    "leaf_samples": "block_code,sampled_on,n_pct,p_pct,k_pct,ca_pct,mg_pct,b_ppm,notes\nBLK-A1,2026-12-01,2.48,0.160,1.02,0.62,0.26,18.5,Frond 17 sample\n",
+    "treatments": "block_code,applied_on,category,product_name,nutrient_focus,dose_kg_per_palm,notes\nBLK-A1,2026-12-01,fertiliser,MOP (KCl),K,2.0,Post-harvest round\n",
+}
+
+
+@router.get("/csv-template/{kind}")
+def csv_template(kind: str, user=Depends(current_user)):
+    body = _CSV_TEMPLATES.get(kind)
+    if body is None:
+        raise HTTPException(404, "unknown template kind; expected yields, leaf_samples, or treatments")
+    return Response(
+        content=body,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="agrinexa_{kind}_template.csv"'},
+    )
 
 
 @router.get("/blocks/{block_id}")

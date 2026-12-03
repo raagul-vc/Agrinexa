@@ -228,3 +228,18 @@ def test_upload_csv_yields_and_rejects_bad_headers(f2_env):
         headers=hdr["agro1"],
     )
     assert pf.status_code == 200 and pf.json()["outcome_status"] == "improved"
+
+
+def test_csv_templates_download_and_roundtrip(f2_env):
+    c, _, hdr, est, _ = f2_env
+    for kind in ("yields", "leaf_samples", "treatments"):
+        res = c.get(f"/api/feature2/csv-template/{kind}", headers=hdr["agro1"])
+        assert res.status_code == 200
+        up = c.post(
+            "/api/feature2/upload-csv",
+            data={"estate_id": est["id"], "kind": kind},
+            files={"file": (f"{kind}.csv", res.content, "text/csv")},
+            headers=hdr["agro1"],
+        )
+        assert up.status_code == 200 and up.json()["rows_processed"] == 1
+    assert c.get("/api/feature2/csv-template/unknown", headers=hdr["agro1"]).status_code == 404
