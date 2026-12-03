@@ -8,13 +8,15 @@ Handles:
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import math
 import statistics
 import sys
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -24,12 +26,15 @@ from .models import Block, Estate, ModelVersion, Observation, Palm, TrainingJob
 from .models_census import InflorescenceTag
 from .models_f2 import (
     BlockYieldRecord,
+    CohortAnnualMetric,
     EstateWeatherMonthly,
     FieldFeedbackLog,
     LeafSampleRecord,
     SoilSampleRecord,
     TreatmentLog,
 )
+
+DEFAULT_PLANTATION_DIR = Path(r"C:\Users\iRaagul\OneDrive\Documents\Airei\Plantation")
 
 
 def _ensure_ml_on_path(settings) -> None:
@@ -380,6 +385,373 @@ def import_t1_estate(db, user, settings, estate_id: int | None = None,
     }
 
 
+def _to_float_clean(val) -> float | None:
+    if val is None:
+        return None
+    s = str(val).replace(",", "").strip()
+    if s in ("", "NA", "nan", "NaN", "None", "null"):
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _excel_serial_date(val) -> date | None:
+    n = _to_float_clean(val)
+    if n is None or n < 20000:
+        return None
+    return date(1899, 12, 30) + timedelta(days=int(round(n)))
+
+
+_FERT_FOCUS = {
+    "KISERITE": "Mg",
+    "BORATE": "B",
+    "MOP": "K",
+    "DAP": "N/P",
+    "UREE": "N",
+    "TSP": "P",
+}
+
+
+def import_phc_yaligimba(db, user, settings, xlsx_path: Path | None = None) -> dict:
+    """Import real PHC Yaligimba cohorts (2021-2023 actuals with Yield, ABW, Bunch No, Fert & Water Deficit)."""
+    _ensure_ml_on_path(settings)
+    from ml.feature2.train_phc import DEFAULT_YALIGIMBA_XLSX, load_yaligimba_cohorts
+
+    src = xlsx_path or DEFAULT_YALIGIMBA_XLSX
+    cohorts = load_yaligimba_cohorts(src)
+
+    estate = db.scalar(select(Estate).where(Estate.name == "PHC Yaligimba Estate"))
+    if estate is None:
+        estate = Estate(
+            name="PHC Yaligimba Estate",
+            region="Tshopo (Yaligimba)",
+            country="DR Congo",
+            latitude=2.28,
+            longitude=22.77,
+            data_class="real",
+        )
+        db.add(estate)
+        db.flush()
+
+    existing_blks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
+    blk_created = 0
+    seen_codes: set[str] = set()
+    for c in cohorts:
+        code = c["code"]
+        if code in seen_codes:
+            code = f"{code}-{len(seen_codes)}"
+        seen_codes.add(code)
+        c["resolved_code"] = code
+        if code not in existing_blks:
+            b = Block(estate_id=estate.id, code=code, planting_year=c["planting_year"], area_ha=c["area_ha"])
+            db.add(b)
+            existing_blks[code] = b
+            blk_created += 1
+    db.flush()
+
+    existing_ann = {
+        (m.block_id, m.year)
+        for m in db.scalars(select(CohortAnnualMetric).where(CohortAnnualMetric.estate_id == estate.id))
+    }
+    existing_tr = {
+        (t.block_id, t.applied_on, t.product_name)
+        for t in db.scalars(select(TreatmentLog).where(TreatmentLog.estate_id == estate.id))
+    }
+
+    ann_rows, tr_rows = [], []
+    for c in cohorts:
+        b = existing_blks[c["resolved_code"]]
+        for yr, d in c["years"].items():
+            if (b.id, yr) not in existing_ann:
+                ann_rows.append(CohortAnnualMetric(
+                    estate_id=estate.id, block_id=b.id, year=yr, plant_age_years=d["age"],
+                    area_ha=c["area_ha"], sph=c["sph"], abw_kg=d["abw_kg"],
+                    bunch_no_per_palm=d["bunch_no"], yield_t_ha=d["yield_t_ha"],
+                    production_t=d["prod_t"], fert_kg_per_palm=d["fert_kg_palm"],
+                    water_deficit_mm=d["water_deficit_mm"], is_budget=False, data_source="phc_yaligimba",
+                ))
+            dt = date(yr, 6, 15)
+            if d["fert_kg_palm"] > 0 and (b.id, dt, "Estate Inorganic Mix") not in existing_tr:
+                tr_rows.append(TreatmentLog(
+                    estate_id=estate.id, block_id=b.id, applied_on=dt, category="fertiliser",
+                    product_name="Estate Inorganic Mix", nutrient_focus="NPK+Mg",
+                    dose_kg_per_palm=round(d["fert_kg_palm"], 3), area_treated_ha=c["area_ha"],
+                    notes=f"Annual cohort average ({c['estate']} / {c['division']})", recorded_by=user.id,
+                ))
+    db.add_all(ann_rows)
+    db.add_all(tr_rows)
+    db.commit()
+    return {
+        "estate_id": estate.id, "estate_name": estate.name,
+        "blocks_created": blk_created, "annual_records_added": len(ann_rows),
+        "treatments_added": len(tr_rows),
+    }
+
+
+def import_phc_lokutu(db, user, settings, plantation_dir: Path | None = None) -> dict:
+    """Import real PHC Lokutu OMP exports: Fertilizer applications, IITA Leaf DRIS & IITA Soil labs."""
+    _ensure_ml_on_path(settings)
+    from ml.feature2.dris import score_leaf_sample
+    from ml.feature2.train_phc import read_xlsx_sheet
+
+    pdir = plantation_dir or DEFAULT_PLANTATION_DIR
+    fert_rows_raw = read_xlsx_sheet(pdir / "Fertilizer Application by Block - LOKUTU.xlsx", 0)
+    leaf_rows_raw = read_xlsx_sheet(pdir / "LeafAnalysis - LOKUTU.xlsx", 0)
+    soil_rows_raw = read_xlsx_sheet(pdir / "SoilAnalysis - LOKUTU.xlsx", 0)
+
+    estate = db.scalar(select(Estate).where(Estate.name == "PHC Lokutu Estate"))
+    if estate is None:
+        estate = Estate(
+            name="PHC Lokutu Estate",
+            region="Tshopo (Lokutu)",
+            country="DR Congo",
+            latitude=1.15,
+            longitude=23.56,
+            data_class="real",
+        )
+        db.add(estate)
+        db.flush()
+
+    def norm_code(div: str, fld: str, blk: str) -> str:
+        return f"{div.strip()[:3].upper()}-{fld.strip()[:4].upper()}-{blk.strip()}"
+
+    existing_blks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
+    blk_created = 0
+
+    def ensure_blk(div: str, fld: str, blk: str) -> Block:
+        nonlocal blk_created
+        code = norm_code(div, fld, blk)
+        if code not in existing_blks:
+            b = Block(estate_id=estate.id, code=code)
+            db.add(b)
+            existing_blks[code] = b
+            blk_created += 1
+        return existing_blks[code]
+
+    for tbl in (fert_rows_raw[1:], leaf_rows_raw[1:], soil_rows_raw[1:]):
+        for r in tbl:
+            if len(r) > 3 and r[0] == "LOKUTU":
+                ensure_blk(r[1], r[2], r[3])
+    db.flush()
+
+    # Treatments (each non-zero monthly application in fertActInorg1..12)
+    existing_tr = {
+        (t.block_id, t.applied_on, t.product_name)
+        for t in db.scalars(select(TreatmentLog).where(TreatmentLog.estate_id == estate.id))
+    }
+    tr_rows = []
+    for r in fert_rows_raw[1:]:
+        if len(r) < 7 or r[0] != "LOKUTU":
+            continue
+        yr = int(_to_float_clean(r[4]) or 0)
+        prod = r[5].strip()
+        if not yr or not prod:
+            continue
+        b = existing_blks[norm_code(r[1], r[2], r[3])]
+        meth = r[6].strip() if len(r) > 6 else ""
+        focus = _FERT_FOCUS.get(prod.upper(), "NPK")
+        added_monthly = False
+        for mo in range(1, 13):
+            kg = _to_float_clean(r[6 + mo]) if len(r) > 6 + mo else None
+            if kg and kg > 0:
+                dt = date(yr, mo, 15)
+                if (b.id, dt, prod) not in existing_tr:
+                    existing_tr.add((b.id, dt, prod))
+                    tr_rows.append(TreatmentLog(
+                        estate_id=estate.id, block_id=b.id, applied_on=dt, category="fertiliser",
+                        product_name=prod, nutrient_focus=focus,
+                        notes=f"Applied {round(kg, 1)} kg ({meth or 'Manual'}, {r[1]}/{r[2]})",
+                        recorded_by=user.id,
+                    ))
+                added_monthly = True
+        if not added_monthly:
+            tot = _to_float_clean(r[19]) if len(r) > 19 else None
+            if tot and tot > 0:
+                dt = date(yr, 6, 15)
+                if (b.id, dt, prod) not in existing_tr:
+                    existing_tr.add((b.id, dt, prod))
+                    tr_rows.append(TreatmentLog(
+                        estate_id=estate.id, block_id=b.id, applied_on=dt, category="fertiliser",
+                        product_name=prod, nutrient_focus=focus,
+                        notes=f"Annual total {round(tot, 1)} kg ({meth or 'Manual'}, {r[1]}/{r[2]})",
+                        recorded_by=user.id,
+                    ))
+
+    # Leaf lab samples (IITA Lab)
+    lhdr = leaf_rows_raw[0]
+    lidx = {c: i for i, c in enumerate(lhdr)}
+    existing_leaf = {
+        (ls.block_id, ls.event_code)
+        for ls in db.scalars(select(LeafSampleRecord).where(LeafSampleRecord.estate_id == estate.id))
+        if ls.event_code
+    }
+    leaf_rows = []
+    for r in leaf_rows_raw[1:]:
+        if len(r) <= lidx["leafMg_pcDM"] or r[0] != "LOKUTU":
+            continue
+        b = existing_blks[norm_code(r[1], r[2], r[3])]
+        ev = r[lidx["leafSampleID"]].strip() or f"LOK_{b.code}_{r[lidx['Yr']]}"
+        if (b.id, ev) in existing_leaf:
+            continue
+        n = _to_float_clean(r[lidx["leafN_pcDM"]])
+        p = _to_float_clean(r[lidx["leafP_pcDM"]])
+        k = _to_float_clean(r[lidx["leafK_pcDM"]])
+        mg = _to_float_clean(r[lidx["leafMg_pcDM"]])
+        ca = _to_float_clean(r[lidx["leafCa_pcDM"]]) if len(r) > lidx["leafCa_pcDM"] else None
+        b_ppm = _to_float_clean(r[lidx["leafB_mg_kg"]]) if len(r) > lidx["leafB_mg_kg"] else None
+        if None in (n, p, k, ca, mg):
+            continue
+        yr = int(_to_float_clean(r[lidx["Yr"]]) or 2023)
+        dt = _excel_serial_date(r[lidx["leafSampleDt"]]) or date(yr, 6, 15)
+        dris = score_leaf_sample(n, p, k, ca, mg, b_ppm)
+        leaf_rows.append(LeafSampleRecord(
+            estate_id=estate.id, block_id=b.id, sampled_on=dt, sampling_year=yr, event_code=ev,
+            n_pct=n, p_pct=p, k_pct=k, ca_pct=ca, mg_pct=mg, b_ppm=b_ppm,
+            dris_nbi=dris["nbi"], most_limiting=dris["most_limiting"], dris_indices=dris["indices"],
+            notes=f"{r[lidx['leafAnalysisLab']].strip()} (Frond {r[lidx['leafSampleFrond']]})",
+            recorded_by=user.id,
+        ))
+
+    # Soil lab samples (IITA Lab)
+    shdr = soil_rows_raw[0]
+    sidx = {c: i for i, c in enumerate(shdr)}
+    existing_soil = {
+        (ss.block_id, ss.event_code)
+        for ss in db.scalars(select(SoilSampleRecord).where(SoilSampleRecord.estate_id == estate.id))
+        if ss.event_code
+    }
+    soil_rows = []
+    for r in soil_rows_raw[1:]:
+        if len(r) <= sidx["soilPHH2O"] or r[0] != "LOKUTU":
+            continue
+        b = existing_blks[norm_code(r[1], r[2], r[3])]
+        ev = r[sidx["soilSampleID"]].strip() or f"SOIL_{b.code}"
+        if (b.id, ev) in existing_soil:
+            continue
+        dt = _excel_serial_date(r[sidx["soilSampleDt"]]) or date(2021, 11, 1)
+        get_s = lambda col: _to_float_clean(r[sidx[col]]) if (col in sidx and len(r) > sidx[col]) else None
+        soil_rows.append(SoilSampleRecord(
+            estate_id=estate.id, block_id=b.id, sampled_on=dt, sampling_year=dt.year, event_code=ev,
+            ph_h2o=get_s("soilPHH2O"), c_org_pct=get_s("soilOrgC_pc"), n_total_pct=get_s("soilTotN_pc"),
+            p_avail_ppm=get_s("soilAvailP_mg_kg"), k_exch=get_s("soilExchK_cmol_kg"),
+            ca_exch=get_s("soilExchCa_cmol_kg"), mg_exch=get_s("soilExchMg_cmol_kg"),
+            cec=get_s("soilCEC_cmol_kg"),
+            notes=f"{r[sidx['soilAnalysisLab']].strip()} {r[sidx['soilSampleDepth']].strip()}",
+        ))
+
+    db.add_all(tr_rows)
+    db.add_all(leaf_rows)
+    db.add_all(soil_rows)
+    db.commit()
+    return {
+        "estate_id": estate.id, "estate_name": estate.name,
+        "blocks_created": blk_created, "treatments_added": len(tr_rows),
+        "leaf_records_added": len(leaf_rows), "soil_records_added": len(soil_rows),
+    }
+
+
+def upload_estate_csv(db, user, estate_id: int, kind: str, csv_bytes: bytes, settings) -> dict:
+    """Import custom CSV data (yields, leaf_samples, or treatments) into an existing estate."""
+    _ensure_ml_on_path(settings)
+    from ml.feature2.dris import score_leaf_sample
+
+    estate = db.get(Estate, estate_id)
+    if estate is None:
+        raise ValueError("estate not found")
+    text = csv_bytes.decode("utf-8-sig", errors="replace")
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if not rows:
+        raise ValueError("CSV file has no data rows")
+    cols = {c.strip() for c in rows[0].keys() if c}
+
+    blocks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
+    blk_created = 0
+
+    def get_or_create_block(code: str) -> Block:
+        nonlocal blk_created
+        c = code.strip()
+        if not c:
+            raise ValueError("missing block_code in row")
+        if c not in blocks:
+            b = Block(estate_id=estate.id, code=c)
+            db.add(b)
+            db.flush()
+            blocks[c] = b
+            blk_created += 1
+        return blocks[c]
+
+    added = 0
+    if kind == "yields":
+        need = {"block_code", "year", "month", "yield_t_ha"}
+        if not need.issubset(cols):
+            raise ValueError(f"yields CSV requires columns: {', '.join(sorted(need))}")
+        existing_y = {
+            (y.block_id, y.year, y.month): y
+            for y in db.scalars(select(BlockYieldRecord).where(BlockYieldRecord.estate_id == estate.id))
+        }
+        for r in rows:
+            b = get_or_create_block(r["block_code"])
+            yr, mo = int(r["year"]), int(r["month"])
+            val = _to_float_clean(r["yield_t_ha"])
+            if val is None or not (1 <= mo <= 12):
+                continue
+            status = (r.get("plant_status") or "TM-Utama").strip()
+            age = (yr - b.planting_year) if b.planting_year else _to_float_clean(r.get("plant_age_years"))
+            if (b.id, yr, mo) in existing_y:
+                existing_y[(b.id, yr, mo)].yield_t_ha = val
+            else:
+                db.add(BlockYieldRecord(
+                    estate_id=estate.id, block_id=b.id, year=yr, month=mo,
+                    plant_age_years=int(age) if age is not None else None,
+                    plant_status=status, area_ha=b.area_ha, yield_t_ha=val, data_source="csv_upload",
+                ))
+            added += 1
+    elif kind == "leaf_samples":
+        need = {"block_code", "sampled_on", "n_pct", "p_pct", "k_pct", "ca_pct", "mg_pct"}
+        if not need.issubset(cols):
+            raise ValueError(f"leaf_samples CSV requires columns: {', '.join(sorted(need))}")
+        for r in rows:
+            b = get_or_create_block(r["block_code"])
+            n = _to_float_clean(r["n_pct"]); p = _to_float_clean(r["p_pct"]); k = _to_float_clean(r["k_pct"])
+            ca = _to_float_clean(r["ca_pct"]); mg = _to_float_clean(r["mg_pct"]); bp = _to_float_clean(r.get("b_ppm"))
+            if None in (n, p, k, ca, mg):
+                continue
+            dt = date.fromisoformat(r["sampled_on"].strip()[:10])
+            dris = score_leaf_sample(n, p, k, ca, mg, bp)
+            db.add(LeafSampleRecord(
+                estate_id=estate.id, block_id=b.id, sampled_on=dt, sampling_year=dt.year,
+                event_code=f"CSV_{b.code}_{dt.isoformat()}",
+                n_pct=n, p_pct=p, k_pct=k, ca_pct=ca, mg_pct=mg, b_ppm=bp,
+                dris_nbi=dris["nbi"], most_limiting=dris["most_limiting"], dris_indices=dris["indices"],
+                notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
+            ))
+            added += 1
+    elif kind == "treatments":
+        need = {"block_code", "applied_on", "category", "product_name"}
+        if not need.issubset(cols):
+            raise ValueError(f"treatments CSV requires columns: {', '.join(sorted(need))}")
+        for r in rows:
+            b = get_or_create_block(r["block_code"])
+            dt = date.fromisoformat(r["applied_on"].strip()[:10])
+            db.add(TreatmentLog(
+                estate_id=estate.id, block_id=b.id, applied_on=dt,
+                category=r["category"].strip().lower() or "fertiliser",
+                product_name=r["product_name"].strip(),
+                nutrient_focus=(r.get("nutrient_focus") or "NPK").strip(),
+                dose_kg_per_palm=_to_float_clean(r.get("dose_kg_per_palm")),
+                area_treated_ha=_to_float_clean(r.get("area_treated_ha")) or b.area_ha,
+                notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
+            ))
+            added += 1
+    else:
+        raise ValueError("kind must be yields, leaf_samples, or treatments")
+
+    db.commit()
+    return {"estate_id": estate.id, "kind": kind, "blocks_created": blk_created, "rows_processed": added}
+
+
 def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
     """Pull Feature 1 pollination signal per block (observations + census tags/visits/fruit set)."""
     ctx: dict[int, dict] = defaultdict(lambda: {
@@ -432,6 +804,22 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
         .where(BlockYieldRecord.estate_id == estate_id)
         .order_by(BlockYieldRecord.year, BlockYieldRecord.month)
     ).all()
+    annual_rows = db.scalars(
+        select(CohortAnnualMetric)
+        .where(CohortAnnualMetric.estate_id == estate_id, CohortAnnualMetric.is_budget == False)  # noqa: E712
+        .order_by(CohortAnnualMetric.year)
+    ).all()
+    is_annual = (len(yields) == 0 and len(annual_rows) > 0)
+    annual_art, annual_eval = None, None
+    if is_annual:
+        ann_dir = settings.data_dir / "runs" / "feature2" / "phc_annual_v1"
+        ann_path = ann_dir / "ridge_annual_model.json"
+        if ann_path.exists():
+            annual_art = json.loads(ann_path.read_text(encoding="utf-8"))
+        eval_path = ann_dir / "phc_eval_summary.json"
+        if eval_path.exists():
+            annual_eval = json.loads(eval_path.read_text(encoding="utf-8"))
+
     leaves = db.scalars(
         select(LeafSampleRecord)
         .where(LeafSampleRecord.estate_id == estate_id)
@@ -455,18 +843,26 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
     }
 
     y_by_blk: dict[int, list[BlockYieldRecord]] = defaultdict(list)
+    ann_by_blk: dict[int, list[CohortAnnualMetric]] = defaultdict(list)
     ym_agg: dict[tuple[int, int], list[float]] = defaultdict(list)
     age_agg: dict[int, list[float]] = defaultdict(list)
-    for y in yields:
-        y_by_blk[y.block_id].append(y)
-        if y.plant_status != "TBM":
-            ym_agg[(y.year, y.month)].append(y.yield_t_ha)
-            if y.plant_age_years is not None:
-                age_agg[y.plant_age_years].append(y.yield_t_ha)
+    if is_annual:
+        for ar in annual_rows:
+            ann_by_blk[ar.block_id].append(ar)
+            ym_agg[(ar.year, 1)].append(ar.yield_t_ha)
+            if ar.plant_age_years is not None:
+                age_agg[ar.plant_age_years].append(ar.yield_t_ha)
+    else:
+        for y in yields:
+            y_by_blk[y.block_id].append(y)
+            if y.plant_status != "TBM":
+                ym_agg[(y.year, y.month)].append(y.yield_t_ha)
+                if y.plant_age_years is not None:
+                    age_agg[y.plant_age_years].append(y.yield_t_ha)
 
-    # Combine trained T1 peer curve fallback with current estate age medians
-    trained_age_med = {int(k): float(v) for k, v in (peer_curves or {}).get("age_median_train", {}).items()}
-    trained_am_med = (peer_curves or {}).get("age_month_median_train", {})
+    # Combine trained T1 peer curve fallback (only for monthly mode) with current estate age medians
+    trained_age_med = {} if is_annual else {int(k): float(v) for k, v in (peer_curves or {}).get("age_median_train", {}).items()}
+    trained_am_med = {} if is_annual else (peer_curves or {}).get("age_month_median_train", {})
     estate_age_med = {a: statistics.median(v) for a, v in age_agg.items()}
     global_med = (
         statistics.median(v for vals in age_agg.values() for v in vals)
@@ -493,65 +889,119 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
 
     for b in blocks:
         by = y_by_blk.get(b.id, [])
-        mature = [r for r in by if r.plant_status != "TBM"]
-        latest = by[-1] if by else None
-        latest_mature = mature[-1] if mature else None
-        last12 = mature[-12:]
-        prev12 = mature[-24:-12]
-
-        avg12 = round(sum(r.yield_t_ha for r in last12) / len(last12), 3) if last12 else None
-        prev12_avg = (sum(r.yield_t_ha for r in prev12) / len(prev12)) if prev12 else None
-        yoy_pct = round((avg12 - prev12_avg) / prev12_avg * 100.0, 1) if (avg12 is not None and prev12_avg) else None
-
-        age = (latest.plant_age_years if (latest and latest.plant_age_years is not None)
-               else ((datetime.now().year - b.planting_year) if b.planting_year else None))
-        peer_med = (
-            estate_age_med.get(age) if (age is not None and age in estate_age_med)
-            else (trained_age_med.get(age) if age is not None else None)
-        )
-        vs_peer_pct = round((avg12 - peer_med) / peer_med * 100.0, 1) if (avg12 is not None and peer_med) else None
-        if vs_peer_pct is not None and vs_peer_pct < -10.0:
-            below_peer_count += 1
-
-        # Next-month causal forecast using active Ridge model
-        forecast_val = None
-        forecast_target = None
-        forecast_note = None
-        if model_art and latest_mature:
-            ny, nm = _ym_shift(latest_mature.year, latest_mature.month, 1)
-            forecast_target = f"{ny}-{nm:02d}"
-            ymap = {(r.year, r.month): r.yield_t_ha for r in by}
-            next_age = (age + (1 if nm == 1 else 0)) if age is not None else 12
-            vec, _ = _build_feature_vector(
-                year=ny,
-                month=nm,
-                age=next_age,
-                area_ha=b.area_ha or (latest_mature.area_ha or 20.0),
-                palms_per_ha=latest_mature.palms_per_ha or 136.0,
-                seed_type=latest_mature.seed_type,
-                yield_map=ymap,
-                weather_map=weather_map,
-                leaf_samples=leaf_by_blk.get(b.id, []),
-                age_median={**trained_age_med, **estate_age_med},
-                age_month_median=trained_am_med,
-                global_med=global_med,
-                seed_types=model_art.get("seed_types", []),
-                feature_names=model_art["feature_names"],
+        ba = ann_by_blk.get(b.id, [])
+        if is_annual:
+            latest_a = ba[-1] if ba else None
+            prev_a = ba[-2] if len(ba) >= 2 else None
+            avg12 = round(latest_a.yield_t_ha, 3) if latest_a else None
+            yoy_pct = (
+                round((latest_a.yield_t_ha - prev_a.yield_t_ha) / prev_a.yield_t_ha * 100.0, 1)
+                if (latest_a and prev_a and prev_a.yield_t_ha) else None
             )
-            if vec is not None:
-                mu = np.array(model_art["mean"], dtype=np.float64)
-                sd = np.array(model_art["std"], dtype=np.float64)
-                w = np.array(model_art["weights"], dtype=np.float64)
-                forecast_val = round(float(np.clip(((vec - mu) / sd) @ w + model_art["bias"], 0.0, None)), 3)
+            age = latest_a.plant_age_years if latest_a else ((datetime.now().year - b.planting_year) if b.planting_year else None)
+            peer_med = estate_age_med.get(age) if age is not None else None
+            vs_peer_pct = round((avg12 - peer_med) / peer_med * 100.0, 1) if (avg12 is not None and peer_med) else None
+            if vs_peer_pct is not None and vs_peer_pct < -10.0:
+                below_peer_count += 1
+
+            forecast_val = None
+            forecast_target = f"{latest_a.year + 1}" if latest_a else None
+            forecast_note = None
+            if annual_art and latest_a:
+                wd = latest_a.water_deficit_mm or 0.0
+                fert = latest_a.fert_kg_per_palm or 0.0
+                rain_factor = 1.0 / (1.0 + abs(wd) / 300.0)
+                f_age = (age + 1) if age is not None else 10
+                vec = np.array([
+                    float(f_age), float(f_age ** 2) / 100.0,
+                    float(b.area_ha or latest_a.area_ha or 20.0), float(latest_a.sph or 143.0),
+                    float(latest_a.yield_t_ha), float(latest_a.abw_kg or 8.0), float(latest_a.bunch_no_per_palm or 10.0),
+                    float(fert), float(wd), float(fert) * rain_factor,
+                ], dtype=np.float64)
+                mu = np.array(annual_art["mean"], dtype=np.float64)
+                sd = np.array(annual_art["std"], dtype=np.float64)
+                w = np.array(annual_art["weights"], dtype=np.float64)
+                forecast_val = round(float(np.clip(((vec - mu) / sd) @ w + annual_art["bias"], 0.0, None)), 3)
                 forecast_ready_count += 1
+            elif not ba:
+                forecast_note = "No annual history"
             else:
-                forecast_note = "Needs 12 months history"
-        elif not by:
-            forecast_note = "No yield history"
-        elif latest and latest.plant_status == "TBM":
-            forecast_note = "Immature (TBM)"
+                forecast_note = "Annual model not loaded"
+            latest_ym = str(latest_a.year) if latest_a else None
+            latest_y_val = round(latest_a.yield_t_ha, 3) if latest_a else None
+            latest_status = "Annual Cohort" if latest_a else None
+            yield_cnt = len(ba)
+            cohort_extra = {
+                "abw_kg": round(latest_a.abw_kg, 2) if (latest_a and latest_a.abw_kg is not None) else None,
+                "bunch_no": round(latest_a.bunch_no_per_palm, 1) if (latest_a and latest_a.bunch_no_per_palm is not None) else None,
+                "fert_kg_palm": round(latest_a.fert_kg_per_palm, 2) if (latest_a and latest_a.fert_kg_per_palm is not None) else None,
+                "water_deficit_mm": round(latest_a.water_deficit_mm, 1) if (latest_a and latest_a.water_deficit_mm is not None) else None,
+            }
         else:
-            forecast_note = "Model not loaded"
+            mature = [r for r in by if r.plant_status != "TBM"]
+            latest = by[-1] if by else None
+            latest_mature = mature[-1] if mature else None
+            last12 = mature[-12:]
+            prev12 = mature[-24:-12]
+
+            avg12 = round(sum(r.yield_t_ha for r in last12) / len(last12), 3) if last12 else None
+            prev12_avg = (sum(r.yield_t_ha for r in prev12) / len(prev12)) if prev12 else None
+            yoy_pct = round((avg12 - prev12_avg) / prev12_avg * 100.0, 1) if (avg12 is not None and prev12_avg) else None
+
+            age = (latest.plant_age_years if (latest and latest.plant_age_years is not None)
+                   else ((datetime.now().year - b.planting_year) if b.planting_year else None))
+            peer_med = (
+                estate_age_med.get(age) if (age is not None and age in estate_age_med)
+                else (trained_age_med.get(age) if age is not None else None)
+            )
+            vs_peer_pct = round((avg12 - peer_med) / peer_med * 100.0, 1) if (avg12 is not None and peer_med) else None
+            if vs_peer_pct is not None and vs_peer_pct < -10.0:
+                below_peer_count += 1
+
+            # Next-month causal forecast using active Ridge model
+            forecast_val = None
+            forecast_target = None
+            forecast_note = None
+            if model_art and latest_mature:
+                ny, nm = _ym_shift(latest_mature.year, latest_mature.month, 1)
+                forecast_target = f"{ny}-{nm:02d}"
+                ymap = {(r.year, r.month): r.yield_t_ha for r in by}
+                next_age = (age + (1 if nm == 1 else 0)) if age is not None else 12
+                vec, _ = _build_feature_vector(
+                    year=ny,
+                    month=nm,
+                    age=next_age,
+                    area_ha=b.area_ha or (latest_mature.area_ha or 20.0),
+                    palms_per_ha=latest_mature.palms_per_ha or 136.0,
+                    seed_type=latest_mature.seed_type,
+                    yield_map=ymap,
+                    weather_map=weather_map,
+                    leaf_samples=leaf_by_blk.get(b.id, []),
+                    age_median={**trained_age_med, **estate_age_med},
+                    age_month_median=trained_am_med,
+                    global_med=global_med,
+                    seed_types=model_art.get("seed_types", []),
+                    feature_names=model_art["feature_names"],
+                )
+                if vec is not None:
+                    mu = np.array(model_art["mean"], dtype=np.float64)
+                    sd = np.array(model_art["std"], dtype=np.float64)
+                    w = np.array(model_art["weights"], dtype=np.float64)
+                    forecast_val = round(float(np.clip(((vec - mu) / sd) @ w + model_art["bias"], 0.0, None)), 3)
+                    forecast_ready_count += 1
+                else:
+                    forecast_note = "Needs 12 months history"
+            elif not by:
+                forecast_note = "No yield history"
+            elif latest and latest.plant_status == "TBM":
+                forecast_note = "Immature (TBM)"
+            else:
+                forecast_note = "Model not loaded"
+            latest_ym = f"{latest.year}-{latest.month:02d}" if latest else None
+            latest_y_val = round(latest.yield_t_ha, 3) if latest else None
+            latest_status = latest.plant_status if latest else None
+            yield_cnt = len(by)
+            cohort_extra = None
 
         # Leaf + DRIS
         b_leaves = leaf_by_blk.get(b.id, [])
@@ -598,12 +1048,19 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
         if signals:
             signal_status = "attention"
             signal_label = " · ".join(signals)
-        elif avg12 is not None or leaf_diag or f1["f1_captures"]:
+        elif avg12 is not None or leaf_diag or f1["f1_captures"] or b_treats:
             signal_status = "balanced"
             signal_label = "On track"
         else:
             signal_status = "no_data"
             signal_label = "No yield or lab records yet"
+
+        b_soils = soil_by_blk.get(b.id, [])
+        soil_latest = (
+            {"sampling_year": b_soils[0].sampling_year, "ph_h2o": b_soils[0].ph_h2o,
+             "p_avail_ppm": b_soils[0].p_avail_ppm, "cec": b_soils[0].cec}
+            if b_soils else None
+        )
 
         block_rows.append({
             "block_id": b.id,
@@ -611,10 +1068,10 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             "planting_year": b.planting_year,
             "plant_age_years": age,
             "area_ha": b.area_ha,
-            "plant_status": latest.plant_status if latest else None,
-            "yield_months": len(by),
-            "latest_year_month": f"{latest.year}-{latest.month:02d}" if latest else None,
-            "latest_yield_t_ha": round(latest.yield_t_ha, 3) if latest else None,
+            "plant_status": latest_status,
+            "yield_months": yield_cnt,
+            "latest_year_month": latest_ym,
+            "latest_yield_t_ha": latest_y_val,
             "avg_12m_t_ha": avg12,
             "yoy_change_pct": yoy_pct,
             "peer_median_t_ha": round(peer_med, 3) if peer_med is not None else None,
@@ -622,8 +1079,10 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             "forecast_target": forecast_target,
             "forecast_next_t_ha": forecast_val,
             "forecast_note": forecast_note,
+            "cohort_extra": cohort_extra,
             "leaf": leaf_diag,
-            "soil_count": len(soil_by_blk.get(b.id, [])),
+            "soil_count": len(b_soils),
+            "soil_latest": soil_latest,
             "treatments_count": len(b_treats),
             "last_treatment": {
                 "applied_on": b_treats[0].applied_on.isoformat(),
@@ -640,7 +1099,7 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
     # Monthly estate yield series (latest 36 months)
     monthly_series = [
         {
-            "ym": f"{yr}-{mo:02d}",
+            "ym": f"{yr}" if is_annual else f"{yr}-{mo:02d}",
             "mean_t_ha": round(sum(vals) / len(vals), 3),
             "blocks_reporting": len(vals),
             "rain_mm": round(weather_map[(yr, mo)]["rain"], 1) if (yr, mo) in weather_map else None,
@@ -667,9 +1126,11 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
 
     return {
         "estate": {"id": estate.id, "name": estate.name, "data_class": estate.data_class},
+        "yield_mode": "annual" if is_annual else "monthly",
+        "yield_unit": "t/Ha/yr" if is_annual else "t/Ha/mo",
         "kpis": {
             "blocks_total": len(blocks),
-            "yield_records": len(yields),
+            "yield_records": len(annual_rows) if is_annual else len(yields),
             "avg_12m_yield_t_ha": avg_estate_yield,
             "forecast_ready_blocks": forecast_ready_count,
             "below_peer_blocks": below_peer_count,
@@ -680,12 +1141,26 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             "feedback_total": len(feedbacks),
             "feedback_verified": sum(1 for fb in feedbacks if fb.outcome_status != "pending"),
         },
-        "model": {
-            "id": active_mv.id if active_mv else None,
-            "name": active_mv.name if active_mv else "not-loaded",
-            "status": active_mv.status if active_mv else "none",
-            "metrics": active_mv.metrics if active_mv else {},
-        },
+        "model": (
+            {
+                "id": None,
+                "name": "feature2-phc-annual-ridge-v1",
+                "status": "prototype",
+                "metrics": {
+                    "source": annual_eval["split"],
+                    "test_mae": annual_eval["ridge_test_2023"]["mae"],
+                    "test_rmse": annual_eval["ridge_test_2023"]["rmse"],
+                    "test_r2": annual_eval["ridge_test_2023"]["r2"],
+                },
+            }
+            if (is_annual and annual_eval)
+            else {
+                "id": active_mv.id if active_mv else None,
+                "name": active_mv.name if active_mv else "not-loaded",
+                "status": active_mv.status if active_mv else "none",
+                "metrics": active_mv.metrics if active_mv else {},
+            }
+        ),
         "monthly_series": monthly_series,
         "age_curve": age_curve,
         "blocks": block_rows,

@@ -46,3 +46,11 @@
 ### Open questions for the user
 - Detector licence: torchvision (current) vs Ultralytics YOLO (AGPL / paid).
 - Agronomist availability; who will take estate photos.
+
+## 2026-12-02 / 2026-12-03 – Module 2 (Self-Learning Intelligence)
+- Data & leakage audit: `docs/module2_data_audit.md` (`tools/audit/m2_audit.py`, `tools/audit/m2_phc_audit.py`). Separated genuine commercial datasets (**T1 Division A** `6,552` block-months, **PHC Yaligimba** `66` cohorts `2021–2023`, **PHC Lokutu** `939` fertilizer records / `40` IITA leaf / `65` soil labs) from synthetic toy CSVs (`Yield_50rows.csv`, `Tenera_Csv.csv`, etc.).
+- Corrected Beaufils DRIS calculator (`ml/feature2/dris.py`) fixing an inverted `P/Mg` vs `Mg/P` norm in the source reference sheet.
+- Monthly causal forecasting (`ml/feature2/train_eval.py`, `train <= 2022`, `val = 2023`, `test = 2024`): Ridge (`alpha=10`) reached **Test MAE `0.2689` t/Ha/mo** (`R² 0.4313`), beating persistence baselines and MLP.
+- Annual PHC Yaligimba fertilizer-yield forecasting (`ml/feature2/train_phc.py`, `2021->2022` train, `2022->2023` test): Ridge reached **Test MAE `2.6214` t/Ha/yr** (`R² 0.6546`), capturing positive fertilizer and negative water-deficit signals.
+- Backend & UI (`models_f2.py`, `feature2_service.py`, `routers/feature2.py`, `LearningDashboard.tsx`): SQLite schema (`m2_block_yields`, `m2_cohort_annual`, `m2_leaf_samples`, `m2_soil_samples`, `m2_treatments`, `m2_feedback`, `m2_weather_monthly`), one-click T1/Yaligimba/Lokutu imports, custom CSV upload, pending feedback outcome verification (`PATCH /api/feature2/feedback/{id}`), and admin-gated candidate model retraining.
+- Tests & UI verification: **42 backend tests**, clean `tsc --noEmit && vite build`, and live Edge Playwright checks (`0` console/page/HTTP 500 errors).

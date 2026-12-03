@@ -1,0 +1,15 @@
+{
+  "checks": [
+    {
+      "estate": "PHC Yaligimba Estate",
+      "annual_mae_shown": true,
+      "overflow": false
+    },
+    {
+      "estate": "PHC Lokutu Estate",
+      "soil_col_shown": true,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

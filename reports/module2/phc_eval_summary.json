@@ -1,0 +1,78 @@
+{
+  "cohorts": 66,
+  "split": "train=2021->2022 (66 cohorts, LOO-CV alpha), test=2022->2023 (66 cohorts)",
+  "selected_alpha": 5.0,
+  "train_loocv_mae": 1.4465,
+  "baselines_test_2023": {
+    "persistence_prev_year": {
+      "n": 66,
+      "mae": 2.7461,
+      "rmse": 3.5552,
+      "r2": 0.5953,
+      "bias": -2.3005,
+      "within_0_30_t_ha": 0.0606,
+      "within_0_50_t_ha": 0.0606
+    },
+    "train_mean": {
+      "n": 66,
+      "mae": 5.3127,
+      "rmse": 6.0438,
+      "r2": -0.1694,
+      "bias": -2.3005,
+      "within_0_30_t_ha": 0.0152,
+      "within_0_50_t_ha": 0.0303
+    }
+  },
+  "ridge_test_2023": {
+    "n": 66,
+    "mae": 2.6214,
+    "rmse": 3.2846,
+    "r2": 0.6546,
+    "bias": -1.5534,
+    "within_0_30_t_ha": 0.0455,
+    "within_0_50_t_ha": 0.0909
+  },
+  "standardized_drivers": [
+    {
+      "feature": "prev_yield_t_ha",
+      "coef": 2.4429
+    },
+    {
+      "feature": "prev_bunch_no",
+      "coef": 2.0307
+    },
+    {
+      "feature": "prev_abw_kg",
+      "coef": 0.6194
+    },
+    {
+      "feature": "sph",
+      "coef": 0.2561
+    },
+    {
+      "feature": "age_t",
+      "coef": 0.2425
+    },
+    {
+      "feature": "age_sq",
+      "coef": -0.2057
+    },
+    {
+      "feature": "area_ha",
+      "coef": 0.165
+    },
+    {
+      "feature": "prev_water_deficit_mm",
+      "coef": -0.1095
+    },
+    {
+      "feature": "prev_fert_kg_palm",
+      "coef": 0.0777
+    },
+    {
+      "feature": "prev_fert_x_rain_ok",
+      "coef": -0.0114
+    }
+  ],
+  "artifact_sha256": "c5c83e9a82904a4fe22efd5e9ed12610bde07f9a4e5d1960ad097933c511fb85"
+}

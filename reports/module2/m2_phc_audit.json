@@ -1,0 +1,114 @@
+{
+  "phc_yaligimba": {
+    "cohorts": 66,
+    "header_years_check": [
+      "",
+      "",
+      "",
+      "",
+      "Planting",
+      "Planting",
+      "(palm/ha)",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2021",
+      "2022",
+      "2023",
+      "2021",
+      "2022",
+      "2023"
+    ],
+    "estates": {
+      "Yaliambi": 11,
+      "Bokombe": 31,
+      "Yaetima": 24
+    },
+    "divisions": {
+      "Bokombe/Lingodie": 15,
+      "Bokombe/Madoso": 11,
+      "Bokombe/Mandika": 5,
+      "Yaetima/Mindonga": 6,
+      "Yaetima/Mobile": 5,
+      "Yaetima/Wenze": 13,
+      "Yaliambi/Ebobi": 2,
+      "Yaliambi/Mayombe": 5,
+      "Yaliambi/Moende": 4
+    },
+    "actual_years": "2021..2023 (2024 column is yield budget)",
+    "yield_t_ha_means": {
+      "2021": 10.07,
+      "2022": 11.192,
+      "2023": 13.493
+    },
+    "fertilizer_kg_palm_means": {
+      "2021": 0.693,
+      "2022": 0.373,
+      "2023": 0.857
+    }
+  },
+  "phc_lokutu": {
+    "fertilizer_rows": 945,
+    "fertilizer_years": {
+      "2022": 375,
+      "2023": 252,
+      "": 6,
+      "2021": 290,
+      "2020": 22
+    },
+    "fertilizer_products": {
+      "DAP": 155,
+      "MOP": 181,
+      "": 6,
+      "KISERITE": 227,
+      "BORATE": 218,
+      "UREE": 82,
+      "TSP": 76
+    },
+    "fertilizer_total_tonnes": 2942.18,
+    "leaf_rows": 40,
+    "soil_rows": 65,
+    "unique_blocks": {
+      "fert": 247,
+      "leaf": 40,
+      "soil": 42
+    },
+    "overlap_all_3_tables": 17,
+    "has_lokutu_block_yield_file": false
+  },
+  "rejected_synthetic_files": [
+    {
+      "file": "Yield_50rows.csv",
+      "rows": 2871,
+      "reason": "Synthetic integer-multiple formula (Trees/Ha * integer yield)"
+    },
+    {
+      "file": "Tenera_Csv.csv",
+      "rows": 1472,
+      "reason": "Synthetic integer-multiple formula (Trees/Ha * integer yield)"
+    },
+    {
+      "file": "Fertilizer Application.csv",
+      "rows": 841,
+      "reason": "Synthetic template placeholder ('Hectare' column holds strings like '2012H')"
+    },
+    {
+      "file": "Nutrients Deficiency CSV.csv",
+      "rows": 2200,
+      "reason": "Synthetic random values lacking estate/block identity or lab provenance"
+    }
+  ]
+}

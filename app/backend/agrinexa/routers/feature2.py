@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -19,6 +19,7 @@ from ..deps import audit, current_user, get_db, require_roles
 from ..models import Block, ModelVersion, TrainingJob, now
 from ..models_f2 import (
     BlockYieldRecord,
+    CohortAnnualMetric,
     FieldFeedbackLog,
     LeafSampleRecord,
     SoilSampleRecord,
@@ -53,6 +54,49 @@ def import_t1(body: ImportT1In, request: Request, user=Depends(require_roles("ad
     return res
 
 
+@router.post("/import-phc-yaligimba")
+def import_phc_yaligimba(request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+    try:
+        res = f2.import_phc_yaligimba(db, user, request.app.state.settings)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, f"PHC Yaligimba file not found: {exc}") from exc
+    audit(db, user, "import_phc_yaligimba", "estate", res["estate_id"], annual_rows=res["annual_records_added"])
+    db.commit()
+    return res
+
+
+@router.post("/import-phc-lokutu")
+def import_phc_lokutu(request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+    try:
+        res = f2.import_phc_lokutu(db, user, request.app.state.settings)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, f"PHC Lokutu file not found: {exc}") from exc
+    audit(db, user, "import_phc_lokutu", "estate", res["estate_id"], treatments=res["treatments_added"])
+    db.commit()
+    return res
+
+
+@router.post("/upload-csv")
+async def upload_csv(
+    request: Request,
+    estate_id: int = Form(...),
+    kind: str = Form(..., pattern="^(yields|leaf_samples|treatments)$"),
+    file: UploadFile = File(...),
+    user=Depends(require_roles("admin", "agronomist")),
+    db=Depends(get_db),
+):
+    raw = await file.read()
+    if len(raw) > 10 * 1024 * 1024:
+        raise HTTPException(413, "CSV file exceeds 10 MB limit")
+    try:
+        res = f2.upload_estate_csv(db, user, estate_id, kind, raw, request.app.state.settings)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    audit(db, user, "upload_f2_csv", "estate", estate_id, kind=kind, rows=res["rows_processed"])
+    db.commit()
+    return res
+
+
 @router.get("/blocks/{block_id}")
 def block_detail(block_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
     b = db.get(Block, block_id)
@@ -61,6 +105,10 @@ def block_detail(block_id: int, request: Request, user=Depends(current_user), db
     yields = db.scalars(
         select(BlockYieldRecord).where(BlockYieldRecord.block_id == block_id)
         .order_by(BlockYieldRecord.year, BlockYieldRecord.month)
+    ).all()
+    cohort_annual = db.scalars(
+        select(CohortAnnualMetric).where(CohortAnnualMetric.block_id == block_id)
+        .order_by(CohortAnnualMetric.year)
     ).all()
     leaves = db.scalars(
         select(LeafSampleRecord).where(LeafSampleRecord.block_id == block_id)
@@ -83,6 +131,12 @@ def block_detail(block_id: int, request: Request, user=Depends(current_user), db
              "plant_age_years": y.plant_age_years, "plant_status": y.plant_status,
              "yield_t_ha": round(y.yield_t_ha, 3), "ffb_t": y.ffb_t, "data_source": y.data_source}
             for y in yields[-36:]
+        ],
+        "cohort_annual": [
+            {"year": a.year, "plant_age_years": a.plant_age_years, "abw_kg": a.abw_kg,
+             "bunch_no_per_palm": a.bunch_no_per_palm, "yield_t_ha": round(a.yield_t_ha, 3),
+             "fert_kg_per_palm": a.fert_kg_per_palm, "water_deficit_mm": a.water_deficit_mm}
+            for a in cohort_annual
         ],
         "leaf_samples": [
             {"id": ls.id, "sampled_on": ls.sampled_on.isoformat(), "sampling_year": ls.sampling_year,
@@ -247,6 +301,30 @@ def add_feedback(body: FeedbackIn, user=Depends(require_roles("admin", "agronomi
     audit(db, user, "log_field_feedback", "m2_feedback", rec.id, block=b.code, outcome=rec.outcome_status)
     db.commit()
     return {"id": rec.id, "block": b.code, "outcome_status": rec.outcome_status}
+
+
+class FeedbackPatchIn(BaseModel):
+    outcome_status: str = Field(pattern="^(pending|improved|no_change|declined)$")
+    verified_yield_t_ha: float | None = Field(default=None, ge=0.0, le=50.0)
+    recommendation_helpful: bool | None = None
+    notes: str | None = Field(default=None, max_length=500)
+
+
+@router.patch("/feedback/{feedback_id}")
+def update_feedback(feedback_id: int, body: FeedbackPatchIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+    rec = db.get(FieldFeedbackLog, feedback_id)
+    if rec is None:
+        raise HTTPException(404, "feedback record not found")
+    rec.outcome_status = body.outcome_status
+    if body.verified_yield_t_ha is not None:
+        rec.verified_yield_t_ha = body.verified_yield_t_ha
+    if body.recommendation_helpful is not None:
+        rec.recommendation_helpful = body.recommendation_helpful
+    if body.notes is not None:
+        rec.notes = body.notes.strip()
+    audit(db, user, "verify_field_feedback", "m2_feedback", rec.id, outcome=rec.outcome_status)
+    db.commit()
+    return {"id": rec.id, "outcome_status": rec.outcome_status, "verified_yield_t_ha": rec.verified_yield_t_ha}
 
 
 @router.get("/models")

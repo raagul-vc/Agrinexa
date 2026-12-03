@@ -130,9 +130,9 @@ app/backend/agrinexa/   FastAPI backend (platform core + feature1 + field census
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
-ml/feature2/            Beaufils DRIS scoring, causal panel prep & Ridge yield forecasting
+ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
-tests/                  41 unit & API tests (pytest)
+tests/                  42 unit & API tests (pytest)
 docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion & Module 2 reports
 reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 ```

@@ -138,3 +138,28 @@ class FieldFeedbackLog(Base):
 
     block: Mapped[Block] = relationship()
     recorder: Mapped[User] = relationship()
+
+
+class CohortAnnualMetric(Base):
+    """Annual block/cohort production & agronomic panel (e.g., PHC Yaligimba actuals)."""
+    __tablename__ = "m2_cohort_annual"
+    __table_args__ = (UniqueConstraint("block_id", "year"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    estate_id: Mapped[int] = mapped_column(ForeignKey("estates.id", ondelete="CASCADE"), index=True)
+    block_id: Mapped[int] = mapped_column(ForeignKey("blocks.id", ondelete="CASCADE"), index=True)
+    year: Mapped[int] = mapped_column(Integer, index=True)
+    plant_age_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    area_ha: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sph: Mapped[float | None] = mapped_column(Float, nullable=True)
+    abw_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bunch_no_per_palm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    yield_t_ha: Mapped[float] = mapped_column(Float)
+    production_t: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fert_kg_per_palm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    water_deficit_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_budget: Mapped[bool] = mapped_column(Boolean, default=False)
+    data_source: Mapped[str] = mapped_column(String(32), default="phc_yaligimba")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    block: Mapped[Block] = relationship()

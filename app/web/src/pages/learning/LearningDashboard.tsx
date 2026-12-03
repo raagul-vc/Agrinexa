@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, FlaskConical, Leaf, Plus, RefreshCw, TrendingUp,
+  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, FlaskConical, Leaf, Plus, RefreshCw, TrendingUp, Upload,
 } from "lucide-react";
 import { api } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
@@ -13,12 +13,15 @@ interface BlockRow {
   latest_year_month: string | null; latest_yield_t_ha: number | null; avg_12m_t_ha: number | null;
   yoy_change_pct: number | null; peer_median_t_ha: number | null; vs_peer_pct: number | null;
   forecast_target: string | null; forecast_next_t_ha: number | null; forecast_note: string | null;
+  cohort_extra?: { abw_kg: number | null; bunch_no: number | null; fert_kg_palm: number | null; water_deficit_mm: number | null } | null;
   leaf: {
     sampling_year: number; sampled_on: string; n_pct: number; p_pct: number; k_pct: number;
     ca_pct: number; mg_pct: number; b_ppm: number | null; dris_nbi: number;
     most_limiting: string; indices: Record<string, number>; statuses: Record<string, string>;
   } | null;
-  soil_count: number; treatments_count: number;
+  soil_count: number;
+  soil_latest?: { sampling_year: number; ph_h2o: number | null; p_avail_ppm: number | null; cec: number | null } | null;
+  treatments_count: number;
   last_treatment: { applied_on: string; product: string; nutrient_focus: string } | null;
   feedback_count: number; verified_feedback_count: number;
   f1_pollination: { f1_captures: number; f1_flowers_per_capture: number | null; weevils_per_spikelet: number | null; fruit_set_pct: number | null };
@@ -27,6 +30,8 @@ interface BlockRow {
 
 interface F2Overview {
   estate: { id: number; name: string; data_class: string };
+  yield_mode?: "monthly" | "annual";
+  yield_unit?: string;
   kpis: {
     blocks_total: number; yield_records: number; avg_12m_yield_t_ha: number | null;
     forecast_ready_blocks: number; below_peer_blocks: number; nutrient_risk_blocks: number;
@@ -55,7 +60,7 @@ interface ModelsResp {
 }
 
 type TabKey = "overview" | "dris" | "actions" | "models";
-type ModalKind = null | "yield" | "leaf" | "treatment" | "feedback";
+type ModalKind = null | "yield" | "leaf" | "treatment" | "feedback" | "verify_feedback" | "csv";
 
 const NUT_TONE: Record<string, string> = { optimal: "good", low: "bad", high: "warn", missing: "outline" };
 const OUTCOME_TONE: Record<string, string> = { improved: "good", pending: "info", no_change: "warn", declined: "bad" };
@@ -88,6 +93,9 @@ export default function LearningDashboard() {
   const [lForm, setLForm] = useState({ block_id: 0, sampled_on: today, n_pct: "2.45", p_pct: "0.155", k_pct: "0.95", ca_pct: "0.60", mg_pct: "0.25", b_ppm: "18" });
   const [tForm, setTForm] = useState({ block_id: 0, applied_on: today, category: "fertiliser", product_name: "MOP (KCl)", nutrient_focus: "K", dose_kg_per_palm: "2.0", notes: "" });
   const [fForm, setFForm] = useState({ block_id: 0, observed_on: today, issue_category: "nutrient_imbalance", action_taken: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
+  const [csvKind, setCsvKind] = useState<"yields" | "leaf_samples" | "treatments">("yields");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [vfForm, setVfForm] = useState({ id: 0, block: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
 
   const openModal = (k: ModalKind) => {
     const bid = defaultBlockId;
@@ -95,14 +103,15 @@ export default function LearningDashboard() {
     if (k === "leaf") setLForm((s) => ({ ...s, block_id: bid }));
     if (k === "treatment") setTForm((s) => ({ ...s, block_id: bid }));
     if (k === "feedback") setFForm((s) => ({ ...s, block_id: bid }));
+    if (k === "csv") setCsvFile(null);
     setModal(k);
   };
 
-  async function importHistorical() {
+  async function importEstateSource(endpoint: string, summaryFn: (r: any) => string) {
     setBusyImport(true);
     try {
-      const res = await api<any>("/api/feature2/import-t1", { method: "POST", json: {} });
-      toast(`Imported ${res.estate_name}: ${res.yield_rows_added} yield rows, ${res.leaf_records_added} leaf events`);
+      const res = await api<any>(endpoint, { method: "POST", json: {} });
+      toast(summaryFn(res));
       await reloadEstates();
       setEstateId(res.estate_id);
       reload();
@@ -137,6 +146,13 @@ export default function LearningDashboard() {
         sub={<>{estate?.name ?? "Select an estate"} {estate && <DataBadge c={estate.data_class} />}</>}
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {can("agronomist", "admin") && (
+              <>
+                <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
+                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Yaligimba (PHC)</button>
+                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-lokutu", (r) => `Imported ${r.estate_name}: ${r.treatments_added} fert logs, ${r.leaf_records_added} leaf, ${r.soil_records_added} soil`)}><Database size={14} />Lokutu (PHC)</button>
+              </>
+            )}
             {can("field", "agronomist", "admin") && blocks.length > 0 && (
               <>
                 <button className="btn sm" onClick={() => openModal("yield")}><Plus size={14} />Log yield</button>
@@ -168,12 +184,17 @@ export default function LearningDashboard() {
           <Card title="No yield history loaded for this estate" icon={<Database size={16} />}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
               <p className="muted small" style={{ margin: 0, maxWidth: 620 }}>
-                Log monthly block yields manually using <b>Log yield</b>, or import the audited 42-block 2012–2024 historical estate (T1 + NASA POWER + DRIS) to inspect yield curves, forecasts, and peer benchmarks immediately.
+                {data.kpis.treatments_logged > 0
+                  ? `This estate already holds ${fmt(data.kpis.treatments_logged)} treatments, ${data.kpis.leaf_samples} leaf labs, and ${data.kpis.soil_samples} soil labs. Upload a block yield CSV or log yields to enable yield forecasting.`
+                  : "Log block yields, upload your estate CSV, or import one of the audited real estate datasets (T1 Indonesia, PHC Yaligimba, or PHC Lokutu)."}
               </p>
               {can("admin", "agronomist") && (
-                <button className="btn primary" disabled={busyImport} onClick={importHistorical}>
-                  <Database size={15} />{busyImport ? "Importing…" : "Import 42-block T1 history"}
-                </button>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
+                  <button className="btn primary sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-t1", (r) => `Imported ${r.estate_name}: ${r.yield_rows_added} yield rows, ${r.leaf_records_added} leaf events`)}>
+                    <Database size={14} />{busyImport ? "Importing…" : "Import T1 (42 blocks)"}
+                  </button>
+                </div>
               )}
             </div>
           </Card>
@@ -181,12 +202,12 @@ export default function LearningDashboard() {
 
         {/* Top 4 KPIs */}
         <div className="grid g-4">
-          <Kpi icon={<TrendingUp size={20} />} label="12-month mean yield"
-            value={data.kpis.avg_12m_yield_t_ha != null ? `${fmt(data.kpis.avg_12m_yield_t_ha, 2)} t/Ha` : "–"}
-            hint={`${fmt(data.kpis.yield_records)} block-months · ${data.kpis.blocks_total} blocks`} />
+          <Kpi icon={<TrendingUp size={20} />} label={data.yield_mode === "annual" ? "Latest cohort mean yield" : "12-month mean yield"}
+            value={data.kpis.avg_12m_yield_t_ha != null ? `${fmt(data.kpis.avg_12m_yield_t_ha, 2)} ${data.yield_unit ?? "t/Ha"}` : "–"}
+            hint={`${fmt(data.kpis.yield_records)} ${data.yield_mode === "annual" ? "cohort-years" : "block-months"} · ${data.kpis.blocks_total} blocks`} />
           <Kpi icon={<Brain size={20} />} label="Forecast-ready blocks"
             value={`${data.kpis.forecast_ready_blocks} / ${data.kpis.blocks_total}`}
-            hint={data.model.metrics?.test_mae != null ? `Active MAE ${fmt(data.model.metrics.test_mae, 3)} t/Ha` : "Ridge baseline"}
+            hint={data.model.metrics?.test_mae != null ? `Active MAE ${fmt(data.model.metrics.test_mae, 3)} ${data.yield_unit ?? "t/Ha"}` : "Ridge baseline"}
             tone="blue" />
           <Kpi icon={<AlertTriangle size={20} />} label="Attention blocks"
             value={data.blocks.filter((b) => b.signal_status === "attention").length}
@@ -201,18 +222,18 @@ export default function LearningDashboard() {
         {tab === "overview" && (
           <>
             <div className="grid g-main">
-              <Card title="Monthly estate FFB yield" sub="t/Ha mean across reporting mature blocks" icon={<TrendingUp size={16} />}>
+              <Card title={data.yield_mode === "annual" ? "Annual estate FFB yield" : "Monthly estate FFB yield"} sub={`${data.yield_unit ?? "t/Ha"} mean across reporting blocks`} icon={<TrendingUp size={16} />}>
                 {data.monthly_series.length ? (
                   <AreaChart
-                    label="Monthly mean estate yield"
-                    unit=" t/Ha"
+                    label="Mean estate yield"
+                    unit={` ${data.yield_unit ?? "t/Ha"}`}
                     data={data.monthly_series.map((m) => ({
-                      label: m.ym.slice(2),
+                      label: m.ym.length > 4 ? m.ym.slice(2) : m.ym,
                       value: m.mean_t_ha,
                       sub: `${m.blocks_reporting} blocks${m.rain_mm != null ? ` · ${fmt(m.rain_mm, 0)} mm rain` : ""}`,
                     }))}
                   />
-                ) : <Empty title="No monthly yield records yet" />}
+                ) : <Empty title="No yield records yet" />}
               </Card>
 
               <Card title="Age-peer curve" sub="Median yield vs trained 42-block reference" icon={<Activity size={16} />}>
@@ -271,6 +292,16 @@ export default function LearningDashboard() {
                               </span>
                               <div className="small muted">NBI {b.leaf.dris_nbi} ({b.leaf.sampling_year})</div>
                             </>
+                          ) : b.cohort_extra ? (
+                            <div className="small">
+                              <div>Fert {b.cohort_extra.fert_kg_palm ?? "–"} kg/p · WD {b.cohort_extra.water_deficit_mm ?? "–"} mm</div>
+                              <div className="muted">ABW {b.cohort_extra.abw_kg ?? "–"} kg · {b.cohort_extra.bunch_no ?? "–"} b/palm</div>
+                            </div>
+                          ) : b.soil_latest ? (
+                            <div className="small">
+                              <div>Soil pH {fmt(b.soil_latest.ph_h2o, 2)} · CEC {fmt(b.soil_latest.cec, 1)}</div>
+                              <div className="muted">{b.treatments_count} fert apps</div>
+                            </div>
                           ) : <span className="muted small">No leaf lab</span>}
                         </td>
                         <td className="small">
@@ -311,13 +342,13 @@ export default function LearningDashboard() {
           >
             <div className="table-wrap"><table className="t">
               <thead>
-                <tr><th>Block</th><th>Year</th><th>N %</th><th>P %</th><th>K %</th><th>Ca %</th><th>Mg %</th><th>B ppm</th><th>DRIS NBI</th><th>Most Limiting</th></tr>
+                <tr><th>Block</th><th>Year</th><th>N %</th><th>P %</th><th>K %</th><th>Ca %</th><th>Mg %</th><th>B ppm</th><th>DRIS NBI</th><th>Most Limiting</th><th>Soil pH / CEC</th></tr>
               </thead>
               <tbody>
                 {data.blocks.map((b) => (
                   <tr key={b.block_id}>
                     <td className="strong">{b.code}</td>
-                    <td>{b.leaf?.sampling_year ?? "–"}</td>
+                    <td>{b.leaf?.sampling_year ?? b.soil_latest?.sampling_year ?? "–"}</td>
                     {b.leaf ? (
                       <>
                         <td><span className={`badge ${NUT_TONE[b.leaf.statuses.N]}`}>{fmt(b.leaf.n_pct, 2)}</span></td>
@@ -330,6 +361,9 @@ export default function LearningDashboard() {
                         <td><span className="badge warn">{b.leaf.most_limiting} ({b.leaf.indices[b.leaf.most_limiting]})</span></td>
                       </>
                     ) : <td colSpan={8} className="muted small">No leaf sample recorded</td>}
+                    <td className="small num">
+                      {b.soil_latest ? `pH ${fmt(b.soil_latest.ph_h2o, 2)} · CEC ${fmt(b.soil_latest.cec, 1)}` : "–"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -376,7 +410,7 @@ export default function LearningDashboard() {
             >
               {!data.recent_feedback.length ? <Empty title="No field feedback recorded yet" /> : (
                 <div className="table-wrap"><table className="t">
-                  <thead><tr><th>Date</th><th>Block</th><th>Issue</th><th>Outcome</th><th>Verified Yield</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Block</th><th>Issue</th><th>Outcome</th><th>Verified Yield</th><th></th></tr></thead>
                   <tbody>
                     {data.recent_feedback.map((fb) => (
                       <tr key={fb.id}>
@@ -385,6 +419,14 @@ export default function LearningDashboard() {
                         <td>{human(fb.issue_category)}{fb.action_taken && <div className="small muted">{fb.action_taken}</div>}</td>
                         <td><span className={`badge ${OUTCOME_TONE[fb.outcome_status] ?? ""}`}>{human(fb.outcome_status)}</span></td>
                         <td className="num">{fb.verified_yield_t_ha != null ? `${fmt(fb.verified_yield_t_ha, 2)} t/Ha` : "–"}</td>
+                        <td>
+                          {can("field", "agronomist", "admin") && fb.outcome_status === "pending" && (
+                            <button className="btn sm" onClick={() => {
+                              setVfForm({ id: fb.id, block: fb.block, outcome_status: "improved", verified_yield_t_ha: fb.verified_yield_t_ha != null ? String(fb.verified_yield_t_ha) : "", notes: fb.notes });
+                              setModal("verify_feedback");
+                            }}>Verify</button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -451,6 +493,18 @@ export default function LearningDashboard() {
                 unit=" t/Ha"
                 height={180}
                 data={blockDet.yields.map((y: any) => ({ label: y.ym.slice(2), value: y.yield_t_ha, sub: `${y.plant_status}` }))}
+              />
+            )}
+            {blockDet.cohort_annual?.length > 0 && (
+              <BarChart
+                label="Cohort annual yields"
+                unit=" t/Ha/yr"
+                height={180}
+                data={blockDet.cohort_annual.map((a: any) => ({
+                  label: String(a.year),
+                  value: a.yield_t_ha,
+                  sub: `ABW ${a.abw_kg}kg · ${a.bunch_no_per_palm} bunches · Fert ${a.fert_kg_per_palm}kg/p`,
+                }))}
               />
             )}
             {blockDet.soil_samples.some((s: any) => s.anomalies?.length) && (
@@ -573,6 +627,72 @@ export default function LearningDashboard() {
               <label className="field"><span>Verified post-action yield (t/Ha)</span><input className="input" type="number" step="0.01" value={fForm.verified_yield_t_ha} onChange={(e) => setFForm({ ...fForm, verified_yield_t_ha: e.target.value })} /></label>
             </div>
             <div className="actions"><button type="submit" className="btn primary">Save feedback</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {/* UPLOAD CSV MODAL */}
+      {modal === "csv" && (
+        <Modal title="Upload estate CSV dataset" onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            if (!csvFile || !estateId) return;
+            const fd = new FormData();
+            fd.append("estate_id", String(estateId));
+            fd.append("kind", csvKind);
+            fd.append("file", csvFile);
+            try {
+              const r = await api<any>("/api/feature2/upload-csv", { method: "POST", body: fd });
+              toast(`Uploaded ${r.rows_processed} ${r.kind} rows (${r.blocks_created} new blocks)`);
+              setModal(null); await reloadEstates(); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Dataset type</span>
+                <select className="input" value={csvKind} onChange={(e) => setCsvKind(e.target.value as any)}>
+                  <option value="yields">Monthly yields (block_code, year, month, yield_t_ha)</option>
+                  <option value="leaf_samples">Leaf labs (block_code, sampled_on, n_pct, p_pct, k_pct, ca_pct, mg_pct)</option>
+                  <option value="treatments">Treatments (block_code, applied_on, category, product_name)</option>
+                </select>
+              </label>
+              <label className="field"><span>CSV file</span>
+                <input className="input" type="file" accept=".csv,text/csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required />
+              </label>
+            </div>
+            <div className="actions"><button type="submit" className="btn primary">Upload &amp; process</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {/* VERIFY PENDING FEEDBACK MODAL */}
+      {modal === "verify_feedback" && (
+        <Modal title={`Verify outcome · Block ${vfForm.block}`} onClose={() => setModal(null)}>
+          <form className="grid" style={{ gap: 12 }} onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await api(`/api/feature2/feedback/${vfForm.id}`, {
+                method: "PATCH",
+                json: {
+                  outcome_status: vfForm.outcome_status,
+                  verified_yield_t_ha: vfForm.verified_yield_t_ha ? Number(vfForm.verified_yield_t_ha) : null,
+                  notes: vfForm.notes,
+                },
+              });
+              toast("Outcome verified"); setModal(null); reload();
+            } catch (x: any) { toast(x.message, true); }
+          }}>
+            <div className="form-grid">
+              <label className="field"><span>Verified outcome</span>
+                <select className="input" value={vfForm.outcome_status} onChange={(e) => setVfForm({ ...vfForm, outcome_status: e.target.value })}>
+                  <option value="improved">Improved</option><option value="no_change">No change</option><option value="declined">Declined</option>
+                </select>
+              </label>
+              <label className="field"><span>Verified yield (t/Ha)</span>
+                <input className="input" type="number" step="0.01" value={vfForm.verified_yield_t_ha} onChange={(e) => setVfForm({ ...vfForm, verified_yield_t_ha: e.target.value })} />
+              </label>
+            </div>
+            <label className="field"><span>Notes</span><input className="input" value={vfForm.notes} onChange={(e) => setVfForm({ ...vfForm, notes: e.target.value })} /></label>
+            <div className="actions"><button type="submit" className="btn primary">Save outcome</button></div>
           </form>
         </Modal>
       )}

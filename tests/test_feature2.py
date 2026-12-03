@@ -171,3 +171,60 @@ def test_import_t1_estate_creates_estate_and_is_idempotent(tmp_path):
             assert r1["yield_rows_added"] == 1
             r2 = f2s.import_t1_estate(db, u, s, t1_zip=zip_path, weather_csv=w_csv)
             assert r2["yield_rows_added"] == 0
+
+
+def test_upload_csv_yields_and_rejects_bad_headers(f2_env):
+    c, _, hdr, est, _ = f2_env
+    good_csv = b"block_code,year,month,yield_t_ha\nBLK-01,2024,1,1.42\nBLK-99,2024,2,1.55\n"
+    r = c.post(
+        "/api/feature2/upload-csv",
+        data={"estate_id": est["id"], "kind": "yields"},
+        files={"file": ("y.csv", good_csv, "text/csv")},
+        headers=hdr["agro1"],
+    )
+    assert r.status_code == 201 or r.status_code == 200
+    assert r.json()["rows_processed"] == 2
+    assert r.json()["blocks_created"] == 1
+
+    bad_csv = b"wrong_col,year\nA,2024\n"
+    r_bad = c.post(
+        "/api/feature2/upload-csv",
+        data={"estate_id": est["id"], "kind": "yields"},
+        files={"file": ("bad.csv", bad_csv, "text/csv")},
+        headers=hdr["agro1"],
+    )
+    assert r_bad.status_code == 422
+
+    # Leaf CSV + Treatments CSV + PATCH pending feedback outcome
+    leaf_csv = b"block_code,sampled_on,n_pct,p_pct,k_pct,ca_pct,mg_pct,b_ppm\nBLK-01,2024-06-15,2.5,0.16,0.95,0.62,0.26,18\n"
+    r_leaf = c.post(
+        "/api/feature2/upload-csv",
+        data={"estate_id": est["id"], "kind": "leaf_samples"},
+        files={"file": ("leaf.csv", leaf_csv, "text/csv")},
+        headers=hdr["agro1"],
+    )
+    assert r_leaf.status_code == 200 and r_leaf.json()["rows_processed"] == 1
+
+    tr_csv = b"block_code,applied_on,category,product_name,nutrient_focus,dose_kg_per_palm\nBLK-01,2024-07-01,fertiliser,MOP,K,2.0\n"
+    r_tr = c.post(
+        "/api/feature2/upload-csv",
+        data={"estate_id": est["id"], "kind": "treatments"},
+        files={"file": ("tr.csv", tr_csv, "text/csv")},
+        headers=hdr["agro1"],
+    )
+    assert r_tr.status_code == 200 and r_tr.json()["rows_processed"] == 1
+
+    # Pending feedback -> verify via PATCH
+    blk_id = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["agro1"]).json()["blocks"][0]["block_id"]
+    fb = c.post(
+        "/api/feature2/feedback",
+        json={"block_id": blk_id, "observed_on": "2024-07-10", "issue_category": "nutrient_imbalance", "outcome_status": "pending"},
+        headers=hdr["field1"],
+    )
+    assert fb.status_code == 201
+    pf = c.patch(
+        f"/api/feature2/feedback/{fb.json()['id']}",
+        json={"outcome_status": "improved", "verified_yield_t_ha": 1.62, "notes": "Confirmed harvest lift"},
+        headers=hdr["agro1"],
+    )
+    assert pf.status_code == 200 and pf.json()["outcome_status"] == "improved"

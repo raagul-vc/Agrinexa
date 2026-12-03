@@ -34,3 +34,13 @@ Raw JSON output: [`reports/module2/m2_audit.json`](file:///c:/Users/iRaagul/OneD
 
 - `treatment_or_feedback_columns = []` — no actual **fertiliser / biological treatment application logs** (`product`, `kg/palm`, `date`, `block`) and no **verified field outcome feedback** exist in the current datasets.
 - Module 2 should train/serve historical **Block Yield Analytics, Peer Benchmarking & Leaf DRIS Diagnostics** from `T1 + W1 + DRIS` now, and add live **Treatment Log + Verified Field Feedback** tables/UI in AgriNexa so future model updates learn from real estate actions without fabricating treatment rows.
+
+## 4. PHC Commercial Plantation Datasets Audited (2026-12-03)
+
+Source audit script: [`tools/audit/m2_phc_audit.py`](file:///c:/Users/iRaagul/OneDrive/Documents/Airei/Phase%203%20features/tools/audit/m2_phc_audit.py) (`reports/module2/m2_phc_audit.json`)
+
+- **Accepted Real Commercial Exports:**
+  1. **PHC Yaligimba (`Summary Production & Yield Budget 2024-Yaligimba.xlsx`):** `66` plantation cohorts (`2021..2023` actuals; `2024` column excluded because it is yield budget) with `Yield (t/ha)`, `ABW (kg)`, `Bunch Number/Palm`, `Fertilizer (kg/palm)`, and `Water Deficit (mm)`. Leak-free Ridge model ([`train_phc.py`](file:///c:/Users/iRaagul/OneDrive/Documents/Airei/Phase%203%20features/ml/feature2/train_phc.py)) evaluated on unseen `2022 -> 2023` reached **MAE `2.6214` t/Ha/yr** / **R² `0.6546`** (beats persistence MAE `2.7461` / R² `0.5953`).
+  2. **PHC Lokutu (`Fertilizer Application by Block - LOKUTU.xlsx`, `LeafAnalysis - LOKUTU.xlsx`, `SoilAnalysis - LOKUTU.xlsx`):** `939` non-empty OMP fertilizer rows (`2,942.18 tonnes` across `247` blocks, `2020..2023` — `KISERITE`, `BORATE`, `MOP`, `DAP`, `UREE`, `TSP`), `40` IITA Leaf Frond #17 samples, and `65` IITA Soil analyses (`17` blocks overlap across all 3 tables).
+- **Rejected Synthetic / Toy CSVs (Never Used):**
+  - `Yield_50rows.csv` (`2,871` rows), `Tenera_Csv.csv` (`1,472` rows — `Trees/Ha × integer` deterministic formula), `Fertilizer Application.csv` (`841` rows — template placeholder `'2012H'`), and `Nutrients Deficiency CSV.csv` (`2,200` rows — random values lacking provenance).
