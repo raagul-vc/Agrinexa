@@ -243,3 +243,11 @@ def test_csv_templates_download_and_roundtrip(f2_env):
         )
         assert up.status_code == 200 and up.json()["rows_processed"] == 1
     assert c.get("/api/feature2/csv-template/unknown", headers=hdr["agro1"]).status_code == 404
+
+
+def test_export_blocks_csv(f2_env):
+    c, _, hdr, est, _ = f2_env
+    res = c.get(f"/api/feature2/export.csv?estate_id={est['id']}", headers=hdr["field1"])
+    assert res.status_code == 200
+    assert "Block,Age_Years" in res.text
+    assert "BLK-01" in res.text

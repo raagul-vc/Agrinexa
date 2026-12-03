@@ -8,6 +8,8 @@ Provides:
 """
 from __future__ import annotations
 
+import csv
+import io
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -113,6 +115,37 @@ def csv_template(kind: str, user=Depends(current_user)):
         content=body,
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="agrinexa_{kind}_template.csv"'},
+    )
+
+
+@router.get("/export.csv")
+def export_blocks_csv(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    try:
+        ov = f2.compute_estate_analytics(db, estate_id, request.app.state.settings)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow([
+        "Estate", "Block", "Age_Years", "Yield_Unit", "Latest_Period", "Latest_Yield",
+        "Avg_Yield", "Vs_Peer_Pct", "Forecast_Target", "Forecast_Next",
+        "DRIS_Limiting", "DRIS_NBI", "Soil_pH", "F1_Flowers_Per_Capture",
+        "F1_Weevils_Per_Spikelet", "F1_Fruit_Set_Pct", "Treatments", "Verified_Feedback", "Signal",
+    ])
+    for b in ov["blocks"]:
+        w.writerow([
+            ov["estate"]["name"], b["code"], b["plant_age_years"], ov.get("yield_unit", "t/Ha"),
+            b["latest_year_month"], b["latest_yield_t_ha"], b["avg_12m_t_ha"], b["vs_peer_pct"],
+            b["forecast_target"], b["forecast_next_t_ha"],
+            b["leaf"]["most_limiting"] if b["leaf"] else "", b["leaf"]["dris_nbi"] if b["leaf"] else "",
+            b["soil_latest"]["ph_h2o"] if b.get("soil_latest") else "",
+            b["f1_pollination"]["f1_flowers_per_capture"], b["f1_pollination"]["weevils_per_spikelet"],
+            b["f1_pollination"]["fruit_set_pct"], b["treatments_count"], b["verified_feedback_count"], b["signal_label"],
+        ])
+    return Response(
+        content="\ufeff" + buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="agrinexa_module2_estate_{estate_id}.csv"'},
     )
 
 
