@@ -251,3 +251,29 @@ def test_export_blocks_csv(f2_env):
     assert res.status_code == 200
     assert "Block,Age_Years" in res.text
     assert "BLK-01" in res.text
+
+
+def test_annual_cohort_analytics_and_soil_summary(f2_env):
+    from agrinexa.models_f2 import CohortAnnualMetric, SoilSampleRecord
+    from datetime import date
+
+    c, app, hdr, est, blk = f2_env
+    with app.state.sessionmaker() as db:
+        for yr, yld, fert in ((2022, 11.4, 0.9), (2023, 13.8, 1.2)):
+            db.add(CohortAnnualMetric(
+                estate_id=est["id"], block_id=blk["id"], year=yr, plant_age_years=yr - 2014,
+                area_ha=25.0, sph=143.0, abw_kg=8.4, bunch_no_per_palm=12.1,
+                yield_t_ha=yld, fert_kg_per_palm=fert, water_deficit_mm=-180.0, is_budget=False,
+            ))
+        db.add(SoilSampleRecord(
+            estate_id=est["id"], block_id=blk["id"], sampled_on=date(2023, 5, 10),
+            sampling_year=2023, event_code="SOIL_TEST_1", ph_h2o=5.25, p_avail_ppm=24.0, cec=8.1,
+        ))
+        db.commit()
+
+    ov = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["field1"]).json()
+    assert ov["yield_mode"] == "annual"
+    assert ov["yield_unit"] == "t/Ha/yr"
+    assert ov["kpis"]["soil_samples"] == 1
+    assert ov["blocks"][0]["soil_latest"]["ph_h2o"] == 5.25
+    assert ov["blocks"][0]["cohort_extra"]["abw_kg"] == 8.4
