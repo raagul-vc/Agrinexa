@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, FlaskConical, Leaf, Plus, RefreshCw, TrendingUp, Upload,
+  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Leaf, Plus, RefreshCw, Search, TrendingUp, Upload,
 } from "lucide-react";
-import { api } from "../../api";
+import { api, download } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
 import { useAuth, useEstate, useLoad, useToast } from "../../state";
 import { Card, DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
@@ -96,6 +96,14 @@ export default function LearningDashboard() {
   const [csvKind, setCsvKind] = useState<"yields" | "leaf_samples" | "treatments">("yields");
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [vfForm, setVfForm] = useState({ id: 0, block: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
+  const [blockQuery, setBlockQuery] = useState("");
+  const [onlyAttention, setOnlyAttention] = useState(false);
+
+  const visibleBlocks = (data?.blocks ?? []).filter((b) => {
+    if (onlyAttention && b.signal_status !== "attention") return false;
+    if (blockQuery.trim() && !b.code.toLowerCase().includes(blockQuery.trim().toLowerCase())) return false;
+    return true;
+  });
 
   const openModal = (k: ModalKind) => {
     const bid = defaultBlockId;
@@ -252,8 +260,29 @@ export default function LearningDashboard() {
               </Card>
             </div>
 
-            <Card title="Block yield, peer benchmark & next-month forecast" sub={`${data.blocks.length} blocks · click row for full history`} pad={false}>
-              {!data.blocks.length ? <Empty title="No blocks in estate" /> : (
+            <Card
+              title="Block yield, peer benchmark & next-period forecast"
+              sub={`${visibleBlocks.length} of ${data.blocks.length} blocks · click row for history`}
+              right={
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <div style={{ position: "relative" }}>
+                    <Search size={14} style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", opacity: 0.5 }} />
+                    <input className="input" style={{ paddingLeft: 28, width: 150, height: 30, fontSize: 12.5 }}
+                      placeholder="Filter block…" value={blockQuery} onChange={(e) => setBlockQuery(e.target.value)} />
+                  </div>
+                  <button className={`btn sm ${onlyAttention ? "primary" : ""}`} onClick={() => setOnlyAttention((v) => !v)}>
+                    <AlertTriangle size={13} />Attention only
+                  </button>
+                  {estateId && (
+                    <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_module2_estate_${estateId}.csv`)}>
+                      <Download size={13} />Export CSV
+                    </button>
+                  )}
+                </div>
+              }
+              pad={false}
+            >
+              {!visibleBlocks.length ? <Empty title={data.blocks.length ? "No blocks match your filter" : "No blocks in estate"} /> : (
                 <div className="table-wrap"><table className="t">
                   <thead>
                     <tr>
@@ -263,7 +292,7 @@ export default function LearningDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.blocks.map((b) => (
+                    {visibleBlocks.map((b) => (
                       <tr key={b.block_id} style={{ cursor: "pointer" }} onClick={() => setDetailBlockId(b.block_id)}>
                         <td className="strong">{b.code}</td>
                         <td className="num">{b.plant_age_years != null ? `${b.plant_age_years}y` : "–"}</td>
@@ -659,7 +688,12 @@ export default function LearningDashboard() {
                 <input className="input" type="file" accept=".csv,text/csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required />
               </label>
             </div>
-            <div className="actions"><button type="submit" className="btn primary">Upload &amp; process</button></div>
+            <div className="actions" style={{ justifyContent: "space-between" }}>
+              <button type="button" className="btn sm" onClick={() => download(`/api/feature2/csv-template/${csvKind}`, `agrinexa_${csvKind}_template.csv`)}>
+                <Download size={13} />Download sample CSV
+              </button>
+              <button type="submit" className="btn primary">Upload &amp; process</button>
+            </div>
           </form>
         </Modal>
       )}
