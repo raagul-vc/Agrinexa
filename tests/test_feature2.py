@@ -143,6 +143,11 @@ def test_feature2_retrain_and_activate(f2_env):
     ov = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["admin1"]).json()
     assert ov["kpis"]["forecast_ready_blocks"] == 3
     assert all(b["forecast_next_t_ha"] is not None for b in ov["blocks"])
+    # Retrain stored held-out residual quantiles -> every forecast carries a real uncertainty range
+    assert ov["forecast_interval"]["coverage"] == 0.9
+    assert "temporal holdout" in ov["forecast_interval"]["basis"]
+    for b in ov["blocks"]:
+        assert b["forecast_low"] <= b["forecast_next_t_ha"] <= b["forecast_high"]
 
 
 def test_import_t1_estate_creates_estate_and_is_idempotent(tmp_path):
@@ -277,3 +282,97 @@ def test_annual_cohort_analytics_and_soil_summary(f2_env):
     assert ov["kpis"]["soil_samples"] == 1
     assert ov["blocks"][0]["soil_latest"]["ph_h2o"] == 5.25
     assert ov["blocks"][0]["cohort_extra"]["abw_kg"] == 8.4
+
+
+def test_forecast_interval_uses_recorded_errors_only():
+    from agrinexa.feature2_service import _apply_interval, forecast_interval
+
+    assert forecast_interval(None) is None
+    assert forecast_interval({"split": "x"}) is None
+    # Stored residual quantiles win (asymmetric, from a real holdout)
+    rq = forecast_interval({"residual_quantiles": {"q05": -0.42, "q95": 0.31, "coverage": 0.9, "n": 50, "source": "h"}})
+    assert (rq["low"], rq["high"], rq["coverage"]) == (-0.42, 0.31, 0.9)
+    assert _apply_interval(1.5, rq) == (1.08, 1.81)
+    assert _apply_interval(0.2, rq) == (0.0, 0.51)  # never below zero yield
+    assert _apply_interval(None, rq) == (None, None)
+    # One-sided (biased) residuals: range is extended to include the point forecast, never narrowed
+    assert _apply_interval(10.0, {"low": 0.6, "high": 1.4}) == (10.0, 11.4)
+    # Baseline eval_summary layout: smallest |error| threshold covering >= 80% of validation rows
+    base = {"models": {"ridge_alpha_10": {"val": {"n": 504, "mae": 0.24, "within_0_30_t_ha": 0.7044, "within_0_50_t_ha": 0.8968}}}}
+    iv = forecast_interval(base)
+    assert (iv["low"], iv["high"], iv["coverage"]) == (-0.5, 0.5, 0.897)
+    assert "89.7%" in iv["basis"]
+    # PHC annual layout (no quantiles, low coverage points) -> labelled held-out MAE, coverage unknown
+    phc = {"train_loocv_mae": 1.4465, "ridge_test_2023": {"n": 66, "mae": 2.6214, "within_0_30_t_ha": 0.05, "within_0_50_t_ha": 0.09}}
+    iv = forecast_interval(phc)
+    assert (iv["low"], iv["high"], iv["coverage"]) == (-2.6214, 2.6214, None)
+    assert "MAE" in iv["basis"]
+
+
+def test_annual_cohort_retrain_and_guardrails(f2_env):
+    from agrinexa.models_f2 import CohortAnnualMetric
+
+    c, app, hdr, est, blk = f2_env
+    # Crisp validation: unknown estate -> 404; estate with no history -> 422 naming both sources
+    assert c.post("/api/feature2/retrain", json={"estate_id": 99999}, headers=hdr["admin1"]).status_code == 404
+    r = c.post("/api/feature2/retrain", json={"estate_id": est["id"]}, headers=hdr["admin1"])
+    assert r.status_code == 422 and "annual cohort rows" in r.json()["detail"]
+
+    with app.state.sessionmaker() as db:
+        from agrinexa.models import Block
+        blocks = [db.get(Block, blk["id"])] + [
+            Block(estate_id=est["id"], code=f"C-{i:02d}", planting_year=2008 + i, area_ha=20.0 + i) for i in range(1, 12)
+        ]
+        db.add_all(blocks[1:])
+        db.flush()
+        for i, b in enumerate(blocks):
+            for yr in (2021, 2022, 2023):
+                db.add(CohortAnnualMetric(
+                    estate_id=est["id"], block_id=b.id, year=yr, plant_age_years=yr - (b.planting_year or 2014),
+                    area_ha=b.area_ha, sph=136.0 + i, abw_kg=7.5 + 0.2 * i + 0.3 * (yr - 2021),
+                    bunch_no_per_palm=10.0 + 0.4 * i - 0.2 * (yr - 2021),
+                    yield_t_ha=12.0 + 0.6 * i + 1.1 * (yr - 2021) + (0.4 if i % 3 == 0 else -0.2),
+                    fert_kg_per_palm=0.8 + 0.05 * i, water_deficit_mm=-150.0 - 10.0 * i, is_budget=False,
+                ))
+        db.commit()
+
+    rt = c.post("/api/feature2/retrain", json={"estate_id": est["id"]}, headers=hdr["admin1"])
+    assert rt.status_code == 201, rt.text
+    cand = rt.json()
+    assert cand["mode"] == "annual" and cand["lifecycle"] == "candidate"
+    assert cand["name"].startswith("feature2-annual-")
+    assert "holdout 2023 (12 pairs)" in cand["metrics"]["source"]
+
+    assert c.post(f"/api/feature2/models/{cand['model_version_id']}/activate", headers=hdr["admin1"]).status_code == 200
+    ov = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["admin1"]).json()
+    assert ov["yield_mode"] == "annual"
+    assert ov["model"]["name"] == cand["name"]
+    assert ov["forecast_interval"]["coverage"] == 0.9
+    assert ov["kpis"]["forecast_ready_blocks"] == 12
+    for b in ov["blocks"]:
+        assert b["forecast_target"] == "2024"
+        assert b["forecast_low"] <= b["forecast_next_t_ha"] <= b["forecast_high"]
+
+
+def test_upload_csv_reports_line_and_column(f2_env):
+    c, _, hdr, est, _ = f2_env
+
+    def up(body: str, estate_id=None):
+        return c.post(
+            "/api/feature2/upload-csv",
+            data={"estate_id": str(estate_id or est["id"]), "kind": "yields"},
+            files={"file": ("y.csv", body.encode(), "text/csv")},
+            headers=hdr["agro1"],
+        )
+
+    hdr_row = "block_code,year,month,yield_t_ha\n"
+    r = up(hdr_row + "BLK-01,2025,1,1.4\nBLK-01,twenty,2,1.5\n")
+    assert r.status_code == 422
+    assert r.json()["detail"] == "yields CSV line 3: 'year' must be a whole number (got 'twenty')"
+    r = up("block_code,year,yield_t_ha\nBLK-01,2025,1.4\n")
+    assert r.status_code == 422 and "missing required column(s): month" in r.json()["detail"]
+    assert up("").status_code == 422
+    assert up(hdr_row + "BLK-01,2025,1,1.4\n", estate_id=99999).status_code == 404
+    ok = up(hdr_row + "BLK-01,2025,1,1.4\nBLK-01,2025,13,1.5\n")
+    assert ok.status_code == 200
+    assert ok.json()["rows_processed"] == 1 and ok.json()["rows_skipped"] == 1

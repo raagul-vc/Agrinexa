@@ -35,6 +35,12 @@ def migrate(engine):
             for col, ddl in cols.items():
                 if col not in have:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+        # Idempotently create declared indexes on Module 2 tables that predate them (create_all skips
+        # existing tables). Unique constraints are declared on the models and created with each table.
+        for table in Base.metadata.sorted_tables:
+            if table.name.startswith("m2_") and insp.has_table(table.name):
+                for idx in table.indexes:
+                    idx.create(conn, checkfirst=True)
 
 
 def make_sessionmaker(engine):

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Leaf, Plus, RefreshCw, Search, TrendingUp, Upload,
+  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Images, Leaf, Plus, RefreshCw, Search, TrendingUp, Upload,
 } from "lucide-react";
 import { api, download } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
@@ -13,6 +14,7 @@ interface BlockRow {
   latest_year_month: string | null; latest_yield_t_ha: number | null; avg_12m_t_ha: number | null;
   yoy_change_pct: number | null; peer_median_t_ha: number | null; vs_peer_pct: number | null;
   forecast_target: string | null; forecast_next_t_ha: number | null; forecast_note: string | null;
+  forecast_low?: number | null; forecast_high?: number | null;
   cohort_extra?: { abw_kg: number | null; bunch_no: number | null; fert_kg_palm: number | null; water_deficit_mm: number | null } | null;
   leaf: {
     sampling_year: number; sampled_on: string; n_pct: number; p_pct: number; k_pct: number;
@@ -39,6 +41,7 @@ interface F2Overview {
     feedback_total: number; feedback_verified: number;
   };
   model: { id: number | null; name: string; status: string; metrics: Record<string, any> };
+  forecast_interval?: { coverage: number | null; basis: string } | null;
   monthly_series: { ym: string; mean_t_ha: number; blocks_reporting: number; rain_mm: number | null }[];
   age_curve: { age: number; estate_median_t_ha: number | null; reference_median_t_ha: number | null }[];
   blocks: BlockRow[];
@@ -296,8 +299,8 @@ export default function LearningDashboard() {
                   <thead>
                     <tr>
                       <th>Block</th><th>Age</th><th>Latest Yield</th><th>12m Avg</th>
-                      <th>vs Age Peer</th><th>Next Forecast</th><th>DRIS Limiting</th>
-                      <th>Feature 1 Pollination</th><th>Signal</th>
+                      <th>vs Age Peer</th><th title={data.forecast_interval?.basis ?? undefined}>Next Forecast</th><th>DRIS Limiting</th>
+                      <th>Pollination</th><th>Signal</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -319,7 +322,13 @@ export default function LearningDashboard() {
                         </td>
                         <td className="num">
                           {b.forecast_next_t_ha != null ? (
-                            <><b>{fmt(b.forecast_next_t_ha, 2)}</b><div className="small muted">{b.forecast_target}</div></>
+                            <span title={data.forecast_interval?.basis}>
+                              <b>{fmt(b.forecast_next_t_ha, 2)}</b>
+                              {b.forecast_low != null && b.forecast_high != null && (
+                                <div className="small">{fmt(b.forecast_low, 2)}–{fmt(b.forecast_high, 2)}
+                                  {data.forecast_interval?.coverage != null ? ` (${Math.round(data.forecast_interval.coverage * 100)}%)` : ""}</div>)}
+                              <div className="small muted">{b.forecast_target}</div>
+                            </span>
                           ) : <span className="small muted">{b.forecast_note ?? "–"}</span>}
                         </td>
                         <td>
@@ -352,6 +361,10 @@ export default function LearningDashboard() {
                               </div>
                             </>
                           ) : <span className="muted">No F1 data</span>}
+                          <Link to={`/pollination/observations?estate_id=${estateId}&block=${b.block_id}`} className="small"
+                            onClick={(e) => e.stopPropagation()} title={`Pollination captures for ${b.code}`}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 2 }}>
+                            <Images size={12} />Captures</Link>
                         </td>
                         <td>
                           <span className={`badge ${b.signal_status === "attention" ? "warn" : b.signal_status === "balanced" ? "good" : "outline"}`}>

@@ -20,6 +20,9 @@ export const MODULES = [
     desc: "Edge inference and cross-estate learning." },
 ] as const;
 
+export const LIVE_MODULES = MODULES.filter((m) => m.live);
+export const PLANNED_MODULES = MODULES.filter((m) => !m.live);
+
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -72,13 +75,13 @@ export default function Shell() {
           <div className="spacer" />
           <Menu label={<span className="txt">Modules</span>} icon={<LayoutGrid size={16} />}>
             {(close) => <>
-              {MODULES.map((m) => (
-                <Link key={m.key} to={`/${m.key}`} className={`dd-item${m.live ? " live" : ""}`} onClick={close}>
+              {LIVE_MODULES.map((m) => (
+                <Link key={m.key} to={`/${m.key}`} className="dd-item live" onClick={close}>
                   <span className="ic"><m.icon size={17} /></span>
-                  <span><b>{m.name} {m.live ? <span className="badge good" style={{ marginLeft: 4 }}>Live</span> : <span className="badge outline" style={{ marginLeft: 4 }}>Soon</span>}</b><span>Module {m.n}</span></span>
+                  <span><b>{m.name}</b><span>{m.desc}</span></span>
                 </Link>))}
               <div className="dd-sep" />
-              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>All modules</b></span></Link>
+              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>Roadmap</b><span>{PLANNED_MODULES.length} modules planned</span></span></Link>
             </>}
           </Menu>
           <Menu label={<span className="avatar" aria-hidden="true">{initials(user?.full_name || user?.username || "")}</span>}>

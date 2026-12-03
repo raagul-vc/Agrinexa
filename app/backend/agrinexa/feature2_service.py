@@ -43,11 +43,112 @@ def _ensure_ml_on_path(settings) -> None:
         sys.path.insert(0, root)
 
 
+ANNUAL_MODEL_PREFIX = "feature2-annual-"
+ANNUAL_FEATURES = [
+    "age_t", "age_sq", "area_ha", "sph", "prev_yield_t_ha", "prev_abw_kg", "prev_bunch_no",
+    "prev_fert_kg_palm", "prev_water_deficit_mm", "prev_fert_x_rain_ok",
+]
+
+
+def is_annual_model(mv: ModelVersion | None) -> bool:
+    return bool(mv and mv.name.startswith(ANNUAL_MODEL_PREFIX))
+
+
+def load_active_annual_mv(db) -> ModelVersion | None:
+    """Active self-learned annual cohort model, if an admin has activated one."""
+    return db.scalar(
+        select(ModelVersion)
+        .where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active",
+               ModelVersion.name.like(f"{ANNUAL_MODEL_PREFIX}%"))
+        .order_by(ModelVersion.activated_at.desc().nulls_last(), ModelVersion.id.desc())
+    )
+
+
+def _read_json(path: Path) -> dict | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _annual_feature_vector(prev: CohortAnnualMetric, area_ha: float | None, target_age: int) -> np.ndarray:
+    """Causal annual features: target-year age + previous-year cohort outcomes/inputs (order = ANNUAL_FEATURES)."""
+    wd = prev.water_deficit_mm or 0.0
+    fert = prev.fert_kg_per_palm or 0.0
+    rain_factor = 1.0 / (1.0 + abs(wd) / 300.0)
+    return np.array([
+        float(target_age), float(target_age ** 2) / 100.0,
+        float(area_ha or prev.area_ha or 20.0), float(prev.sph or 143.0),
+        float(prev.yield_t_ha), float(prev.abw_kg or 8.0), float(prev.bunch_no_per_palm or 10.0),
+        float(fert), float(wd), float(fert) * rain_factor,
+    ], dtype=np.float64)
+
+
+def _residual_quantiles(y_true: np.ndarray, y_pred: np.ndarray, source: str) -> dict | None:
+    """5th/95th percentiles of signed held-out residuals (actual - forecast); None if too few rows."""
+    if len(y_true) < 10:
+        return None
+    res = np.asarray(y_true, dtype=np.float64) - np.asarray(y_pred, dtype=np.float64)
+    return {
+        "q05": round(float(np.quantile(res, 0.05)), 4),
+        "q95": round(float(np.quantile(res, 0.95)), 4),
+        "coverage": 0.9,
+        "n": int(len(res)),
+        "source": source,
+    }
+
+
+def forecast_interval(summary: dict | None) -> dict | None:
+    """Prediction-interval offsets taken only from recorded held-out errors (never an invented margin).
+
+    Priority: (1) stored residual quantiles written by self-learning retrains; (2) the empirical
+    |error| coverage points (`within_0_30/0_50_t_ha`) of the selected Ridge on its validation /
+    held-out split when they cover >= 80% of rows; (3) the recorded held-out (else LOO-CV) MAE,
+    labelled as such with coverage unknown. Returns None when no evaluation summary exists.
+    """
+    if not summary:
+        return None
+    rq = summary.get("residual_quantiles")
+    if rq and rq.get("q05") is not None and rq.get("q95") is not None:
+        return {"low": float(rq["q05"]), "high": float(rq["q95"]), "coverage": rq.get("coverage"),
+                "basis": f"{rq.get('source', 'held-out residuals')}: 5th-95th percentile of actual - forecast (n={rq.get('n')})"}
+    models = summary.get("models") or {}
+    ridge_key = next((k for k in models if k.startswith("ridge")), None)
+    candidates = [
+        ("validation split", (models.get(ridge_key) or {}).get("val") if ridge_key else None),
+        ("held-out test", summary.get("holdout") or summary.get("ridge_test_2023")),
+    ]
+    for label, m in candidates:
+        if not m:
+            continue
+        for thr, col in ((0.30, "within_0_30_t_ha"), (0.50, "within_0_50_t_ha")):
+            cov = m.get(col)
+            if cov is not None and cov >= 0.8:
+                return {"low": -thr, "high": thr, "coverage": round(float(cov), 3),
+                        "basis": f"{label} (n={m.get('n')}): {cov * 100:.1f}% of |errors| <= {thr:.2f} t/Ha"}
+    for label, m in candidates[::-1]:
+        if m and m.get("mae") is not None:
+            mae = float(m["mae"])
+            return {"low": -mae, "high": mae, "coverage": None,
+                    "basis": f"+/- {label} MAE {mae:.2f} t/Ha (n={m.get('n')}); percentile coverage not recorded"}
+    if summary.get("train_loocv_mae") is not None:
+        mae = float(summary["train_loocv_mae"])
+        return {"low": -mae, "high": mae, "coverage": None,
+                "basis": f"+/- LOO-CV MAE {mae:.2f} t/Ha; percentile coverage not recorded"}
+    return None
+
+
+def _apply_interval(val: float | None, iv: dict | None) -> tuple[float | None, float | None]:
+    """Range around a point forecast. If held-out residuals were one-sided (systematic bias) the range
+    is extended to the forecast itself so it always contains it; it is never narrowed or invented."""
+    if val is None or iv is None:
+        return None, None
+    return round(max(0.0, val + min(iv["low"], 0.0)), 3), round(max(0.0, val + max(iv["high"], 0.0)), 3)
+
+
 def load_active_f2_model(db, settings) -> tuple[ModelVersion | None, dict | None, dict | None]:
     """Return (ModelVersion, ridge_artifact_dict, peer_curves_dict) for the active Feature 2 model."""
     mv = db.scalar(
         select(ModelVersion)
-        .where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active")
+        .where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active",
+               ~ModelVersion.name.like(f"{ANNUAL_MODEL_PREFIX}%"))
         .order_by(ModelVersion.activated_at.desc().nulls_last(), ModelVersion.id.desc())
     )
     run_dir = Path(mv.run_dir) if (mv and mv.run_dir) else (settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
@@ -652,6 +753,22 @@ def import_phc_lokutu(db, user, settings, plantation_dir: Path | None = None) ->
     }
 
 
+def _csv_int(r: dict, col: str) -> int:
+    v = (r.get(col) or "").strip()
+    try:
+        return int(float(v))
+    except ValueError:
+        raise ValueError(f"'{col}' must be a whole number (got '{v}')") from None
+
+
+def _csv_date(r: dict, col: str) -> date:
+    v = (r.get(col) or "").strip()
+    try:
+        return date.fromisoformat(v[:10])
+    except ValueError:
+        raise ValueError(f"'{col}' must be a date as YYYY-MM-DD (got '{v}')") from None
+
+
 def upload_estate_csv(db, user, estate_id: int, kind: str, csv_bytes: bytes, settings) -> dict:
     """Import custom CSV data (yields, leaf_samples, or treatments) into an existing estate."""
     _ensure_ml_on_path(settings)
@@ -660,20 +777,40 @@ def upload_estate_csv(db, user, estate_id: int, kind: str, csv_bytes: bytes, set
     estate = db.get(Estate, estate_id)
     if estate is None:
         raise ValueError("estate not found")
-    text = csv_bytes.decode("utf-8-sig", errors="replace")
-    rows = list(csv.DictReader(io.StringIO(text)))
+    if kind not in ("yields", "leaf_samples", "treatments"):
+        raise ValueError("kind must be yields, leaf_samples, or treatments")
+    try:
+        text = csv_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError("CSV must be UTF-8 text (re-save it as 'CSV UTF-8' from Excel)") from None
+    try:
+        reader = csv.DictReader(io.StringIO(text))
+        rows = [{(k or "").strip(): v for k, v in r.items()} for r in reader]
+    except csv.Error as exc:
+        raise ValueError(f"could not parse CSV: {exc}") from None
     if not rows:
-        raise ValueError("CSV file has no data rows")
-    cols = {c.strip() for c in rows[0].keys() if c}
+        raise ValueError("CSV file has no data rows (header only or empty)")
+    cols = {c for c in rows[0].keys() if c}
+    need = {
+        "yields": {"block_code", "year", "month", "yield_t_ha"},
+        "leaf_samples": {"block_code", "sampled_on", "n_pct", "p_pct", "k_pct", "ca_pct", "mg_pct"},
+        "treatments": {"block_code", "applied_on", "category", "product_name"},
+    }[kind]
+    missing = need - cols
+    if missing:
+        raise ValueError(
+            f"{kind} CSV is missing required column(s): {', '.join(sorted(missing))} "
+            f"(required: {', '.join(sorted(need))}; download the template for the exact header)"
+        )
 
     blocks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
     blk_created = 0
 
     def get_or_create_block(code: str) -> Block:
         nonlocal blk_created
-        c = code.strip()
+        c = (code or "").strip()
         if not c:
-            raise ValueError("missing block_code in row")
+            raise ValueError("'block_code' is empty")
         if c not in blocks:
             b = Block(estate_id=estate.id, code=c)
             db.add(b)
@@ -682,74 +819,75 @@ def upload_estate_csv(db, user, estate_id: int, kind: str, csv_bytes: bytes, set
             blk_created += 1
         return blocks[c]
 
-    added = 0
-    if kind == "yields":
-        need = {"block_code", "year", "month", "yield_t_ha"}
-        if not need.issubset(cols):
-            raise ValueError(f"yields CSV requires columns: {', '.join(sorted(need))}")
-        existing_y = {
-            (y.block_id, y.year, y.month): y
-            for y in db.scalars(select(BlockYieldRecord).where(BlockYieldRecord.estate_id == estate.id))
-        }
-        for r in rows:
-            b = get_or_create_block(r["block_code"])
-            yr, mo = int(r["year"]), int(r["month"])
-            val = _to_float_clean(r["yield_t_ha"])
-            if val is None or not (1 <= mo <= 12):
-                continue
-            status = (r.get("plant_status") or "TM-Utama").strip()
-            age = (yr - b.planting_year) if b.planting_year else _to_float_clean(r.get("plant_age_years"))
-            if (b.id, yr, mo) in existing_y:
-                existing_y[(b.id, yr, mo)].yield_t_ha = val
-            else:
-                db.add(BlockYieldRecord(
-                    estate_id=estate.id, block_id=b.id, year=yr, month=mo,
-                    plant_age_years=int(age) if age is not None else None,
-                    plant_status=status, area_ha=b.area_ha, yield_t_ha=val, data_source="csv_upload",
-                ))
-            added += 1
-    elif kind == "leaf_samples":
-        need = {"block_code", "sampled_on", "n_pct", "p_pct", "k_pct", "ca_pct", "mg_pct"}
-        if not need.issubset(cols):
-            raise ValueError(f"leaf_samples CSV requires columns: {', '.join(sorted(need))}")
-        for r in rows:
-            b = get_or_create_block(r["block_code"])
-            n = _to_float_clean(r["n_pct"]); p = _to_float_clean(r["p_pct"]); k = _to_float_clean(r["k_pct"])
-            ca = _to_float_clean(r["ca_pct"]); mg = _to_float_clean(r["mg_pct"]); bp = _to_float_clean(r.get("b_ppm"))
-            if None in (n, p, k, ca, mg):
-                continue
-            dt = date.fromisoformat(r["sampled_on"].strip()[:10])
-            dris = score_leaf_sample(n, p, k, ca, mg, bp)
-            db.add(LeafSampleRecord(
-                estate_id=estate.id, block_id=b.id, sampled_on=dt, sampling_year=dt.year,
-                event_code=f"CSV_{b.code}_{dt.isoformat()}",
-                n_pct=n, p_pct=p, k_pct=k, ca_pct=ca, mg_pct=mg, b_ppm=bp,
-                dris_nbi=dris["nbi"], most_limiting=dris["most_limiting"], dris_indices=dris["indices"],
-                notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
-            ))
-            added += 1
-    elif kind == "treatments":
-        need = {"block_code", "applied_on", "category", "product_name"}
-        if not need.issubset(cols):
-            raise ValueError(f"treatments CSV requires columns: {', '.join(sorted(need))}")
-        for r in rows:
-            b = get_or_create_block(r["block_code"])
-            dt = date.fromisoformat(r["applied_on"].strip()[:10])
-            db.add(TreatmentLog(
-                estate_id=estate.id, block_id=b.id, applied_on=dt,
-                category=r["category"].strip().lower() or "fertiliser",
-                product_name=r["product_name"].strip(),
-                nutrient_focus=(r.get("nutrient_focus") or "NPK").strip(),
-                dose_kg_per_palm=_to_float_clean(r.get("dose_kg_per_palm")),
-                area_treated_ha=_to_float_clean(r.get("area_treated_ha")) or b.area_ha,
-                notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
-            ))
-            added += 1
-    else:
-        raise ValueError("kind must be yields, leaf_samples, or treatments")
+    added = skipped = 0
+    line_no = 1
 
+    def _ingest_rows() -> None:
+        nonlocal added, skipped, line_no
+        if kind == "yields":
+            existing_y = {
+                (y.block_id, y.year, y.month): y
+                for y in db.scalars(select(BlockYieldRecord).where(BlockYieldRecord.estate_id == estate.id))
+            }
+            for line_no, r in enumerate(rows, start=2):
+                b = get_or_create_block(r["block_code"])
+                yr, mo = _csv_int(r, "year"), _csv_int(r, "month")
+                val = _to_float_clean(r["yield_t_ha"])
+                if val is None or not (1 <= mo <= 12):
+                    skipped += 1
+                    continue
+                status = (r.get("plant_status") or "TM-Utama").strip()
+                age = (yr - b.planting_year) if b.planting_year else _to_float_clean(r.get("plant_age_years"))
+                if (b.id, yr, mo) in existing_y:
+                    existing_y[(b.id, yr, mo)].yield_t_ha = val
+                else:
+                    db.add(BlockYieldRecord(
+                        estate_id=estate.id, block_id=b.id, year=yr, month=mo,
+                        plant_age_years=int(age) if age is not None else None,
+                        plant_status=status, area_ha=b.area_ha, yield_t_ha=val, data_source="csv_upload",
+                    ))
+                added += 1
+        elif kind == "leaf_samples":
+            for line_no, r in enumerate(rows, start=2):
+                b = get_or_create_block(r["block_code"])
+                n = _to_float_clean(r["n_pct"]); p = _to_float_clean(r["p_pct"]); k = _to_float_clean(r["k_pct"])
+                ca = _to_float_clean(r["ca_pct"]); mg = _to_float_clean(r["mg_pct"]); bp = _to_float_clean(r.get("b_ppm"))
+                if None in (n, p, k, ca, mg):
+                    skipped += 1
+                    continue
+                dt = _csv_date(r, "sampled_on")
+                dris = score_leaf_sample(n, p, k, ca, mg, bp)
+                db.add(LeafSampleRecord(
+                    estate_id=estate.id, block_id=b.id, sampled_on=dt, sampling_year=dt.year,
+                    event_code=f"CSV_{b.code}_{dt.isoformat()}",
+                    n_pct=n, p_pct=p, k_pct=k, ca_pct=ca, mg_pct=mg, b_ppm=bp,
+                    dris_nbi=dris["nbi"], most_limiting=dris["most_limiting"], dris_indices=dris["indices"],
+                    notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
+                ))
+                added += 1
+        elif kind == "treatments":
+            for line_no, r in enumerate(rows, start=2):
+                b = get_or_create_block(r["block_code"])
+                dt = _csv_date(r, "applied_on")
+                db.add(TreatmentLog(
+                    estate_id=estate.id, block_id=b.id, applied_on=dt,
+                    category=r["category"].strip().lower() or "fertiliser",
+                    product_name=r["product_name"].strip(),
+                    nutrient_focus=(r.get("nutrient_focus") or "NPK").strip(),
+                    dose_kg_per_palm=_to_float_clean(r.get("dose_kg_per_palm")),
+                    area_treated_ha=_to_float_clean(r.get("area_treated_ha")) or b.area_ha,
+                    notes=(r.get("notes") or "CSV upload").strip(), recorded_by=user.id,
+                ))
+                added += 1
+
+    try:
+        _ingest_rows()
+    except (ValueError, KeyError) as exc:
+        db.rollback()
+        raise ValueError(f"{kind} CSV line {line_no}: {exc}") from None
     db.commit()
-    return {"estate_id": estate.id, "kind": kind, "blocks_created": blk_created, "rows_processed": added}
+    return {"estate_id": estate.id, "kind": kind, "blocks_created": blk_created,
+            "rows_processed": added, "rows_skipped": skipped}
 
 
 def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
@@ -810,15 +948,18 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
         .order_by(CohortAnnualMetric.year)
     ).all()
     is_annual = (len(yields) == 0 and len(annual_rows) > 0)
-    annual_art, annual_eval = None, None
+    annual_art, annual_eval, annual_mv = None, None, None
     if is_annual:
-        ann_dir = settings.data_dir / "runs" / "feature2" / "phc_annual_v1"
-        ann_path = ann_dir / "ridge_annual_model.json"
-        if ann_path.exists():
-            annual_art = json.loads(ann_path.read_text(encoding="utf-8"))
-        eval_path = ann_dir / "phc_eval_summary.json"
-        if eval_path.exists():
-            annual_eval = json.loads(eval_path.read_text(encoding="utf-8"))
+        annual_mv = load_active_annual_mv(db)
+        ann_dir = (Path(annual_mv.run_dir) if (annual_mv and annual_mv.run_dir)
+                   else settings.data_dir / "runs" / "feature2" / "phc_annual_v1")
+        annual_art = _read_json(ann_dir / "ridge_annual_model.json")
+        annual_eval = _read_json(ann_dir / "phc_eval_summary.json")
+        interval = forecast_interval(annual_eval)
+    else:
+        mon_dir = (Path(active_mv.run_dir) if (active_mv and active_mv.run_dir)
+                   else settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
+        interval = forecast_interval(_read_json(mon_dir / "eval_summary.json"))
 
     leaves = db.scalars(
         select(LeafSampleRecord)
@@ -908,16 +1049,8 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             forecast_target = f"{latest_a.year + 1}" if latest_a else None
             forecast_note = None
             if annual_art and latest_a:
-                wd = latest_a.water_deficit_mm or 0.0
-                fert = latest_a.fert_kg_per_palm or 0.0
-                rain_factor = 1.0 / (1.0 + abs(wd) / 300.0)
                 f_age = (age + 1) if age is not None else 10
-                vec = np.array([
-                    float(f_age), float(f_age ** 2) / 100.0,
-                    float(b.area_ha or latest_a.area_ha or 20.0), float(latest_a.sph or 143.0),
-                    float(latest_a.yield_t_ha), float(latest_a.abw_kg or 8.0), float(latest_a.bunch_no_per_palm or 10.0),
-                    float(fert), float(wd), float(fert) * rain_factor,
-                ], dtype=np.float64)
+                vec = _annual_feature_vector(latest_a, b.area_ha, f_age)
                 mu = np.array(annual_art["mean"], dtype=np.float64)
                 sd = np.array(annual_art["std"], dtype=np.float64)
                 w = np.array(annual_art["weights"], dtype=np.float64)
@@ -1062,6 +1195,7 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             if b_soils else None
         )
 
+        f_lo, f_hi = _apply_interval(forecast_val, interval)
         block_rows.append({
             "block_id": b.id,
             "code": b.code,
@@ -1078,6 +1212,8 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             "vs_peer_pct": vs_peer_pct,
             "forecast_target": forecast_target,
             "forecast_next_t_ha": forecast_val,
+            "forecast_low": f_lo,
+            "forecast_high": f_hi,
             "forecast_note": forecast_note,
             "cohort_extra": cohort_extra,
             "leaf": leaf_diag,
@@ -1141,16 +1277,23 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
             "feedback_total": len(feedbacks),
             "feedback_verified": sum(1 for fb in feedbacks if fb.outcome_status != "pending"),
         },
+        "forecast_interval": (
+            {"coverage": interval["coverage"], "basis": interval["basis"]} if interval else None
+        ),
         "model": (
             {
+                "id": annual_mv.id, "name": annual_mv.name, "status": annual_mv.status, "metrics": annual_mv.metrics,
+            }
+            if (is_annual and annual_mv)
+            else {
                 "id": None,
                 "name": "feature2-phc-annual-ridge-v1",
                 "status": "prototype",
                 "metrics": {
-                    "source": annual_eval["split"],
-                    "test_mae": annual_eval["ridge_test_2023"]["mae"],
-                    "test_rmse": annual_eval["ridge_test_2023"]["rmse"],
-                    "test_r2": annual_eval["ridge_test_2023"]["r2"],
+                    "source": annual_eval.get("split"),
+                    "test_mae": (annual_eval.get("holdout") or annual_eval.get("ridge_test_2023") or {}).get("mae"),
+                    "test_rmse": (annual_eval.get("holdout") or annual_eval.get("ridge_test_2023") or {}).get("rmse"),
+                    "test_r2": (annual_eval.get("holdout") or annual_eval.get("ridge_test_2023") or {}).get("r2"),
                 },
             }
             if (is_annual and annual_eval)
@@ -1192,7 +1335,8 @@ def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dic
 
     Holds out the most recent 20% of observed months per estate strictly for temporal evaluation,
     fits Ridge on the earlier 80%, saves a candidate ModelVersion(feature='feature2'), and never
-    auto-activates it.
+    auto-activates it. When no mature monthly rows exist but annual cohort rows (`m2_cohort_annual`)
+    do, it trains the annual cohort model instead (see `_retrain_annual_cohort`).
     """
     _ensure_ml_on_path(settings)
     from ml.feature2.train_eval import eval_predictions, fit_ridge, predict_ridge
@@ -1204,6 +1348,8 @@ def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dic
     if estate_id is not None:
         q = q.where(BlockYieldRecord.estate_id == estate_id)
     records = db.scalars(q.order_by(BlockYieldRecord.year, BlockYieldRecord.month)).all()
+    if not records:
+        return _retrain_annual_cohort(db, admin, estate_id, settings)
     if len(records) < 120:
         raise ValueError(f"need at least 120 mature block-month records to retrain (found {len(records)})")
 
@@ -1292,7 +1438,9 @@ def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dic
             best_mae = mae; best_alpha = alpha; best_params = (w, b, mu, sd)
 
     w, b, mu, sd = best_params
-    holdout_metrics = eval_predictions(yva_a, predict_ridge(Xva_a, w, b, mu, sd))
+    va_pred = predict_ridge(Xva_a, w, b, mu, sd)
+    holdout_metrics = eval_predictions(yva_a, va_pred)
+    cutoff_label = f"{cutoff_ym[0]}-{cutoff_ym[1]:02d}"
 
     run_name = datetime.now(timezone.utc).strftime("f2_retrain_%Y%m%d_%H%M%S")
     run_dir = settings.data_dir / "runs" / "feature2" / run_name
@@ -1308,6 +1456,11 @@ def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dic
         "age_median_train": age_median,
         "age_month_median_train": {f"{k[0]}:{k[1]}": v for k, v in am_median.items()},
         "global_train_median": global_med,
+    }, indent=2), encoding="utf-8")
+    (run_dir / "eval_summary.json").write_text(json.dumps({
+        "split": f"train < {cutoff_label}, holdout >= {cutoff_label}",
+        "holdout": holdout_metrics,
+        "residual_quantiles": _residual_quantiles(yva_a, va_pred, f"temporal holdout >= {cutoff_label}"),
     }, indent=2), encoding="utf-8")
 
     sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
@@ -1345,4 +1498,119 @@ def run_self_learning_retrain(db, admin, estate_id: int | None, settings) -> dic
     )
     db.add(job)
     db.commit()
-    return {"model_version_id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle, "metrics": mv.metrics}
+    return {"model_version_id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle, "mode": "monthly", "metrics": mv.metrics}
+
+
+def _retrain_annual_cohort(db, admin, estate_id: int | None, settings) -> dict:
+    """Self-learning retrain for annual cohort estates (`m2_cohort_annual`, actuals only).
+
+    Builds causal year-pairs (previous-year cohort metrics -> next-year t/Ha), holds out the latest
+    target year, picks Ridge alpha by leave-one-out CV on the training years only, and saves a
+    never-auto-activated candidate `feature2-annual-*` ModelVersion with held-out residual quantiles.
+    """
+    from ml.feature2.train_eval import eval_predictions, fit_ridge, predict_ridge
+
+    q = select(CohortAnnualMetric).join(Estate, CohortAnnualMetric.estate_id == Estate.id).where(
+        CohortAnnualMetric.is_budget == False,  # noqa: E712
+        Estate.data_class.in_(settings.retrain_data_classes),
+    )
+    if estate_id is not None:
+        q = q.where(CohortAnnualMetric.estate_id == estate_id)
+    rows = db.scalars(q.order_by(CohortAnnualMetric.block_id, CohortAnnualMetric.year)).all()
+    if not rows:
+        raise ValueError(
+            "no yield history to retrain on: 0 mature monthly block-yield rows and 0 annual cohort rows "
+            f"for {'estate ' + str(estate_id) if estate_id is not None else 'any estate'} "
+            f"(retrain data classes: {', '.join(settings.retrain_data_classes)})"
+        )
+
+    area_by_blk = {b.id: b.area_ha for b in db.scalars(select(Block).where(Block.id.in_({r.block_id for r in rows})))}
+    by_blk: dict[int, list[CohortAnnualMetric]] = defaultdict(list)
+    for r in rows:
+        by_blk[r.block_id].append(r)
+    pairs: list[tuple[int, np.ndarray, float]] = []
+    for bid, seq in by_blk.items():
+        for prev, cur in zip(seq, seq[1:]):
+            if cur.year != prev.year + 1:
+                continue
+            t_age = (cur.plant_age_years if cur.plant_age_years is not None
+                     else (prev.plant_age_years + 1 if prev.plant_age_years is not None else 10))
+            pairs.append((cur.year, _annual_feature_vector(prev, area_by_blk.get(bid), t_age), float(cur.yield_t_ha)))
+
+    target_years = sorted({p[0] for p in pairs})
+    if len(target_years) < 2:
+        raise ValueError(
+            f"annual cohort retrain needs consecutive-year pairs for at least 2 target years so the latest can be "
+            f"held out (found {len(pairs)} pairs across target years {target_years or 'none'} from {len(rows)} cohort rows)"
+        )
+    hold_year = target_years[-1]
+    tr = [p for p in pairs if p[0] < hold_year]
+    va = [p for p in pairs if p[0] == hold_year]
+    if len(tr) < 8 or len(va) < 3:
+        raise ValueError(f"not enough annual cohort pairs (train={len(tr)} need >=8, holdout {hold_year}={len(va)} need >=3)")
+
+    Xtr, ytr = np.array([p[1] for p in tr]), np.array([p[2] for p in tr])
+    Xva, yva = np.array([p[1] for p in va]), np.array([p[2] for p in va])
+    n = len(ytr)
+    best_alpha, best_loo = 5.0, float("inf")
+    for alpha in (1.0, 2.0, 5.0, 10.0, 25.0, 50.0):
+        errs = []
+        for i in range(n):
+            m = np.ones(n, dtype=bool)
+            m[i] = False
+            w, b, mu, sd = fit_ridge(Xtr[m], ytr[m], alpha)
+            errs.append(abs(float(predict_ridge(Xtr[i:i + 1], w, b, mu, sd)[0]) - ytr[i]))
+        loo = float(np.mean(errs))
+        if loo < best_loo:
+            best_loo, best_alpha = loo, alpha
+    w, b, mu, sd = fit_ridge(Xtr, ytr, best_alpha)
+    va_pred = predict_ridge(Xva, w, b, mu, sd)
+    holdout = eval_predictions(yva, va_pred)
+    split = f"train target years {target_years[0]}-{hold_year - 1} ({len(tr)} pairs, LOO-CV alpha), holdout {hold_year} ({len(va)} pairs)"
+
+    run_name = datetime.now(timezone.utc).strftime("f2_annual_retrain_%Y%m%d_%H%M%S")
+    run_dir = settings.data_dir / "runs" / "feature2" / run_name
+    run_dir.mkdir(parents=True, exist_ok=True)
+    model_path = run_dir / "ridge_annual_model.json"
+    model_path.write_text(json.dumps({
+        "feature_names": ANNUAL_FEATURES, "mean": mu.tolist(), "std": sd.tolist(), "weights": w.tolist(),
+        "bias": float(b), "alpha": float(best_alpha),
+    }, indent=2), encoding="utf-8")
+    (run_dir / "phc_eval_summary.json").write_text(json.dumps({
+        "split": split, "selected_alpha": best_alpha, "train_loocv_mae": round(best_loo, 4), "holdout": holdout,
+        "residual_quantiles": _residual_quantiles(yva, va_pred, f"held-out year {hold_year}"),
+    }, indent=2), encoding="utf-8")
+
+    est_ids = {r.estate_id for r in rows}
+    verified_fb_count = db.scalar(
+        select(func.count(FieldFeedbackLog.id)).where(
+            FieldFeedbackLog.estate_id.in_(est_ids), FieldFeedbackLog.outcome_status != "pending",
+        )
+    ) or 0
+    mv = ModelVersion(
+        feature="feature2",
+        name=f"{ANNUAL_MODEL_PREFIX}{run_name}",
+        status="prototype",
+        lifecycle="candidate",
+        checkpoint_sha256=hashlib.sha256(model_path.read_bytes()).hexdigest(),
+        run_dir=str(run_dir),
+        settings={"mode": "annual", "alpha": best_alpha, "holdout_year": hold_year, "train_rows": len(tr)},
+        metrics={
+            "source": split,
+            "test_mae": holdout["mae"], "test_rmse": holdout["rmse"], "test_r2": holdout["r2"],
+            "train_loocv_mae": round(best_loo, 4),
+            "verified_feedback_records": verified_fb_count,
+        },
+        notes=f"Annual cohort self-learning candidate trained on {len(tr)} cohort year-pairs.",
+    )
+    db.add(mv)
+    db.flush()
+    db.add(TrainingJob(
+        feature="feature2", status="done", stage="done", run_name=run_name,
+        local_dataset=f"db:m2_cohort_annual:estate_id={estate_id or 'all'}",
+        data_summary={"train_rows": len(tr), "holdout_rows": len(va), "verified_feedback": verified_fb_count},
+        recipe={"model": "ridge_annual", "alpha": best_alpha},
+        model_version_id=mv.id, created_by=admin.id, finished_at=datetime.now(timezone.utc),
+    ))
+    db.commit()
+    return {"model_version_id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle, "mode": "annual", "metrics": mv.metrics}

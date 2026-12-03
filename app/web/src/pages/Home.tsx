@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Leaf, Map as MapIcon, Rocket } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
-import { MODULES } from "../Shell";
+import { LIVE_MODULES, PLANNED_MODULES } from "../Shell";
 import { useAuth, useEstate, useLoad } from "../state";
 import { fmt } from "../ui";
 import { WeatherCard } from "../Weather";
@@ -49,28 +49,27 @@ export default function Home() {
       )}
 
       <section className="card">
-        <div className="card-head"><h3>Platform modules</h3><span className="sub">{MODULES.length} features</span></div>
+        <div className="card-head"><h3>Modules</h3></div>
         <div>
-          {MODULES.map((m) => (
+          {LIVE_MODULES.map((m) => (
             <Link key={m.key} to={`/${m.key}`} className="list-row" style={{ color: "inherit", textDecoration: "none", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 240, flex: 1 }}>
                 <div className="ic" style={{ width: 38, height: 38, borderRadius: 10, display: "grid", placeItems: "center", flex: "none",
-                  background: m.live ? "var(--brand)" : "var(--surface-3)", color: m.live ? "#fff" : "var(--ink-2)" }}>
+                  background: "var(--brand)", color: "#fff" }}>
                   <m.icon size={18} />
                 </div>
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <b>Module {m.n}: {m.name}</b>
-                    <span className={`badge ${m.live ? "good" : "outline"}`}>{m.live ? <><span className="dot" />Live</> : "Planned"}</span>
-                  </div>
+                  <b>{m.name}</b>
                   <div className="small muted">{m.desc}</div>
                 </div>
               </div>
-              <span className={m.live ? "btn primary sm" : "btn ghost sm"}>
-                {m.live ? "Open" : "View"} <ArrowRight size={14} />
-              </span>
+              <span className="btn primary sm">Open <ArrowRight size={14} /></span>
             </Link>
           ))}
+          <Link to="/modules" className="list-row small muted" style={{ color: "inherit", textDecoration: "none" }}>
+            <span>Coming next: {PLANNED_MODULES.map((m) => m.name).join(" · ")}</span>
+            <ArrowRight size={14} style={{ marginLeft: "auto" }} />
+          </Link>
         </div>
       </section>
 

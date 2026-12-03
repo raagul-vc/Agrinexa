@@ -15,10 +15,11 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from .. import feature2_service as f2
 from ..deps import audit, current_user, get_db, require_roles
-from ..models import Block, ModelVersion, TrainingJob, now
+from ..models import Block, Estate, ModelVersion, TrainingJob, now
 from ..models_f2 import (
     BlockYieldRecord,
     CohortAnnualMetric,
@@ -87,13 +88,20 @@ async def upload_csv(
     user=Depends(require_roles("admin", "agronomist")),
     db=Depends(get_db),
 ):
+    if db.get(Estate, estate_id) is None:
+        raise HTTPException(404, f"estate {estate_id} not found")
     raw = await file.read()
+    if not raw.strip():
+        raise HTTPException(422, "CSV file is empty")
     if len(raw) > 10 * 1024 * 1024:
         raise HTTPException(413, "CSV file exceeds 10 MB limit")
     try:
         res = f2.upload_estate_csv(db, user, estate_id, kind, raw, request.app.state.settings)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "CSV conflicts with existing records (duplicate block/period rows); nothing was imported") from exc
     audit(db, user, "upload_f2_csv", "estate", estate_id, kind=kind, rows=res["rows_processed"])
     db.commit()
     return res
@@ -405,11 +413,13 @@ class RetrainF2In(BaseModel):
 
 @router.post("/retrain", status_code=201)
 def retrain(body: RetrainF2In, request: Request, admin=Depends(require_roles("admin")), db=Depends(get_db)):
+    if body.estate_id is not None and db.get(Estate, body.estate_id) is None:
+        raise HTTPException(404, f"estate {body.estate_id} not found")
     try:
         res = f2.run_self_learning_retrain(db, admin, body.estate_id, request.app.state.settings)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    audit(db, admin, "retrain_f2_yield", "model_version", res["model_version_id"], name=res["name"])
+    audit(db, admin, "retrain_f2_yield", "model_version", res["model_version_id"], name=res["name"], mode=res.get("mode"))
     db.commit()
     return res
 
@@ -419,8 +429,9 @@ def activate_model(model_id: int, admin=Depends(require_roles("admin")), db=Depe
     mv = db.get(ModelVersion, model_id)
     if mv is None or mv.feature != "feature2":
         raise HTTPException(404, "Feature 2 model version not found")
+    # Monthly and annual-cohort models are separate tracks: activating one never retires the other.
     for prev in db.scalars(select(ModelVersion).where(ModelVersion.feature == "feature2", ModelVersion.lifecycle == "active")):
-        if prev.id != mv.id:
+        if prev.id != mv.id and f2.is_annual_model(prev) == f2.is_annual_model(mv):
             prev.lifecycle = "retired"
     mv.lifecycle = "active"
     mv.activated_at = datetime.now(timezone.utc)

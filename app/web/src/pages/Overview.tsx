@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, LayoutGrid } from "lucide-react";
-import { MODULES } from "../Shell";
+import { LIVE_MODULES, PLANNED_MODULES } from "../Shell";
 import { PageHead } from "../ui";
 
 export default function Modules() {
@@ -8,14 +8,24 @@ export default function Modules() {
     <div className="grid" style={{ gap: 22 }}>
       <PageHead eyebrow={<><LayoutGrid size={14} />Platform</>} title="Modules" />
       <div className="grid g-3">
-        {MODULES.map((m) => (
-          <Link key={m.key} to={`/${m.key}`} className={`card module${m.live ? " live" : ""}`}>
-            <span className={`badge num-badge ${m.live ? "good" : "outline"}`}>{m.live ? <><span className="dot" />Live</> : "Planned"}</span>
+        {LIVE_MODULES.map((m) => (
+          <Link key={m.key} to={`/${m.key}`} className="card module live">
+            <span className="badge num-badge good"><span className="dot" />Live</span>
             <div className="mi"><m.icon size={21} /></div>
-            <div><div className="muted small strong">Module {m.n}</div><h3>{m.name}</h3></div>
+            <h3>{m.name}</h3>
             <p>{m.desc}</p>
-            <span className="strong" style={{ color: m.live ? "var(--brand-2)" : "var(--ink-3)", display: "flex", alignItems: "center", gap: 6, fontSize: 13.5 }}>
-              {m.live ? "Open" : "Requirements"} <ArrowRight size={15} /></span>
+            <span className="strong" style={{ color: "var(--brand-2)", display: "flex", alignItems: "center", gap: 6, fontSize: 13.5 }}>
+              Open <ArrowRight size={15} /></span>
+          </Link>
+        ))}
+      </div>
+      <h3 className="muted" style={{ fontSize: 14, margin: "6px 0 -8px" }}>Roadmap</h3>
+      <div className="grid g-3">
+        {PLANNED_MODULES.map((m) => (
+          <Link key={m.key} to={`/${m.key}`} className="card module" style={{ opacity: 0.8 }}>
+            <div className="mi"><m.icon size={21} /></div>
+            <h3>{m.name}</h3>
+            <p>{m.desc}</p>
           </Link>
         ))}
       </div>
