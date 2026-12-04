@@ -12,8 +12,8 @@ export const MODULES = [
     desc: "Inflorescence detection, video counting, field census, and weather." },
   { n: 2, key: "learning", name: "Self-Learning Intelligence", icon: Brain, live: true,
     desc: "Block yield, nutrient, and treatment analytics." },
-  { n: 3, key: "simulator", name: "Scenario Simulator", icon: FlaskConical, live: false,
-    desc: "What-if simulation for rainfall, fertiliser, and harvesting." },
+  { n: 3, key: "simulator", name: "Scenario Simulator", icon: FlaskConical, live: true,
+    desc: "What-if yield scenarios for rainfall, fertiliser, and harvesting." },
   { n: 4, key: "inspection", name: "Inspection Agent", icon: ScanSearch, live: false,
     desc: "Prioritised field inspections from worker photos and notes." },
   { n: 5, key: "network", name: "Plantation Network", icon: Network, live: false,
@@ -58,6 +58,7 @@ export default function Shell() {
   const settings = loc.pathname.startsWith("/settings") || loc.pathname.startsWith("/modules") || MODULES.some((m) => !m.live && loc.pathname.startsWith(`/${m.key}`));
   const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
   const inLearning = loc.pathname.startsWith("/learning");
+  const inSimulator = loc.pathname.startsWith("/simulator");
   return (
     <div className="app">
       <header className="topnav">
@@ -109,6 +110,10 @@ export default function Shell() {
             {inLearning && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><Brain size={15} />Self-Learning</span>
               <Tab to="/learning" end icon={<LayoutDashboard size={15} />}>Yield &amp; DRIS</Tab>
+            </>}
+            {inSimulator && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><FlaskConical size={15} />Simulator</span>
+              <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>Scenario Simulator</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}

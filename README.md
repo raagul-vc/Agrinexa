@@ -33,7 +33,7 @@ flowchart LR
 |---|---|---|---|
 | **1** | **Pollination Intelligence** | **Live (Prototype)** | Inflorescence detection & counting (photo/video), field census (male/female tags, weevil counts, measured fruit-set), 7-day weather context, block map, expert review |
 | **2** | **Self-Learning Intelligence** | **Live (Prototype)** | Block yield & age-peer analytics, causal next-month yield forecast, Beaufils DRIS leaf nutrient scoring, treatments & verified field feedback loop, candidate retraining |
-| **3** | **Scenario Simulator** | Planned | What-if modelling for rainfall, fertiliser timing, and harvesting |
+| **3** | **Scenario Simulator** | **Live (Prototype)** | Counterfactual what-if yield modelling for rainfall / water deficit, fertiliser / DRIS balance, and harvest round recovery using Module 2 Ridge models, residual uncertainty bands, and OOD warnings |
 | **4** | **Inspection Agent** | Planned | Field inspection prioritisation from worker photos and voice reports |
 | **5** | **Plantation Network** | Planned | Edge models near sensors and cross-estate learning |
 
@@ -126,13 +126,13 @@ See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/phase5_app_report.md](doc
 ## Repository Structure
 
 ```text
-app/backend/agrinexa/   FastAPI backend (platform core + feature1 + field census + weather)
+app/backend/agrinexa/   FastAPI backend (core + pollination + self-learning + scenario simulator)
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
 ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
-tests/                  45 unit & API tests (pytest)
+tests/                  54 unit & API tests (pytest)
 docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion & Module 2 reports
 reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 ```
