@@ -6,7 +6,8 @@ import { PageHead } from "../ui";
 export default function Modules() {
   return (
     <div className="grid" style={{ gap: 22 }}>
-      <PageHead eyebrow={<><LayoutGrid size={14} />Platform</>} title="Modules" />
+      <PageHead eyebrow={<><LayoutGrid size={14} />Platform</>} title="Modules"
+        sub="Pollination signals feed the Self-Learning block analytics, and its evaluated yield models power the Scenario Simulator." />
       <div className="grid g-3">
         {LIVE_MODULES.map((m) => (
           <Link key={m.key} to={`/${m.key}`} className="card module live">

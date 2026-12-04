@@ -38,9 +38,34 @@ DEFAULT_PLANTATION_DIR = Path(r"C:\Users\iRaagul\OneDrive\Documents\Airei\Planta
 
 
 def _ensure_ml_on_path(settings) -> None:
-    root = str(Path(settings.ml_dir).parent)
+    """Make the repo root importable so `ml.feature2` resolves (ml_dir is <repo>/ml/feature1)."""
+    root = str(Path(settings.ml_dir).resolve().parents[1])
     if root not in sys.path:
         sys.path.insert(0, root)
+
+
+# Standard estate names (UI) -> legacy names used by earlier imports. Provenance stays in `region` and
+# docs/DATASETS_AND_DEMO_GUIDE.md so the estate picker stays clean.
+ESTATE_NAMES = {
+    "t1": ("Estate 1", "Division A Historical Estate"),
+    "yaligimba": ("Estate 2", "PHC Yaligimba Estate"),
+    "lokutu": ("Estate 3", "PHC Lokutu Estate"),
+}
+
+
+def _find_or_create_estate(db, key: str, **defaults) -> Estate:
+    """Idempotent: reuse the estate under its standard name, else rename a legacy-named one, else create it."""
+    new, legacy = ESTATE_NAMES[key]
+    estate = db.scalar(select(Estate).where(Estate.name == new))
+    if estate is None:
+        estate = db.scalar(select(Estate).where(Estate.name == legacy))
+        if estate is not None:
+            estate.name = new
+        else:
+            estate = Estate(name=new, data_class="real", **defaults)
+            db.add(estate)
+        db.flush()
+    return estate
 
 
 ANNUAL_MODEL_PREFIX = "feature2-annual-"
@@ -325,18 +350,8 @@ def import_t1_estate(db, user, settings, estate_id: int | None = None,
         if estate is None:
             raise ValueError("estate not found")
     else:
-        estate = db.scalar(select(Estate).where(Estate.name == "Division A Historical Estate"))
-        if estate is None:
-            estate = Estate(
-                name="Division A Historical Estate",
-                region="Central Kalimantan",
-                country="Indonesia",
-                latitude=-2.207,
-                longitude=113.913,
-                data_class="real",
-            )
-            db.add(estate)
-            db.flush()
+        estate = _find_or_create_estate(db, "t1", region="Central Kalimantan", country="Indonesia",
+                                        latitude=-2.207, longitude=113.913)
 
     existing_blocks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
     blk_created = 0
@@ -523,18 +538,8 @@ def import_phc_yaligimba(db, user, settings, xlsx_path: Path | None = None) -> d
     src = xlsx_path or DEFAULT_YALIGIMBA_XLSX
     cohorts = load_yaligimba_cohorts(src)
 
-    estate = db.scalar(select(Estate).where(Estate.name == "PHC Yaligimba Estate"))
-    if estate is None:
-        estate = Estate(
-            name="PHC Yaligimba Estate",
-            region="Tshopo (Yaligimba)",
-            country="DR Congo",
-            latitude=2.28,
-            longitude=22.77,
-            data_class="real",
-        )
-        db.add(estate)
-        db.flush()
+    estate = _find_or_create_estate(db, "yaligimba", region="Tshopo (Yaligimba)", country="DR Congo",
+                                    latitude=2.28, longitude=22.77)
 
     existing_blks = {b.code: b for b in db.scalars(select(Block).where(Block.estate_id == estate.id))}
     blk_created = 0
@@ -602,18 +607,8 @@ def import_phc_lokutu(db, user, settings, plantation_dir: Path | None = None) ->
     leaf_rows_raw = read_xlsx_sheet(pdir / "LeafAnalysis - LOKUTU.xlsx", 0)
     soil_rows_raw = read_xlsx_sheet(pdir / "SoilAnalysis - LOKUTU.xlsx", 0)
 
-    estate = db.scalar(select(Estate).where(Estate.name == "PHC Lokutu Estate"))
-    if estate is None:
-        estate = Estate(
-            name="PHC Lokutu Estate",
-            region="Tshopo (Lokutu)",
-            country="DR Congo",
-            latitude=1.15,
-            longitude=23.56,
-            data_class="real",
-        )
-        db.add(estate)
-        db.flush()
+    estate = _find_or_create_estate(db, "lokutu", region="Tshopo (Lokutu)", country="DR Congo",
+                                    latitude=1.15, longitude=23.56)
 
     def norm_code(div: str, fld: str, blk: str) -> str:
         return f"{div.strip()[:3].upper()}-{fld.strip()[:4].upper()}-{blk.strip()}"
@@ -1181,12 +1176,17 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
         if signals:
             signal_status = "attention"
             signal_label = " · ".join(signals)
-        elif avg12 is not None or leaf_diag or f1["f1_captures"] or b_treats:
+        elif avg12 is not None or leaf_diag or f1["f1_captures"]:
             signal_status = "balanced"
             signal_label = "On track"
         else:
+            # Treatments or soil alone are inputs, not evidence of block performance: never call them "On track".
             signal_status = "no_data"
-            signal_label = "No yield or lab records yet"
+            has_soil = bool(soil_by_blk.get(b.id))
+            signal_label = ("Treatments / soil logged; no yield or leaf data" if (b_treats and has_soil)
+                            else "Treatments logged; no yield or lab data" if b_treats
+                            else "Soil lab only; no yield or leaf data" if has_soil
+                            else "No yield or lab records yet")
 
         b_soils = soil_by_blk.get(b.id, [])
         soil_latest = (

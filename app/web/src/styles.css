@@ -350,6 +350,9 @@ a.module:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); text-
   .panel { position: static; }
 }
 @media (max-width: 560px) {
+  .card-head { flex-wrap: wrap; row-gap: 8px; }
+  .card-head h3 { flex-wrap: wrap; row-gap: 2px; }
+  .tab-module { display: none; }
   .estate-pill select { max-width: 132px; }
   .topnav-row.r1 { gap: 8px; }
   .page-head h1 { font-size: 21px; }

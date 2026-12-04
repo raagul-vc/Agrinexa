@@ -81,7 +81,7 @@ export default function SimulatorDashboard() {
   // reset controls when the estate (and so the data mode) changes
   useEffect(() => {
     setBlockId(""); setRes(null); setSimErr(null); setCompare([]); setPreset("normal");
-    setParams({ ...DEFAULTS, horizon_months: c?.max_horizon === 1 ? 1 : 6, water_deficit_mm: c?.bounds.water_deficit_mm?.median ?? null });
+    setParams({ ...DEFAULTS, horizon_months: c?.max_horizon === 1 ? 1 : 6 });
   }, [c]);
 
   // live re-simulation (debounced) whenever a control changes
@@ -100,7 +100,7 @@ export default function SimulatorDashboard() {
 
   const set = (patch: Partial<Params>) => { setParams((p) => ({ ...p, ...patch })); setPreset(""); };
   const applyPreset = (p: Preset) => {
-    setParams({ ...DEFAULTS, horizon_months: params.horizon_months, water_deficit_mm: c?.bounds.water_deficit_mm?.median ?? null, ...p.params });
+    setParams({ ...DEFAULTS, horizon_months: params.horizon_months, ...p.params });
     setPreset(p.key);
   };
 
@@ -174,7 +174,7 @@ export default function SimulatorDashboard() {
             </label>
             <div className="field">
               <span>Quick presets</span>
-              <div className="seg" role="group" aria-label="Presets">
+              <div className="seg" role="group" aria-label="Presets" style={{ flexWrap: "wrap" }}>
                 {c.presets.map((p) => <button key={p.key} className={preset === p.key ? "on" : ""} title={p.description} onClick={() => applyPreset(p)}>{p.label}</button>)}
               </div>
             </div>
@@ -182,7 +182,8 @@ export default function SimulatorDashboard() {
           <div className="form-grid">
             {annual ? <>
               <Slider icon={<CloudRain size={14} />} label="Water deficit (previous year)" unit="mm" value={params.water_deficit_mm ?? wd?.median ?? -200}
-                min={-1000} max={0} step={5} bounds={wd} onChange={(v) => set({ water_deficit_mm: v })} />
+                min={-1000} max={0} step={5} bounds={wd} onChange={(v) => set({ water_deficit_mm: v })}
+                hint={params.water_deficit_mm == null ? "Each block keeps its own recorded deficit until you move this." : "Applied to every simulated block."} />
               <Slider icon={<Sprout size={14} />} label="Fertiliser rate" unit="kg/palm" value={params.fert_kg_per_palm ?? fert?.median ?? 0}
                 min={0} max={4} step={0.05} decimals={2} bounds={fert} onChange={(v) => set({ fert_kg_per_palm: v })}
                 hint={params.fert_kg_per_palm == null ? "Each block keeps its own recorded rate until you move this." : "Applied to every simulated block."} />

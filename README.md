@@ -133,12 +133,13 @@ ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evalua
 ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
 tests/                  54 unit & API tests (pytest)
-docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, Completion & Module 2 reports
+docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, DATASETS_AND_DEMO_GUIDE.md, Module 2 audit
 reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 ```
 
 ## Documentation & Citations
 
+- **Reviewers / live demo:** [docs/DATASETS_AND_DEMO_GUIDE.md](docs/DATASETS_AND_DEMO_GUIDE.md) (estates, datasets, licences, metrics, demo script)
 - **Start here:** [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/FEATURE1_COMPLETION_REPORT.md](docs/FEATURE1_COMPLETION_REPORT.md) · [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Phase reports:** [Phase 1 Audit](docs/phase1_dataset_audit.md) · [Phase 2 Feasibility](docs/phase2_pollination_feasibility.md) · [Phase 3 Design](docs/phase3_mvp_design.md) · [Phase 4 Model](docs/phase4_model_report.md) · [Phase 5 App](docs/phase5_app_report.md)
 - **Dataset citation (D1, CC BY 4.0):** `doi:10.1038/s41597-025-05227-x`, `doi:10.57760/SCIENCEDB.12647`, `doi:10.57760/SCIENCEDB.12657`

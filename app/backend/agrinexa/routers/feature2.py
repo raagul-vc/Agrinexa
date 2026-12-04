@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from .. import feature2_service as f2
@@ -23,6 +23,7 @@ from ..models import Block, Estate, ModelVersion, TrainingJob, now
 from ..models_f2 import (
     BlockYieldRecord,
     CohortAnnualMetric,
+    EstateWeatherMonthly,
     FieldFeedbackLog,
     LeafSampleRecord,
     SoilSampleRecord,
@@ -30,6 +31,31 @@ from ..models_f2 import (
 )
 
 router = APIRouter(prefix="/api/feature2")
+
+
+@router.get("/summary")
+def summary(estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    """Cheap record counts for one estate (no model scoring) - used by the Home page module flow."""
+    if db.get(Estate, estate_id) is None:
+        raise HTTPException(404, "estate not found")
+
+    def count(model, *where):
+        return db.scalar(select(func.count(model.id)).where(model.estate_id == estate_id, *where)) or 0
+
+    monthly = count(BlockYieldRecord)
+    annual = count(CohortAnnualMetric, CohortAnnualMetric.is_budget == False)  # noqa: E712
+    yr_model, yr_where = (BlockYieldRecord, ()) if monthly else (CohortAnnualMetric, (CohortAnnualMetric.is_budget == False,))  # noqa: E712
+    y0, y1 = db.execute(select(func.min(yr_model.year), func.max(yr_model.year))
+                        .where(yr_model.estate_id == estate_id, *yr_where)).one() if (monthly or annual) else (None, None)
+    blocks = db.scalar(select(func.count(func.distinct(yr_model.block_id))).where(yr_model.estate_id == estate_id, *yr_where)) or 0
+    return {
+        "estate_id": estate_id,
+        "yield_mode": "monthly" if monthly else ("annual" if annual else None),
+        "monthly_yield_rows": monthly, "annual_cohort_rows": annual, "blocks_with_yield": blocks,
+        "year_from": y0, "year_to": y1,
+        "leaf_samples": count(LeafSampleRecord), "soil_samples": count(SoilSampleRecord),
+        "treatments": count(TreatmentLog), "weather_months": count(EstateWeatherMonthly),
+    }
 
 
 @router.get("/overview")

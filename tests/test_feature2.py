@@ -172,10 +172,32 @@ def test_import_t1_estate_creates_estate_and_is_idempotent(tmp_path):
             u = User(username="u1", password_hash=hash_password(PW), role="admin")
             db.add(u); db.flush()
             r1 = f2s.import_t1_estate(db, u, s, t1_zip=zip_path, weather_csv=w_csv)
-            assert r1["estate_name"] == "Division A Historical Estate"
+            assert r1["estate_name"] == "Estate 1"
             assert r1["yield_rows_added"] == 1
             r2 = f2s.import_t1_estate(db, u, s, t1_zip=zip_path, weather_csv=w_csv)
             assert r2["yield_rows_added"] == 0
+            assert r2["estate_id"] == r1["estate_id"]
+
+
+def test_legacy_estate_names_are_reused_not_duplicated(tmp_path):
+    from sqlalchemy import func, select
+    from agrinexa import feature2_service as f2s
+    from agrinexa.models import Block, Estate
+
+    s = Settings(data_dir=tmp_path / "d", db_url=f"sqlite:///{(tmp_path / 'legacy.db').as_posix()}", load_model=False)
+    app = create_app(s)
+    with TestClient(app):
+        with app.state.sessionmaker() as db:
+            legacy = Estate(name="PHC Yaligimba Estate", region="Tshopo (Yaligimba)", country="DR Congo", data_class="real")
+            db.add(legacy); db.flush()
+            db.add(Block(estate_id=legacy.id, code="KEEP-1")); db.commit()
+            e = f2s._find_or_create_estate(db, "yaligimba", region="x", country="y")
+            assert e.id == legacy.id and e.name == "Estate 2" and e.region == "Tshopo (Yaligimba)"
+            assert f2s._find_or_create_estate(db, "yaligimba").id == legacy.id  # idempotent under the new name
+            assert db.scalar(select(func.count(Estate.id))) == 1
+            assert db.scalar(select(func.count(Block.id)).where(Block.estate_id == legacy.id)) == 1
+            new = f2s._find_or_create_estate(db, "lokutu", region="Tshopo (Lokutu)", country="DR Congo")
+            assert new.name == "Estate 3" and new.data_class == "real" and new.id != legacy.id
 
 
 def test_upload_csv_yields_and_rejects_bad_headers(f2_env):
@@ -376,3 +398,41 @@ def test_upload_csv_reports_line_and_column(f2_env):
     ok = up(hdr_row + "BLK-01,2025,1,1.4\nBLK-01,2025,13,1.5\n")
     assert ok.status_code == 200
     assert ok.json()["rows_processed"] == 1 and ok.json()["rows_skipped"] == 1
+
+
+def test_ml_package_importable_in_isolated_server_process(tmp_path):
+    """Regression: the server runs as `python -I -m uvicorn --app-dir app/backend`, where the repo root is not on
+    sys.path; Module 2 must still import `ml.feature2` (pytest's own sys.path hid this before)."""
+    import subprocess
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]);"
+        "from agrinexa.config import Settings; from agrinexa import feature2_service as f;"
+        "f._ensure_ml_on_path(Settings(data_dir=__import__('pathlib').Path(sys.argv[2])));"
+        "import ml.feature2.dris, ml.feature2.train_eval; print('ok')"
+    )
+    r = subprocess.run([sys.executable, "-I", "-c", code, str(ROOT / "app" / "backend"), str(tmp_path)],
+                       cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and r.stdout.strip() == "ok", r.stderr[-800:]
+
+
+def test_estate_summary_counts(f2_env):
+    c, _, hdr, est, blk = f2_env
+    empty = c.get(f"/api/feature2/summary?estate_id={est['id']}", headers=hdr["field1"]).json()
+    assert empty["yield_mode"] is None and empty["monthly_yield_rows"] == 0 and empty["year_from"] is None
+    for yr, mo in ((2023, 11), (2024, 2)):
+        assert c.post("/api/feature2/yields", json={"block_id": blk["id"], "year": yr, "month": mo, "yield_t_ha": 1.3},
+                      headers=hdr["admin1"]).status_code == 201
+    s = c.get(f"/api/feature2/summary?estate_id={est['id']}", headers=hdr["field1"]).json()
+    assert (s["yield_mode"], s["monthly_yield_rows"], s["blocks_with_yield"], s["year_from"], s["year_to"]) == ("monthly", 2, 1, 2023, 2024)
+    assert c.get("/api/feature2/summary?estate_id=99999", headers=hdr["field1"]).status_code == 404
+
+
+def test_treatment_only_block_is_not_reported_on_track(f2_env):
+    c, _, hdr, est, blk = f2_env
+    r = c.post("/api/feature2/treatments", json={"block_id": blk["id"], "applied_on": "2025-03-01", "category": "fertiliser",
+                                                 "product_name": "MOP (KCl)", "nutrient_focus": "K", "dose_kg_per_palm": 2.0},
+               headers=hdr["admin1"])
+    assert r.status_code == 201, r.text
+    row = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["field1"]).json()["blocks"][0]
+    assert row["treatments_count"] == 1
+    assert (row["signal_status"], row["signal_label"]) == ("no_data", "Treatments logged; no yield or lab data")

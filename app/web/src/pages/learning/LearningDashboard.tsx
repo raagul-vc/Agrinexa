@@ -101,9 +101,13 @@ export default function LearningDashboard() {
   const [vfForm, setVfForm] = useState({ id: 0, block: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
   const [blockQuery, setBlockQuery] = useState("");
   const [onlyAttention, setOnlyAttention] = useState(false);
+  const [showEmpty, setShowEmpty] = useState(false);
+  const emptyBlocks = (data?.blocks ?? []).filter((b) => b.signal_status === "no_data").length;
 
   const visibleBlocks = (data?.blocks ?? []).filter((b) => {
     if (onlyAttention && b.signal_status !== "attention") return false;
+    // blocks without yield / leaf / pollination evidence are hidden unless asked for (or searched by code)
+    if (!showEmpty && !blockQuery.trim() && b.signal_status === "no_data") return false;
     if (blockQuery.trim() && !b.code.toLowerCase().includes(blockQuery.trim().toLowerCase())) return false;
     return true;
   });
@@ -160,8 +164,8 @@ export default function LearningDashboard() {
             {can("agronomist", "admin") && (
               <>
                 <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
-                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Yaligimba (PHC)</button>
-                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-lokutu", (r) => `Imported ${r.estate_name}: ${r.treatments_added} fert logs, ${r.leaf_records_added} leaf, ${r.soil_records_added} soil`)}><Database size={14} />Lokutu (PHC)</button>
+                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Estate 2 (Annual)</button>
+                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-lokutu", (r) => `Imported ${r.estate_name}: ${r.treatments_added} fert logs, ${r.leaf_records_added} leaf, ${r.soil_records_added} soil`)}><Database size={14} />Estate 3 (Soil &amp; Fert)</button>
               </>
             )}
             {can("field", "agronomist", "admin") && blocks.length > 0 && (
@@ -197,7 +201,7 @@ export default function LearningDashboard() {
               <p className="muted small" style={{ margin: 0, maxWidth: 620 }}>
                 {data.kpis.treatments_logged > 0
                   ? `This estate already holds ${fmt(data.kpis.treatments_logged)} treatments, ${data.kpis.leaf_samples} leaf labs, and ${data.kpis.soil_samples} soil labs. Upload a block yield CSV or log yields to enable yield forecasting.`
-                  : "Switch to a loaded real dataset estate below, upload your estate CSV, or import audited T1 / PHC records."}
+                  : "Switch to a loaded estate below, upload your estate CSV, or import the audited Estate 1 / 2 / 3 records."}
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {estates.filter((e) => e.data_class === "real" && e.id !== estateId).map((e) => (
@@ -208,9 +212,9 @@ export default function LearningDashboard() {
                 {can("admin", "agronomist") && (
                   <>
                     <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
-                    {!estates.some((e) => e.name === "Division A Historical Estate") && (
+                    {!estates.some((e) => e.name === "Estate 1" || e.name === "Division A Historical Estate") && (
                       <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-t1", (r) => `Imported ${r.estate_name}: ${r.yield_rows_added} yield rows, ${r.leaf_records_added} leaf events`)}>
-                        <Database size={14} />{busyImport ? "Importing…" : "Import T1 (42 blocks)"}
+                        <Database size={14} />{busyImport ? "Importing…" : "Estate 1 (Monthly)"}
                       </button>
                     )}
                   </>
@@ -256,7 +260,7 @@ export default function LearningDashboard() {
                 ) : <Empty title="No yield records yet" />}
               </Card>
 
-              <Card title="Age-peer curve" sub="Median yield vs trained 42-block reference" icon={<Activity size={16} />}>
+              <Card title="Age-peer curve" sub={data.yield_mode === "annual" ? "Median yield by age on this estate" : "This estate vs Estate 1 trained reference (42 blocks)"} icon={<Activity size={16} />}>
                 {data.age_curve.some((a) => a.reference_median_t_ha != null || a.estate_median_t_ha != null) ? (
                   <BarChart
                     label="Yield by palm age"
@@ -285,6 +289,12 @@ export default function LearningDashboard() {
                   <button className={`btn sm ${onlyAttention ? "primary" : ""}`} onClick={() => setOnlyAttention((v) => !v)}>
                     <AlertTriangle size={13} />Attention only
                   </button>
+                  {emptyBlocks > 0 && (
+                    <button className={`btn sm ${showEmpty ? "primary" : ""}`} onClick={() => setShowEmpty((v) => !v)}
+                      title="Blocks with no yield, leaf-lab or pollination evidence (they may have treatment or soil logs)">
+                      {showEmpty ? "Hide" : "Show"} {emptyBlocks} without yield / leaf data
+                    </button>
+                  )}
                   {estateId && (
                     <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_module2_estate_${estateId}.csv`)}>
                       <Download size={13} />Export CSV
@@ -294,7 +304,7 @@ export default function LearningDashboard() {
               }
               pad={false}
             >
-              {!visibleBlocks.length ? <Empty title={data.blocks.length ? "No blocks match your filter" : "No blocks in estate"} /> : (
+              {!visibleBlocks.length ? <Empty title={!data.blocks.length ? "No blocks in estate" : emptyBlocks === data.blocks.length && !showEmpty ? `None of the ${data.blocks.length} blocks has yield or leaf data yet` : "No blocks match your filter"} /> : (
                 <div className="table-wrap"><table className="t">
                   <thead>
                     <tr>

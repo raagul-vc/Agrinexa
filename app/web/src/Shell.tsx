@@ -113,7 +113,7 @@ export default function Shell() {
             </>}
             {inSimulator && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><FlaskConical size={15} />Simulator</span>
-              <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>Scenario Simulator</Tab>
+              <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>What-if scenarios</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
