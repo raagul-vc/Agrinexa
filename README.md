@@ -34,7 +34,7 @@ flowchart LR
 | **1** | **Pollination Intelligence** | **Live (Prototype)** | Inflorescence detection & counting (photo/video), field census (male/female tags, weevil counts, measured fruit-set), 7-day weather context, block map, expert review |
 | **2** | **Self-Learning Intelligence** | **Live (Prototype)** | Block yield & age-peer analytics, causal next-month yield forecast, Beaufils DRIS leaf nutrient scoring, treatments & verified field feedback loop, candidate retraining |
 | **3** | **Scenario Simulator** | **Live (Prototype)** | Counterfactual what-if yield modelling for rainfall / water deficit, fertiliser / DRIS balance, and harvest round recovery using Module 2 Ridge models, residual uncertainty bands, and OOD warnings |
-| **4** | **Inspection Agent** | Planned | Field inspection prioritisation from worker photos and voice reports |
+| **4** | **Inspection Agent** | **Live (Prototype)** | Rule-based, evidence-ranked block inspection queue from worker field reports (with photos) plus Module 1 fruit set and Module 2 leaf / yield / treatment signals; assigned inspections, recorded findings, second-person verification, audited rules, measured hit rate |
 | **5** | **Plantation Network** | Planned | Edge models near sensors and cross-estate learning |
 
 > Every number displayed in the platform is either **detected by an evaluated model** or **measured in the field**. Fruit-set *prediction* stays disabled until sufficient linked field outcomes exist.

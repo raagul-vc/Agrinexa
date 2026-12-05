@@ -365,3 +365,7 @@ a.module:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); text-
   .dropdown { position: fixed; left: 12px; right: 12px; width: auto; top: 58px; }
   .hero .hero-stats div { min-width: calc(50% - 7px); }
 }
+
+/* Module 4 inspection photos */
+.m4-photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px; background: var(--surface-3); }
+.m4-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; background: var(--surface-3); }

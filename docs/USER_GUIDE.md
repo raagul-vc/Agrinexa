@@ -46,6 +46,14 @@
 A photo is used only when every detection on it was reviewed as *clear* with a definite label, and the expert check on
 the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/demo estates are never used.
 
+## 4c. Module 4 – Inspection Agent (`/inspection`)
+- **Report an issue** (everyone): block, optional palm tag, kind of issue, how serious, date seen, what you saw, optional photo. A report on a block that already has an active inspection joins that inspection.
+- **Priority queue**: blocks ranked by points for recorded evidence. Each badge shows its source module and points; click a row for details. This is rule-based triage, not a prediction.
+- **Raise inspection** (agronomist / admin): choose the inspector and, optionally, the due date (empty = default for the priority band). The evidence at that moment is saved with the task.
+- **Record finding** (assigned inspector): issue confirmed / no issue / could not access, categories, palms checked / affected, notes, recommended action, optional photo.
+- **Verify or send back** (agronomist / admin, never the person who recorded the finding). Verifying resolves the linked field reports.
+- **Rules & hit rate**: agronomists can change the points (audited). The hit rate shows how often each kind of evidence led to a confirmed issue; it needs at least 10 verified inspections before it means much.
+
 ## 5. How to read the results
 * The AI counts **visible inflorescences**. It does **not** say male/female, pollination success or fruit set.
 * It is a **prototype**: in testing on 57 unseen palms it found the inflorescence in a photo about 7 times in 10

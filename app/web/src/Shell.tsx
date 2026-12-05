@@ -14,8 +14,8 @@ export const MODULES = [
     desc: "Block yield, nutrient, and treatment analytics." },
   { n: 3, key: "simulator", name: "Scenario Simulator", icon: FlaskConical, live: true,
     desc: "What-if yield scenarios for rainfall, fertiliser, and harvesting." },
-  { n: 4, key: "inspection", name: "Inspection Agent", icon: ScanSearch, live: false,
-    desc: "Prioritised field inspections from worker photos and notes." },
+  { n: 4, key: "inspection", name: "Inspection Agent", icon: ScanSearch, live: true,
+    desc: "Evidence-ranked block inspections from field reports and Modules 1–2, with verified findings." },
   { n: 5, key: "network", name: "Plantation Network", icon: Network, live: false,
     desc: "Edge inference and cross-estate learning." },
 ] as const;
@@ -59,6 +59,7 @@ export default function Shell() {
   const inPollination = loc.pathname.startsWith("/pollination") || loc.pathname.startsWith("/map");
   const inLearning = loc.pathname.startsWith("/learning");
   const inSimulator = loc.pathname.startsWith("/simulator");
+  const inInspection = loc.pathname.startsWith("/inspection");
   return (
     <div className="app">
       <header className="topnav">
@@ -114,6 +115,10 @@ export default function Shell() {
             {inSimulator && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><FlaskConical size={15} />Simulator</span>
               <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>What-if scenarios</Tab>
+            </>}
+            {inInspection && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><ScanSearch size={15} />Inspection</span>
+              <Tab to="/inspection" end icon={<LayoutDashboard size={15} />}>Priority &amp; inspections</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}

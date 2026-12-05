@@ -14,9 +14,10 @@ from .db import Base, make_engine, make_sessionmaker, migrate
 from . import models_census  # noqa: F401  (registers census tables before create_all)
 from . import models_f2  # noqa: F401  (registers feature2 tables before create_all)
 from . import models_f3  # noqa: F401  (registers feature3 tables before create_all)
+from . import models_f4  # noqa: F401  (registers feature4 tables before create_all)
 from .models import ModelVersion
 from .retrain import JobManager, subprocess_runner
-from .routers import census, conditions, core, feature1, feature2, feature3, models_api, reports
+from .routers import census, conditions, core, feature1, feature2, feature3, feature4, models_api, reports
 
 log = logging.getLogger("agrinexa")
 
@@ -93,7 +94,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     app.state.settings = settings
     app.include_router(core.router); app.include_router(feature1.router); app.include_router(census.router)
     app.include_router(models_api.router); app.include_router(conditions.router); app.include_router(reports.router)
-    app.include_router(feature2.router); app.include_router(feature3.router)
+    app.include_router(feature2.router); app.include_router(feature3.router); app.include_router(feature4.router)
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):

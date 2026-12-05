@@ -49,7 +49,7 @@ Sources: `docs/phase1_dataset_audit.md`, `docs/phase4_model_report.md`, `docs/mo
 
 ---
 
-## 3. Live demo script (about 15 minutes)
+## 3. Live demo script (about 20 minutes)
 
 Start the app (see README), sign in, and pick the estate in the top-left estate selector.
 
@@ -108,6 +108,27 @@ Start the app (see README), sign in, and pick the estate in the top-left estate 
 7. **Save and compare** – save two scenarios, tick both to see them side by side, export CSV. Saved
    results are always recomputed on the server from their settings.
 
+### Step 4 – Estate 1 and Demo Estate · Module 4 (Inspection Agent)
+
+1. **Estate 1 → Inspection Agent → Priority queue** (read-only). Blocks are ranked by points for evidence
+   already in the database: B031, B030, B029, B028 and B002 are *Medium* because each has a DRIS-low leaf
+   nutrient **and** 12-month yield more than 10 % below age peers (Module 2). Open a row: each item names its
+   module, its points and the measured value, for example "Mg low in 2022 leaf sample (4 years old)".
+   State clearly that this is rule-based triage with agronomist-set weights, not a trained model.
+2. **Switch to Demo Estate** for the write steps, so the real estates stay clean. Sign in as a field user:
+   **Report an issue** with a photo on BLK-A1. It appears in the queue as a field report (Module 4).
+3. As an agronomist: **Raise inspection** on BLK-A1 and assign the field user. The evidence is saved with
+   the task.
+4. As the field user: **Record finding** (for example, issue confirmed · nutrient, 6 of 30 palms).
+5. As the same agronomist who raised it (or an admin, but **not** the person who recorded the finding):
+   **Verify**. Show that the recorder cannot verify their own finding. After verification the linked
+   report is resolved, the block drops out of the queue for the cool-down period, and the next-step links
+   point to Module 2 (log a treatment) and Module 3 (test the yield impact).
+6. **Rules & hit rate**: show that the weights are editable (and audited), and that the hit rate is
+   measured from verified inspections only, with a "fewer than 10" warning.
+
+Note: steps 2–5 write real records (marked `demo`) to the live database.
+
 ---
 
 ## 4. Reproducing the checks
@@ -117,5 +138,5 @@ C:\AgriNexaData\venv\Scripts\pytest.exe tests -q          # all tests use tempor
 cd app\web ; npm run build                                  # tsc --noEmit + vite build
 ```
 
-The end-to-end UI audit (headless Edge across 9 routes × 4 estates × desktop 1360×900 and mobile
+The end-to-end UI audit (headless Edge across 13 routes, including the four Inspection tabs, × 4 estates × desktop 1360×900 and mobile
 390×844) runs against a temporary copy of the database, so it never writes to the live database.

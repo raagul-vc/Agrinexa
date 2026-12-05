@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Brain, CheckCircle2, FlaskConical, Flower2, Leaf, Map as MapIcon, Rocket } from "lucide-react";
+import { ArrowDown, ArrowRight, Brain, CheckCircle2, FlaskConical, Flower2, Leaf, Map as MapIcon, Rocket, ScanSearch } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
 import { useAuth, useEstate, useLoad } from "../state";
@@ -11,12 +11,15 @@ interface F2Summary {
   year_from: number | null; year_to: number | null; leaf_samples: number; soil_samples: number; treatments: number; weather_months: number;
 }
 
+interface M4Summary { tasks: Record<string, number>; overdue: number; reports: Record<string, number>; hit_rate: { judged: number; confirmed: number } }
+
 export default function Home() {
   const { user, can } = useAuth();
   const { estate, estateId, estates } = useEstate();
   const { data } = useLoad(() => api<Dashboard>(`/api/feature1/dashboard${estateId ? `?estate_id=${estateId}` : ""}`), [estateId]);
   const m2 = useLoad(() => (estateId ? api<F2Summary>(`/api/feature2/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const m3 = useLoad(() => (estateId ? api<unknown[]>(`/api/feature3/scenarios?estate_id=${estateId}`) : Promise.resolve([])), [estateId]);
+  const m4 = useLoad(() => (estateId ? api<M4Summary>(`/api/feature4/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -46,12 +49,22 @@ export default function Home() {
         s.yield_mode ? `${fmt(yieldRows)} ${s.yield_mode === "annual" ? "cohort-years" : "block-months"}${years ? ` (${years})` : ""}` : "No yield history yet",
         `${fmt(labs)} leaf / soil labs`, `${fmt(s.treatments)} treatments`,
       ] : [],
-      feeds: "Its trained models are what the Scenario Simulator re-scores.",
+      feeds: "Its trained models are what the Scenario Simulator re-scores; its leaf, yield and treatment signals rank Module 4 inspections.",
     },
     {
       key: "simulator", n: 3, name: "Scenario Simulator", icon: FlaskConical, to: "/simulator",
       does: "Asks what-if questions (drought, fertiliser, harvest recovery) of the Module 2 models, with uncertainty bands and out-of-range warnings.",
       facts: [s?.yield_mode ? `${s.yield_mode === "annual" ? "Annual" : "Monthly"} model · ${fmt(s.blocks_with_yield)} blocks` : "Needs Module 2 yield data", `${fmt(m3.data?.length)} saved scenarios`],
+      feeds: "Confirmed inspection findings link back here to test their yield impact.",
+    },
+    {
+      key: "inspection", n: 4, name: "Inspection Agent", icon: ScanSearch, to: "/inspection",
+      does: "Ranks blocks for inspection from worker field reports plus Module 1 fruit set and Module 2 leaf, yield and treatment evidence; findings are verified by a second person.",
+      facts: m4.data ? [
+        `${fmt(m4.data.reports.open)} open field reports`,
+        `${fmt(m4.data.tasks.open + m4.data.tasks.in_progress + m4.data.tasks.completed)} active inspections${m4.data.overdue ? ` (${m4.data.overdue} overdue)` : ""}`,
+        `${fmt(m4.data.tasks.verified)} verified`,
+      ] : [],
       feeds: null,
     },
   ];

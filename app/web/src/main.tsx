@@ -13,6 +13,7 @@ import Overview from "./pages/Overview";
 import ComingSoon from "./pages/ComingSoon";
 import LearningDashboard from "./pages/learning/LearningDashboard";
 import SimulatorDashboard from "./pages/simulator/SimulatorDashboard";
+import InspectionDashboard from "./pages/inspection/InspectionDashboard";
 import Dashboard from "./pages/pollination/Dashboard";
 import Capture from "./pages/pollination/Capture";
 import Observations from "./pages/pollination/Observations";
@@ -56,7 +57,8 @@ function App() {
         <Route path="settings/models" element={<Models />} />
         <Route path="learning" element={<LearningDashboard />} />
         <Route path="simulator" element={<SimulatorDashboard />} />
-        {["inspection", "network"].map((k) => <Route key={k} path={k} element={<ComingSoon />} />)}
+        <Route path="inspection" element={<InspectionDashboard />} />
+        <Route path="network" element={<ComingSoon />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
