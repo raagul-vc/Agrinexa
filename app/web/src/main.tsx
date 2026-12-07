@@ -10,6 +10,7 @@ import Shell from "./Shell";
 import { Spinner } from "./ui";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
+import ExecutiveReport from "./pages/ExecutiveReport";
 import LearningDashboard from "./pages/learning/LearningDashboard";
 import SimulatorDashboard from "./pages/simulator/SimulatorDashboard";
 import InspectionDashboard from "./pages/inspection/InspectionDashboard";
@@ -59,6 +60,7 @@ function App() {
         <Route path="simulator" element={<SimulatorDashboard />} />
         <Route path="inspection" element={<InspectionDashboard />} />
         <Route path="network" element={<NetworkDashboard />} />
+        <Route path="report" element={<ExecutiveReport />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

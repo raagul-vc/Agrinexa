@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { api, clearBlobs, session, type Estate, type User } from "./api";
 
 // ---------- auth ----------
@@ -48,6 +49,17 @@ export function EstateProvider({ children }: { children: ReactNode }) {
   const setEstateId = (id: number | null) => { setId(id); try { id === null ? localStorage.removeItem(EKEY) : localStorage.setItem(EKEY, String(id)); } catch { /* ignore */ } };
   const estate = useMemo(() => estates.find((e) => e.id === estateId) ?? null, [estates, estateId]);
   return <EstateC.Provider value={{ estates, estate, estateId, setEstateId, reload }}>{children}</EstateC.Provider>;
+}
+
+/** Cross-module deep link: `?block_id=<id>`. Switches to the estate that owns the block and returns the id once
+ *  that estate is selected (null when absent or unknown, so a stale link never targets the wrong estate). */
+export function useDeepLinkBlock(): number | null {
+  const [sp] = useSearchParams();
+  const { estates, estateId, setEstateId } = useEstate();
+  const raw = Number(sp.get("block_id")) || null;
+  const owner = raw ? estates.find((e) => e.blocks?.some((b) => b.id === raw)) : undefined;
+  useEffect(() => { if (owner && owner.id !== estateId) setEstateId(owner.id); }, [owner?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return owner && owner.id === estateId ? raw : null;
 }
 
 // ---------- toasts ----------

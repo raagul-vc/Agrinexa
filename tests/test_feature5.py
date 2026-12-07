@@ -285,3 +285,84 @@ def test_overview_nutrient_only_estate_and_region_kept_out_of_totals(env):
     assert nut["m2"]["treatment_focus"] == [{"focus": "K", "count": 1, "share": 1.0}]
     assert nut["pooling"] == {"compatible": False, "reason": "no monthly yield records", "schema": None, "monthly_rows": 0}
     assert o["real_totals"]["treatments"] == 1 and "t/Ha/mo" in o["yield_by_unit"] and nut["id"] not in o["pooling"]["compatible"]
+
+
+# ------------------------------------------------------------------ Executive Estate Dossier (all modules)
+def test_executive_report_summarises_all_modules_without_estimates(env):
+    c, app, hdr, ids, s = env
+    assert c.get(f"/api/report/executive?estate_id={ids['alpha']}").status_code == 401
+    assert c.get("/api/report/executive?estate_id=999999", headers=hdr["field1"]).status_code == 404
+    blk = _blocks(app, ids["alpha"])[0]
+    c.post("/api/feature4/reports", headers=hdr["field1"], data={"estate_id": ids["alpha"], "block_id": blk, "category": "pest",
+           "severity": "high", "observed_on": date.today().isoformat(), "description": "rat damage"})
+    r = c.get(f"/api/report/executive?estate_id={ids['alpha']}", headers=hdr["field1"])
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["estate"]["name"] == "Alpha Estate" and d["estate"]["blocks"] == 5
+    assert d["m1"]["kpis"]["observations"] == 0 and d["m1"]["captures_by_data_class"] == {}
+    assert d["m2"]["mode"] == "monthly" and d["m2"]["unit"] == "t/Ha/mo" and d["m2"]["error"] is None
+    assert d["m2"]["kpis"]["yield_records"] == 5 * 36
+    assert d["m3"] == {"saved": 0, "recent": []}
+    assert d["m4"]["open_reports"] == 1 and d["m4"]["top"][0]["block_id"] == blk and d["m4"]["hit_rate"] is None
+    assert d["m5"]["edge_nodes"] == 0 and d["m5"]["fed_rounds"] == 0 and d["m5"]["pooling"]["compatible"] is True
+    assert any("No edge node" in n for n in d["notes"])
+    ann = c.get(f"/api/report/executive?estate_id={ids['annual']}", headers=hdr["agro1"]).json()
+    assert ann["m2"]["mode"] == "annual" and ann["m2"]["unit"] == "t/Ha/yr" and ann["m2"]["median_yield"] == 17.2
+    # read-only: no audit rows written
+    with app.state.sessionmaker() as db:
+        assert db.query(AuditLog).filter(AuditLog.entity == "executive_report").count() == 0
+
+
+def test_retrain_excludes_sample_observations_inside_a_training_estate(env):
+    from agrinexa import retrain
+    from agrinexa.models import Media, Observation
+    c, app, hdr, ids, s = env
+    with app.state.sessionmaker() as db:
+        e = db.get(Estate, ids["alpha"]); e.data_class = "test"           # fixture trains on data class "test"
+        m = Media(kind="image", original_name="d1.jpg", path="media/x.jpg", sha256="0" * 64, size_bytes=1, width=10, height=10)
+        db.add(m); db.flush()
+        uid = db.query(User).filter(User.username == "admin1").one().id
+        db.add(Observation(estate_id=e.id, block_id=_blocks(app, e.id)[0], observed_on=date.today(), media_id=m.id, user_id=uid,
+                           status="done", flower_count=0, data_class="demo", notes="sample D1 media"))
+        db.commit()
+        items, summary = retrain.eligible(db, s)
+        assert items == [] and summary["excluded"] == {"demo/real data (not used for training)": 1}
+
+
+def test_two_estate_consolidation_moves_samples_and_removes_extra_estates(tmp_path):
+    import sqlite3
+    sys.path.insert(0, str(ROOT / "app" / "scripts"))
+    import consolidate_two_estates as cons
+    from agrinexa.models import Media, Observation, Palm
+    from agrinexa.models_census import InflorescenceTag
+    from agrinexa.models_f2 import TreatmentLog
+    dbp = tmp_path / "cons.db"
+    s = Settings(data_dir=tmp_path / "d", db_url=f"sqlite:///{dbp.as_posix()}", model_run=tmp_path / "none", load_model=False, weather_enabled=False)
+    app = create_app(s)
+    with TestClient(app), app.state.sessionmaker() as db:
+        u = User(username="a", password_hash="x", role="admin"); db.add(u)
+        demo = Estate(name="Demo Estate", data_class="demo"); e1 = Estate(name="Estate 1"); e2 = Estate(name="Estate 2"); e3 = Estate(name="Estate 3")
+        db.add_all([demo, e1, e2, e3]); db.flush()
+        for code in ("B001", "B002", "B003", "B004"):
+            db.add(Block(estate_id=e1.id, code=code))
+        db.add(Block(estate_id=e2.id, code="C1"))
+        a1 = Block(estate_id=demo.id, code="BLK-A1"); x3 = Block(estate_id=e3.id, code="L1"); db.add_all([a1, x3]); db.flush()
+        p = Palm(block_id=a1.id, tag="R1-P1"); m = Media(kind="image", original_name="d1.jpg", path="m.jpg", sha256="1" * 64, size_bytes=1, width=10, height=10)
+        db.add_all([p, m]); db.flush()
+        db.add(Observation(estate_id=demo.id, block_id=a1.id, palm_id=p.id, observed_on=date.today(), media_id=m.id, user_id=u.id,
+                           status="done", flower_count=2, data_class="demo", notes="Canopy check"))
+        db.add(InflorescenceTag(palm_id=p.id, tag_code="M-1", sex="male", first_seen=date.today(), created_by=u.id, notes="Anthesis"))
+        db.add(TreatmentLog(estate_id=e3.id, block_id=x3.id, applied_on=date(2024, 1, 1), category="fertiliser", product_name="MOP", recorded_by=u.id))
+        db.commit()
+    out = cons.consolidate(dbp, backup=True)
+    assert set(out) == {"Estate 1", "Estate 2"}
+    assert out["Estate 1"]["f1_observations"] == 1 and out["Estate 1"]["palms"] == 1 and out["Estate 1"]["f1_inflorescence_tags"] == 1
+    assert len(list(tmp_path.glob("cons.backup-*-pre-2estate.db"))) == 1
+    con = sqlite3.connect(dbp)
+    code, dc, notes = con.execute("select b.code, o.data_class, o.notes from f1_observations o join blocks b on b.id=o.block_id").fetchone()
+    assert code == "B001" and dc == "demo" and notes.startswith("[Sample D1 media") and notes.endswith("Canopy check")
+    assert con.execute("select notes from f1_inflorescence_tags").fetchone()[0].startswith("[Sample census entry")
+    assert con.execute("select count(*) from m2_treatments").fetchone()[0] == 0
+    con.close()
+    again = cons.consolidate(dbp, backup=False)                          # idempotent
+    assert again == out

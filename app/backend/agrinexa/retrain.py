@@ -35,10 +35,12 @@ def eligible(db, settings):
     """Return (items, summary). items: (observation, [(box, is_flower)], split)."""
     classes = settings.retrain_data_classes
     obs = db.scalars(select(Observation).join(Estate, Observation.estate_id == Estate.id)
-                     .where(Observation.status == "done", Estate.data_class.in_(classes))).all()
+                     .where(Observation.status == "done", Estate.data_class.in_(classes),
+                            Observation.data_class.in_(classes))).all()
     other = db.scalars(select(Observation.id).join(Estate, Observation.estate_id == Estate.id)
-                       .where(Observation.status == "done", Estate.data_class.not_in(classes))).all()
-    reasons = {f"from {'/'.join(sorted({'real', 'demo', 'test'} - set(classes)))} estates (not used for training)": len(other),
+                       .where(Observation.status == "done",
+                              Estate.data_class.not_in(classes) | Observation.data_class.not_in(classes))).all()
+    reasons = {f"{'/'.join(sorted({'real', 'demo', 'test'} - set(classes)))} data (not used for training)": len(other),
                "video (not used for training)": 0, "detection without clear expert review": 0, "reviewers disagree": 0,
                "label 'not sure'": 0, "no expert check of missed inflorescences": 0, "expert reported missed inflorescences": 0}
     items = []

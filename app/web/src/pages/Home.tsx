@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Brain, CheckCircle2, FlaskConical, Flower2, Leaf, Map as MapIcon, Network, Rocket, ScanSearch } from "lucide-react";
+import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Map as MapIcon, Network, Rocket, ScanSearch } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
 import { useAuth, useEstate, useLoad } from "../state";
@@ -94,6 +94,8 @@ export default function Home() {
           <div><b className="num">{fmt(yieldRows)}</b><span>{s?.yield_mode === "annual" ? "Yield cohort-years" : "Yield block-months"}</span></div>
           <div><b className="num">{fmt(labs)}</b><span>Leaf &amp; soil labs</span></div>
         </div>
+        {estate && <div style={{ marginTop: 14, position: "relative" }}>
+          <Link to="/report" className="btn primary sm"><FileText size={14} />Executive estate dossier (M1–M5)</Link></div>}
       </section>
 
       {(!estates.length || (estate && !estate.blocks.length) || (s && data && !hasAnyData)) && (

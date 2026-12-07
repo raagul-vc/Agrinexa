@@ -1,11 +1,11 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, CheckCircle2, ClipboardCheck, Download, FlaskConical, Info, ListChecks, MessageSquarePlus, RotateCcw,
+  AlertTriangle, CheckCircle2, ClipboardCheck, Download, FlaskConical, Info, ListChecks, MessageSquarePlus, Mic, MicOff, RotateCcw, SlidersHorizontal, Sprout,
   ScanSearch, Settings2, ShieldCheck, Target, XCircle,
 } from "lucide-react";
 import { api, download } from "../../api";
-import { useAuth, useEstate, useLoad, useToast } from "../../state";
+import { useAuth, useDeepLinkBlock, useEstate, useLoad, useToast } from "../../state";
 import { AuthImg, DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
 
 // ---------------------------------------------------------------- API types
@@ -61,6 +61,7 @@ export default function InspectionDashboard() {
   const setTab = (t: TabKey) => { const n = new URLSearchParams(sp); n.set("tab", t); setSp(n, { replace: true }); };
   const prio = useLoad(() => (estateId ? api<Priorities>(`/api/feature4/priorities?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const sum = useLoad(() => (estateId ? api<Summary>(`/api/feature4/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
+  const linkBlock = useDeepLinkBlock();
   const [reportOpen, setReportOpen] = useState(false);
   const [raiseFor, setRaiseFor] = useState<PrioBlock | null>(null);
   const [taskId, setTaskId] = useState<number | null>(null);
@@ -100,13 +101,30 @@ export default function InspectionDashboard() {
           .map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
+      {linkBlock != null && p && p.estate.id === estateId && (() => {
+        const fb = p.blocks.find((b) => b.block_id === linkBlock);
+        if (!fb) return null;
+        return (
+          <div className="notice" data-testid="flagged-block"><Target size={16} />
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
+              <span>Block <b>{fb.code}</b> was flagged for inspection from another module · priority <BandBadge b={fb.band} /> score {fmt(fb.score)}</span>
+              <span style={{ display: "flex", gap: 8, marginLeft: "auto", flexWrap: "wrap" }}>
+                {fb.active_task ? <button className="btn sm" onClick={() => setTaskId(fb.active_task!.id)}>Open inspection #{fb.active_task.id}</button>
+                  : manager && <button className="btn sm primary" onClick={() => setRaiseFor(fb)}>Raise inspection</button>}
+                <button className="btn sm" onClick={() => setReportOpen(true)}><MessageSquarePlus size={14} />Report an issue</button>
+                <button className="btn sm ghost" onClick={() => { const n = new URLSearchParams(sp); n.delete("block_id"); setSp(n, { replace: true }); }}>Dismiss</button>
+              </span>
+            </div>
+          </div>);
+      })()}
+
       {tab === "queue" && (prio.error ? <ErrorBox msg={prio.error} /> : !p ? <Spinner /> :
-        <Queue p={p} manager={manager} onRaise={setRaiseFor} onOpenTask={setTaskId} />)}
+        <Queue p={p} manager={manager} focus={linkBlock} onRaise={setRaiseFor} onOpenTask={setTaskId} />)}
       {tab === "tasks" && <Tasks estateId={estateId} tick={tick} onOpen={setTaskId} />}
       {tab === "reports" && <Reports estateId={estateId} tick={tick} manager={manager} onChanged={refresh} />}
       {tab === "rules" && <RulesTab manager={manager} hit={s?.hit_rate ?? null} onSaved={refresh} />}
 
-      {reportOpen && <ReportModal onClose={() => setReportOpen(false)} onDone={() => { setReportOpen(false); refresh(); }} />}
+      {reportOpen && <ReportModal blockId={linkBlock} onClose={() => setReportOpen(false)} onDone={() => { setReportOpen(false); refresh(); }} />}
       {raiseFor && p && <RaiseModal block={raiseFor} rules={p.rules} onClose={() => setRaiseFor(null)}
         onDone={(id) => { setRaiseFor(null); refresh(); setTaskId(id); }} />}
       {taskId != null && <TaskModal id={taskId} onClose={() => setTaskId(null)} onChanged={refresh} />}
@@ -128,10 +146,15 @@ function Evidence({ r }: { r: Reason }) {
   );
 }
 
-function Queue({ p, manager, onRaise, onOpenTask }: { p: Priorities; manager: boolean; onRaise(b: PrioBlock): void; onOpenTask(id: number): void }) {
+function Queue({ p, manager, focus, onRaise, onOpenTask }: { p: Priorities; manager: boolean; focus: number | null; onRaise(b: PrioBlock): void; onOpenTask(id: number): void }) {
   const [showAll, setShowAll] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
-  const rows = useMemo(() => (showAll ? p.blocks : p.blocks.filter((b) => b.score > 0 || b.active_task)), [p, showAll]);
+  const [open, setOpen] = useState<number | null>(focus);
+  const rows = useMemo(() => (showAll ? p.blocks : p.blocks.filter((b) => b.score > 0 || b.active_task || b.block_id === focus)), [p, showAll, focus]);
+  useEffect(() => {
+    if (focus == null) return;
+    setOpen(focus);
+    document.getElementById(`m4-block-${focus}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focus, p]);
   const hidden = p.blocks.length - p.blocks.filter((b) => b.score > 0 || b.active_task).length;
   const max = Math.max(1, ...p.blocks.map((b) => b.score));
   return (
@@ -146,7 +169,7 @@ function Queue({ p, manager, onRaise, onOpenTask }: { p: Priorities; manager: bo
           <thead><tr><th>#</th><th>Block</th><th>Priority</th><th>Evidence</th><th>Inspection</th><th /></tr></thead>
           <tbody>
             {rows.map((b, i) => (
-              <tr key={b.block_id} style={{ cursor: "pointer", verticalAlign: "top" }} onClick={() => setOpen(open === b.block_id ? null : b.block_id)}>
+              <tr key={b.block_id} id={`m4-block-${b.block_id}`} style={{ cursor: "pointer", verticalAlign: "top", ...(b.block_id === focus ? { background: "var(--brand-soft, #e8f1fb)" } : {}) }} onClick={() => setOpen(open === b.block_id ? null : b.block_id)}>
                 <td className="num muted">{b.score > 0 ? i + 1 : "–"}</td>
                 <td><b>{b.code}</b>{b.planting_year && <div className="small muted">planted {b.planting_year}</div>}</td>
                 <td style={{ minWidth: 120 }}>
@@ -159,9 +182,9 @@ function Queue({ p, manager, onRaise, onOpenTask }: { p: Priorities; manager: bo
                   {!b.reasons.length ? <span className="small muted">No recorded evidence</span> : open === b.block_id
                     ? <div style={{ display: "grid", gap: 10 }}>{b.reasons.map((r, k) => <Evidence key={k} r={r} />)}
                         <div className="small" style={{ display: "flex", gap: 12, flexWrap: "wrap" }} onClick={(e) => e.stopPropagation()}>
-                          {b.reasons.some((r) => r.module === 2) && <Link to="/learning">Open in Self-Learning</Link>}
+                          {b.reasons.some((r) => r.module === 2) && <Link to={`/learning?block_id=${b.block_id}`}>Open in Self-Learning</Link>}
                           {b.reasons.some((r) => r.module === 1) && <Link to="/pollination/census">Open field census</Link>}
-                          {b.has_m2_data && <Link to="/simulator"><FlaskConical size={12} /> Test a scenario</Link>}
+                          {b.has_m2_data && <Link to={`/simulator?block_id=${b.block_id}`}><FlaskConical size={12} /> Test a scenario</Link>}
                         </div></div>
                     : <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         {b.reasons.map((r, k) => <span key={k} className={`badge ${r.suppressed ? "" : r.module === 4 ? "warn" : "brand"}`} title={r.evidence}>{r.label}</span>)}
@@ -220,6 +243,7 @@ function Tasks({ estateId, tick, onOpen }: { estateId: number; tick: number; onO
 function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; onChanged(): void }) {
   const { user, can } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   const { data: t, error, setData } = useLoad(() => api<Task>(`/api/feature4/tasks/${id}`), [id]);
   const [mode, setMode] = useState<"view" | "complete" | "reopen" | "cancel">("view");
   const [busy, setBusy] = useState(false);
@@ -268,10 +292,13 @@ function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; on
         {t.verify_note && <div className="small"><b>{t.status === "verified" ? "Verifier note" : "Sent back"}:</b> {t.verify_note}</div>}
         {t.cancel_reason && <div className="small"><b>Cancelled:</b> {t.cancel_reason}</div>}
         {t.status === "verified" && confirmed && (
-          <div className="notice"><Info size={16} /><div>Next steps in the other modules:{" "}
-            {t.found_categories?.includes("nutrient") && <><Link to="/learning">log a treatment in Self-Learning</Link> · </>}
-            {t.found_categories?.includes("pollination") && <><Link to="/pollination/census">tag inflorescences in the field census</Link> · </>}
-            <Link to="/simulator">test the yield impact in the Scenario Simulator</Link>.</div></div>)}
+          <div className="notice" data-testid="m4-next-steps"><Info size={16} /><div style={{ display: "grid", gap: 8 }}>
+            <span>Issue confirmed and verified. Next steps in the other modules:</span>
+            <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="btn sm primary" onClick={() => { onClose(); navigate(`/learning?block_id=${t.block_id}&tab=treatments`); }}><Sprout size={14} />Log Treatment (M2)</button>
+              <button className="btn sm" onClick={() => { onClose(); navigate(`/simulator?block_id=${t.block_id}`); }}><SlidersHorizontal size={14} />Test Yield Impact (M3)</button>
+              {t.found_categories?.includes("pollination") && <Link className="btn sm ghost" to="/pollination/census">Field census (M1)</Link>}
+            </span></div></div>)}
 
         {mode === "complete" && <CompleteForm taskId={t.id} onCancel={() => setMode("view")}
           onDone={(r) => { setData(r); setMode("view"); toast("Inspection submitted for verification"); onChanged(); }} />}
@@ -424,10 +451,38 @@ function Reports({ estateId, tick, manager, onChanged }: { estateId: number; tic
   );
 }
 
-function ReportModal({ onClose, onDone }: { onClose(): void; onDone(): void }) {
+/** Browser-native voice dictation (Web Speech API). No library; disabled with a tooltip where unsupported. */
+function DictateButton({ target }: { target: RefObject<HTMLTextAreaElement | null> }) {
+  const toast = useToast();
+  const [on, setOn] = useState(false);
+  const rec = useRef<any>(null);
+  const SR = typeof window !== "undefined" ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : undefined;
+  useEffect(() => () => { try { rec.current?.abort(); } catch { /* ignore */ } }, []);
+  if (!SR) return <button type="button" className="btn sm ghost" disabled title="Voice dictation is not supported in this browser - type the note instead" aria-label="Voice dictation unavailable"><MicOff size={14} />Dictate</button>;
+  const toggle = () => {
+    if (on) { rec.current?.stop(); return; }
+    const r = new SR();
+    r.lang = navigator.language || "en-US"; r.continuous = true; r.interimResults = false;
+    r.onresult = (e: any) => {
+      let txt = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) txt += e.results[i][0].transcript;
+      const el = target.current;
+      if (el && txt.trim()) { el.value = `${el.value.trimEnd()}${el.value.trim() ? " " : ""}${txt.trim()}`.slice(0, el.maxLength > 0 ? el.maxLength : undefined); }
+    };
+    r.onerror = (e: any) => { if (e.error !== "aborted" && e.error !== "no-speech") toast(`Voice dictation: ${e.error === "not-allowed" ? "microphone permission denied" : e.error}`, true); };
+    r.onend = () => setOn(false);
+    rec.current = r;
+    try { r.start(); setOn(true); } catch (err: any) { toast(`Voice dictation: ${err.message}`, true); }
+  };
+  return <button type="button" className={`btn sm ${on ? "primary" : ""}`} onClick={toggle} aria-pressed={on}
+    title={on ? "Listening - click to stop" : "Dictate the note with your voice (appends to the text)"}><Mic size={14} />{on ? "Listening… stop" : "Dictate"}</button>;
+}
+
+function ReportModal({ blockId, onClose, onDone }: { blockId?: number | null; onClose(): void; onDone(): void }) {
   const { estate, estateId } = useEstate();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const desc = useRef<HTMLTextAreaElement>(null);
   const blocks = estate?.blocks ?? [];
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -444,7 +499,7 @@ function ReportModal({ onClose, onDone }: { onClose(): void; onDone(): void }) {
       {!blocks.length ? <Empty title="This estate has no blocks yet">Add blocks under Settings → Estates.</Empty> :
         <form onSubmit={submit} className="grid" style={{ gap: 12 }}>
           <div className="form-grid">
-            <label className="field"><span>Block</span><select className="input" name="block_id" required>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
+            <label className="field"><span>Block</span><select className="input" name="block_id" required defaultValue={blockId ?? undefined}>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
             <label className="field"><span>Palm tag (optional)</span><input className="input" name="palm_tag" maxLength={64} /></label>
             <label className="field"><span>What kind of issue</span><select className="input" name="category" required defaultValue="">
               <option value="" disabled>Choose</option>{CATEGORIES.map((c) => <option key={c} value={c}>{human(c)}</option>)}</select></label>
@@ -452,7 +507,8 @@ function ReportModal({ onClose, onDone }: { onClose(): void; onDone(): void }) {
               <option value="low">Low: worth a look</option><option value="medium">Medium: affects several palms</option><option value="high">High: spreading or severe</option></select></label>
             <label className="field"><span>Seen on</span><input className="input" type="date" name="observed_on" required defaultValue={today()} max={today()} /></label>
           </div>
-          <label className="field"><span>What did you see?</span><textarea className="input" name="description" required minLength={3} maxLength={2000} style={{ height: 80, paddingTop: 8 }} /></label>
+          <div className="field"><span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><label htmlFor="m4-report-desc">What did you see?</label><DictateButton target={desc} /></span>
+            <textarea ref={desc} id="m4-report-desc" className="input" name="description" required minLength={3} maxLength={2000} style={{ height: 80, paddingTop: 8 }} /></div>
           <label className="field"><span>Photo (optional, JPG / PNG)</span><input className="input" type="file" name="photo" accept="image/jpeg,image/png" capture="environment" style={{ paddingTop: 7 }} /></label>
           <div className="actions"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>Submit report</button></div>
         </form>}

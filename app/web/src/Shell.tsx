@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FlaskConical, Flower2,
+  Brain, Building2, Camera, ChevronDown, ClipboardList, Cpu, FileText, FlaskConical, Flower2,
   Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
 import { useAuth, useEstate } from "./state";
@@ -61,6 +61,7 @@ export default function Shell() {
   const inSimulator = loc.pathname.startsWith("/simulator");
   const inInspection = loc.pathname.startsWith("/inspection");
   const inNetwork = loc.pathname.startsWith("/network");
+  const inReport = loc.pathname === "/report";
   const globalPage = settings || inNetwork;
   return (
     <div className="app">
@@ -128,6 +129,10 @@ export default function Shell() {
             {inNetwork && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><Network size={15} />Network</span>
               <Tab to="/network" end icon={<LayoutDashboard size={15} />}>Network &amp; Edge</Tab>
+            </>}
+            {inReport && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><FileText size={15} />Report</span>
+              <Tab to="/report" end icon={<LayoutDashboard size={15} />}>Executive dossier</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle, BarChart3, CloudRain, Database, Download, FlaskConical, Info, Layers, Leaf, Save, Scale, Sprout, Tractor, Trash2,
 } from "lucide-react";
 import { api } from "../../api";
-import { useAuth, useEstate, useLoad, useToast } from "../../state";
+import { useAuth, useDeepLinkBlock, useEstate, useLoad, useToast } from "../../state";
 import { Card, DataBadge, Empty, ErrorBox, Kpi, PageHead, Spinner, fmt, fmtDate } from "../../ui";
 
 // ---------------------------------------------------------------- API types
@@ -77,12 +77,21 @@ export default function SimulatorDashboard() {
   const [compare, setCompare] = useState<number[]>([]);
   const c = ctx.data;
   const annual = c?.mode === "annual";
+  const [, setSp] = useSearchParams();
+  const linkBlock = useDeepLinkBlock();
 
   // reset controls when the estate (and so the data mode) changes
   useEffect(() => {
     setBlockId(""); setRes(null); setSimErr(null); setCompare([]); setPreset("normal");
     setParams({ ...DEFAULTS, horizon_months: c?.max_horizon === 1 ? 1 : 6 });
   }, [c]);
+
+  // deep link from Module 2 / Module 4 (`?block_id=`): pre-select that block once its estate context is loaded
+  useEffect(() => {
+    if (!linkBlock || !c || c.estate.id !== estateId) return;
+    if (c.blocks.some((b) => b.block_id === linkBlock)) setBlockId(linkBlock);
+    setSp({}, { replace: true });
+  }, [linkBlock, c]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // live re-simulation (debounced) whenever a control changes
   useEffect(() => {

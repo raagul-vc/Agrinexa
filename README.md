@@ -3,7 +3,7 @@
   <br/><br/>
 
   **AI-Powered Oil Palm Plantation Intelligence Platform**  
-  *Current live scope: **Feature 1 — Pollination Intelligence** & **Feature 2 — Self-Learning Intelligence**.*
+  *Live scope: **Modules 1–5** (Pollination · Self-Learning · Scenario Simulator · Inspection Agent · Plantation Network) on two estates: **Estate 1** (monthly, real) and **Estate 2** (annual, real).*
 </div>
 
 <p align="center">
@@ -36,6 +36,22 @@ flowchart LR
 | **3** | **Scenario Simulator** | **Live (Prototype)** | Counterfactual what-if yield modelling for rainfall / water deficit, fertiliser / DRIS balance, and harvest round recovery using Module 2 Ridge models, residual uncertainty bands, and OOD warnings |
 | **4** | **Inspection Agent** | **Live (Prototype)** | Rule-based, evidence-ranked block inspection queue from worker field reports (with photos) plus Module 1 fruit set and Module 2 leaf / yield / treatment signals; assigned inspections, recorded findings, second-person verification, audited rules, measured hit rate |
 | **5** | **Plantation Network** | **Live (Prototype)** | Cross-estate matrix (real vs demo kept apart, monthly vs annual units never mixed, DRIS nutrient alignment), exact federated Ridge (FedRidge) from per-estate sufficient statistics with a measured equivalence check, edge model packages (on-disk size + SHA-256), downloadable edge manifests, CPU benchmark of the Ridge packages, and edge-node registry with reported heartbeats |
+
+### Estates
+
+| Estate | Data | Modules |
+|---|---|---|
+| **Estate 1** (real) | 42 blocks, 6,552 block-months of yield (2012–2024), 156 weather months, 294 leaf + 8 soil labs; 12 **sample** D1 captures with census on B001–B004 (marked `demo`, never used for training) | M1–M5 (monthly Ridge) |
+| **Estate 2** (real) | 66 cohorts, 198 cohort-years (2021–2023), 137 fertiliser logs | M2–M5 (annual Ridge) |
+
+Details, provenance and the 2026-12-07 consolidation: [docs/DATASETS_AND_DEMO_GUIDE.md](docs/DATASETS_AND_DEMO_GUIDE.md).
+
+### Cross-module flow
+
+- **M2 → M3 / M4:** a block's window in Self-Learning has *Simulate in M3* (`/simulator?block_id=…`) and *Flag for Inspection (M4)* (`/inspection?block_id=…&tab=queue`).
+- **M4 → M2 / M3:** a verified, confirmed inspection offers *Log Treatment (M2)* (`/learning?block_id=…&tab=treatments`, form pre-filled) and *Test Yield Impact (M3)*.
+- **M4 field reports:** a browser-native *Dictate* button (Web Speech API, no extra library) appends spoken notes; it is disabled with a tooltip where the browser has no speech recognition.
+- **Executive estate dossier** (`/report`, linked from Home and the Network matrix): one printable page per estate across M1–M5, with *Print / Save PDF* and *Export JSON summary*; data from `GET /api/report/executive`.
 
 > Every number displayed in the platform is either **detected by an evaluated model** or **measured in the field**. Fruit-set *prediction* stays disabled until sufficient linked field outcomes exist.
 
@@ -126,13 +142,14 @@ See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/phase5_app_report.md](doc
 ## Repository Structure
 
 ```text
-app/backend/agrinexa/   FastAPI backend (core + pollination + self-learning + scenario simulator)
+app/backend/agrinexa/   FastAPI backend (core, M1 pollination, M2 self-learning, M3 simulator, M4 inspection, M5 network, executive report)
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
+app/scripts/consolidate_two_estates.py   One-off, idempotent 2-estate consolidation (backs up the DB first)
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
 ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
-tests/                  54 unit & API tests (pytest)
+tests/                  Unit & API tests (pytest, temporary databases only)
 docs/                   Phase 1–5 reports, PROGRESS.md, USER_GUIDE.md, DATASETS_AND_DEMO_GUIDE.md, Module 2 audit
 reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 ```

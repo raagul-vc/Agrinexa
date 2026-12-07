@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Images, Leaf, Plus, RefreshCw, Search, TrendingUp, Upload,
+  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Images, Leaf, Plus, RefreshCw, ScanSearch, Search, SlidersHorizontal, TrendingUp, Upload,
 } from "lucide-react";
 import { api, download } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
-import { useAuth, useEstate, useLoad, useToast } from "../../state";
+import { useAuth, useDeepLinkBlock, useEstate, useLoad, useToast } from "../../state";
 import { Card, DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
 
 interface BlockRow {
@@ -72,7 +72,10 @@ export default function LearningDashboard() {
   const { estates, estate, estateId, setEstateId, reload: reloadEstates } = useEstate();
   const { can } = useAuth();
   const toast = useToast();
-  const [tab, setTab] = useState<TabKey>("overview");
+  const [sp, setSp] = useSearchParams();
+  const navigate = useNavigate();
+  const linkBlock = useDeepLinkBlock();
+  const [tab, setTab] = useState<TabKey>(() => (sp.get("tab") === "treatments" ? "actions" : ((sp.get("tab") as TabKey) || "overview")));
   const [modal, setModal] = useState<ModalKind>(null);
   const [detailBlockId, setDetailBlockId] = useState<number | null>(null);
   const [busyImport, setBusyImport] = useState(false);
@@ -122,6 +125,17 @@ export default function LearningDashboard() {
     setModal(k);
   };
 
+  // Deep link from Module 4 (`?block_id=..&tab=treatments`) or elsewhere: select the block once its estate is loaded.
+  useEffect(() => {
+    if (!linkBlock || !data || data.estate.id !== estateId) return;
+    if (sp.get("tab") === "treatments") {
+      setTab("actions");
+      if (can("field", "agronomist", "admin")) { setTForm((f) => ({ ...f, block_id: linkBlock })); setModal("treatment"); }
+      else setDetailBlockId(linkBlock);
+    } else setDetailBlockId(linkBlock);
+    setSp({}, { replace: true });
+  }, [linkBlock, data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function importEstateSource(endpoint: string, summaryFn: (r: any) => string) {
     setBusyImport(true);
     try {
@@ -164,8 +178,8 @@ export default function LearningDashboard() {
             {can("agronomist", "admin") && (
               <>
                 <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
-                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Estate 2 (Annual)</button>
-                <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-lokutu", (r) => `Imported ${r.estate_name}: ${r.treatments_added} fert logs, ${r.leaf_records_added} leaf, ${r.soil_records_added} soil`)}><Database size={14} />Estate 3 (Soil &amp; Fert)</button>
+                {!estates.some((e) => e.name === "Estate 2") && (
+                  <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Import Estate 2 (Annual)</button>)}
               </>
             )}
             {can("field", "agronomist", "admin") && blocks.length > 0 && (
@@ -201,7 +215,7 @@ export default function LearningDashboard() {
               <p className="muted small" style={{ margin: 0, maxWidth: 620 }}>
                 {data.kpis.treatments_logged > 0
                   ? `This estate already holds ${fmt(data.kpis.treatments_logged)} treatments, ${data.kpis.leaf_samples} leaf labs, and ${data.kpis.soil_samples} soil labs. Upload a block yield CSV or log yields to enable yield forecasting.`
-                  : "Switch to a loaded estate below, upload your estate CSV, or import the audited Estate 1 / 2 / 3 records."}
+                  : "Switch to a loaded estate below, upload your estate CSV, or import the audited Estate 1 / Estate 2 records."}
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {estates.filter((e) => e.data_class === "real" && e.id !== estateId).map((e) => (
@@ -380,6 +394,10 @@ export default function LearningDashboard() {
                           <span className={`badge ${b.signal_status === "attention" ? "warn" : b.signal_status === "balanced" ? "good" : "outline"}`}>
                             {b.signal_label}
                           </span>
+                          <div className="small" style={{ display: "flex", gap: 8, marginTop: 4 }} onClick={(e) => e.stopPropagation()}>
+                            <Link to={`/simulator?block_id=${b.block_id}`} title={`Simulate ${b.code} in Module 3`}>M3</Link>
+                            <Link to={`/inspection?block_id=${b.block_id}&tab=queue`} title={`Flag ${b.code} for inspection (Module 4)`}>M4</Link>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -545,6 +563,10 @@ export default function LearningDashboard() {
       {detailBlockId && blockDet && (
         <Modal title={`Block ${blockDet.block.code} · History & Lab`} onClose={() => setDetailBlockId(null)}>
           <div className="grid" style={{ gap: 14 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="btn sm primary" onClick={() => navigate(`/simulator?block_id=${detailBlockId}`)}><SlidersHorizontal size={14} />Simulate in M3</button>
+              <button className="btn sm" onClick={() => navigate(`/inspection?block_id=${detailBlockId}&tab=queue`)}><ScanSearch size={14} />Flag for Inspection (M4)</button>
+            </div>
             <div className="small muted">
               Planting year: <b>{blockDet.block.planting_year ?? "–"}</b> · Area: <b>{blockDet.block.area_ha ?? "–"} Ha</b> · Soil lab records: <b>{blockDet.soil_samples.length}</b>
             </div>

@@ -1,4 +1,9 @@
-# AgriNexa – User Guide (Pollination Intelligence)
+# AgriNexa – User Guide (Modules 1–5)
+
+The app holds two estates: **Estate 1** (monthly yield history, Modules 1–5) and **Estate 2** (annual cohorts,
+Modules 2–5). Pick the estate in the selector at the top left; it is hidden on the Network, Modules and Settings
+pages because those cover all estates. Estate 1's 12 pollination captures (blocks B001–B004) are **sample**
+D1 media marked `demo`: they show how Module 1 works and are never used to train a model.
 
 ## 1. Start and stop
 * **Start:** double-click `start.bat` in the project folder. A black window opens and the browser opens
@@ -17,9 +22,11 @@
 ## 3. Roles
 | Role | Can do |
 |---|---|
-| Field | New captures, field census, view everything |
-| Agronomist | Expert review, field census, view everything |
-| Admin | Everything, plus estates, blocks, users, exports |
+| Field | New captures, field census, yields / treatments / feedback (M2), save scenarios (M3), report issues and record own inspection findings (M4), edge heartbeats (M5), view everything |
+| Agronomist | All of Field, plus expert review (M1), leaf labs and imports (M2), delete any scenario (M3), raise / verify / cancel inspections and edit the rules (M4), register nodes, benchmark and FedRidge preview (M5) |
+| Admin | Everything, plus estates, blocks, users, retraining and model activation (M1, M2), saving FedRidge candidates and deleting nodes (M5) |
+
+Two-person rule (M4): the person who recorded an inspection finding can never verify it.
 
 ## 4. Daily use
 | Task | Where | Notes |
@@ -40,6 +47,7 @@
 | Leaf & DRIS | **Leaf & DRIS Diagnostics** tab | Enter foliar lab values (`N, P, K, Ca, Mg, B`) to auto-compute Beaufils DRIS NBI & most-limiting nutrient alongside soil `pH / CEC`. |
 | Treatments & feedback | **Treatments & Feedback** tab | Log fertiliser/biological treatments (`kg/palm`) and field outcomes; use **Verify** on pending items when harvest results arrive. |
 | CSV import & export | **Upload CSV** / **Export CSV** | Download sample CSV templates (`yields`, `leaf_samples`, `treatments`), upload estate CSVs, or export the full block analytics table. |
+| Send a block to M3 / M4 | Click a block row → **Simulate in M3** or **Flag for Inspection (M4)** (or the small *M3 / M4* links in the table) | Opens the simulator with that block selected, or the inspection queue with the block highlighted and *Raise inspection* / *Report an issue* ready. |
 | Candidate retraining | **Self-Learning Models** tab | Admins can retrain a candidate yield model on held-out estate history and approve/activate it manually. |
 
 ### What counts as expert-verified (for retraining)
@@ -47,17 +55,25 @@ A photo is used only when every detection on it was reviewed as *clear* with a d
 the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/demo estates are never used.
 
 ## 4c. Module 4 – Inspection Agent (`/inspection`)
-- **Report an issue** (everyone): block, optional palm tag, kind of issue, how serious, date seen, what you saw, optional photo. A report on a block that already has an active inspection joins that inspection.
+- **Report an issue** (everyone): block, optional palm tag, kind of issue, how serious, date seen, what you saw, optional photo. **Dictate** (next to "What did you see?") types what you say, using the browser's own speech recognition (Chrome / Edge; allow the microphone). Press it again to stop. If the browser cannot do speech recognition, the button is greyed out — type the note instead. A report on a block that already has an active inspection joins that inspection.
 - **Priority queue**: blocks ranked by points for recorded evidence. Each badge shows its source module and points; click a row for details. This is rule-based triage, not a prediction.
 - **Raise inspection** (agronomist / admin): choose the inspector and, optionally, the due date (empty = default for the priority band). The evidence at that moment is saved with the task.
 - **Record finding** (assigned inspector): issue confirmed / no issue / could not access, categories, palms checked / affected, notes, recommended action, optional photo.
-- **Verify or send back** (agronomist / admin, never the person who recorded the finding). Verifying resolves the linked field reports.
+- **Verify or send back** (agronomist / admin, never the person who recorded the finding). Verifying resolves the linked field reports. A verified, confirmed finding shows **Log Treatment (M2)** (opens Self-Learning with the treatment form filled in for that block) and **Test Yield Impact (M3)** (opens the simulator on that block).
 - **Rules & hit rate**: agronomists can change the points (audited). The hit rate shows how often each kind of evidence led to a confirmed issue; it needs at least 10 verified inspections before it means much.
 
 ## 4d. Module 5 – Plantation Network (`/network`)
-- **Cross-Estate Matrix**: one card per real estate (Module 1–5 counts, median yield in its own unit, pooling readiness), demo / test estates in a separate row, yield tables split by unit, DRIS nutrient alignment and treatment focus mix. The M1–M4 buttons switch to that estate and open the module.
+- **Cross-Estate Matrix**: one table row per estate (Estate 1 and Estate 2): yield baseline in its own unit (`t/Ha/mo` or `t/Ha/yr`, never compared directly), non-zero agronomy counts, live activity, FedRidge readiness, and *Open* buttons only for the modules that estate has data for, plus **Dossier**. Below it, the DRIS card compares which nutrient is most often limiting.
 - **Federated Learning**: tick the pool-ready estates, set alpha, **Run preview** (agronomist / admin). The result shows held-out metrics, each estate's own local model for comparison, and the weight difference against a pooled fit (should be close to 0). **Save candidate model** (admin) adds it to Module 2 → Self-Learning Models as a candidate; activate it there only after review.
 - **Edge Nodes & Deployment**: model file sizes and SHA-256, supported device tiers, **Edge manifest (JSON)** download, **Run CPU benchmark** (agronomist / admin; times this server, not a device), **Register node** (agronomist / admin), **Assign** a packaged model (checksum, device tier and estate schema are checked), **Heartbeat** (anyone; enter only what the device reports), delete (admin).
+
+## 4e. Executive estate dossier (`/report`)
+Open it from **Home → Executive estate dossier (M1–M5)** or the **Dossier** button on an estate row in the Network
+matrix. It summarises the selected estate on one page: Module 1 captures, detections and census; Module 2 median
+yield, next forecast, blocks below age peers and the most limiting leaf nutrients; Module 3 saved scenarios (totals
+over each scenario's horizon); Module 4 priority, open reports, inspections and the verified hit rate; Module 5
+federated status and registered edge nodes. **Print / Save PDF** prints without the menus; **Export JSON summary**
+downloads the same figures. A dash (–) means there is no recorded value; nothing is estimated.
 
 ## 5. How to read the results
 * The AI counts **visible inflorescences**. It does **not** say male/female, pollination success or fruit set.

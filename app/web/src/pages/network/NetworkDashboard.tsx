@@ -1,7 +1,7 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Activity, AlertTriangle, Boxes, Brain, Cpu, Download, FlaskConical, Flower2, GitMerge, Info, Network, Plus, Radio,
+  Activity, AlertTriangle, Boxes, Brain, Cpu, Download, FileText, FlaskConical, Flower2, GitMerge, Info, Network, Plus, Radio,
   ScanSearch, ShieldCheck, Trash2, Upload,
 } from "lucide-react";
 import { api, download } from "../../api";
@@ -126,6 +126,8 @@ function OpenButtons({ e, only }: { e: EstateCard; only?: string[] }) {
       {mods.map((m) => { const L = MOD_LINKS[m]; return (
         <button key={m} className="btn sm" title={`Open ${e.name} in ${MOD_TITLE[m]}`} aria-label={`Open ${e.name} in ${MOD_TITLE[m]}`}
           onClick={() => open(e.id, L.to)}><L.icon size={13} />{L.label}</button>); })}
+      {!only && <button className="btn sm ghost" title={`Executive dossier for ${e.name}`} aria-label={`Open executive dossier for ${e.name}`}
+        onClick={() => open(e.id, "/report")}><FileText size={13} />Dossier</button>}
     </div>
   );
 }
