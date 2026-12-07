@@ -6,34 +6,17 @@ report in this repository, or a count from the live database (`C:\AgriNexaData\a
 
 ---
 
-## 1. Estates in the app (2-estate setup since 2026-12-07)
+## 1. Estate in the app (1-estate full-pipeline setup since 2026-12-07)
 
-The platform holds exactly two estates. Estate names are kept short in the app; where each estate's data
-came from is recorded here, and the region is stored in the estate's `region` field.
+The live database keeps **only Estate 1** — the estate that holds complete historical yield, weather, nutrient labs, and sample Module 1 pollination captures so every module (1–5) works cleanly without empty estate screens.
 
 | App name | Earlier name | Data class | Region (stored) | What it holds (live DB counts, 2026-12-07) | Used by |
 |---|---|---|---|---|---|
-| **Estate 1** | Division A Historical Estate | `real` | Central Kalimantan, Indonesia | 42 blocks (B001–B042), 6,552 block-months of yield (T1, 2012–2024), 156 weather months (W1), 294 leaf and 8 soil records; plus 12 Module 1 **sample** captures, 12 palms, 9 tagged inflorescences, 15 census visits and 4 bunch analyses on B001–B004 (see below) | Modules 1–5 (monthly) |
-| **Estate 2** | PHC Yaligimba Estate | `real` | Tshopo (Yaligimba), DR Congo | 66 cohorts, 198 cohort-years of yield (2021–2023), 137 fertiliser logs | Modules 2–5 (annual) |
+| **Estate 1** | Division A Historical Estate | `real` | Central Kalimantan, Indonesia | 42 blocks (B001–B042), 6,552 block-months of yield (T1, 2012–2024), 156 weather months (W1), 294 leaf and 8 soil records; plus 12 Module 1 **sample** captures, 12 palms, 9 tagged inflorescences, 15 census visits and 4 bunch analyses on B001–B004 (see below) | Modules 1–5 (full pipeline) |
 
-**Consolidation on 2026-12-07** (`app/scripts/consolidate_two_estates.py`, one transaction, idempotent;
-backup `C:\AgriNexaData\agrinexa.backup-20261207-112130-pre-2estate.db`):
-
-- The former **Demo Estate** captures are D1 images / videos analysed by the evaluated detector (`best.pt`).
-  They and their census records were moved onto Estate 1 blocks B001–B004 (BLK-A1→B001, A2→B002, B1→B003,
-  B2→B004). They keep `data_class = "demo"`, their notes start with *"[Sample D1 media analysed by best.pt;
-  moved from Demo Estate - not an Estate 1 field capture]"* (census tags: *"[Sample census entry moved from
-  Demo Estate]"*), they are **never used for retraining** (retraining now also checks the observation's own
-  data class) and they are **never joined to the T1 yields**. The dossier and the Module 1 screens show the
-  `demo` badge next to them.
-- The Demo Estate's cached daily weather (21 days for the demo coordinates) was deleted.
-- **Estate 3** (PHC Lokutu: 234 blocks, 937 fertiliser logs, 40 leaf and 65 soil labs, no yield data) was
-  removed from the live database. Its source files are untouched, and it can be re-imported on purpose
-  with `POST /api/feature2/import-phc-lokutu` (agronomist / admin); the app no longer offers a button for it.
-
-The importers in `feature2_service.py` find an estate by its app name first, then by its earlier name, so
-re-importing never creates a duplicate estate. The Module 2 page offers *Import Estate 2* only when Estate 2
-is missing, and *Estate 1 (Monthly)* only when Estate 1 is missing.
+**Consolidation history (2026-12-07):**
+- `app/scripts/consolidate_two_estates.py` moved the former **Demo Estate** D1 captures/census onto Estate 1 `B001–B004` (`data_class = "demo"`, provenance note, never used for retraining or joined to T1 yields) and removed Demo Estate and Estate 3.
+- `app/scripts/consolidate_one_estate.py` (backup `C:\AgriNexaData\agrinexa.backup-20261207-174436-pre-1estate.db`) removed **Estate 2** (PHC Yaligimba, 66 annual cohorts without Module 1 or leaf labs) from the live DB so the app showcases one complete full-fledged estate (`Estate 1`). Its source file stays untouched in `data/estate2_annual_yaligimba/` and can still be re-imported explicitly via `POST /api/feature2/import-phc-yaligimba` if an annual-cohort comparison is ever needed.
 
 ---
 

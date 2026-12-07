@@ -176,11 +176,7 @@ export default function LearningDashboard() {
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {can("agronomist", "admin") && (
-              <>
-                <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
-                {!estates.some((e) => e.name === "Estate 2") && (
-                  <button className="btn sm" disabled={busyImport} onClick={() => importEstateSource("/api/feature2/import-phc-yaligimba", (r) => `Imported ${r.estate_name}: ${r.annual_records_added} cohort-years, ${r.treatments_added} fert logs`)}><Database size={14} />Import Estate 2 (Annual)</button>)}
-              </>
+              <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
             )}
             {can("field", "agronomist", "admin") && blocks.length > 0 && (
               <>
