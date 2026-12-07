@@ -54,19 +54,21 @@ export const session = {
 
 export class ApiError extends Error { constructor(msg: string, public status: number) { super(msg); } }
 
-export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown } = {}): Promise<T> {
+export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown; raw?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { ...(opts.headers as Record<string, string> | undefined) };
   if (token) headers.Authorization = `Bearer ${token}`;
   let body = opts.body;
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(opts.json); }
+  const { raw, json: _json, ...init } = opts;
   let res: Response;
-  try { res = await fetch(path, { ...opts, headers, body }); } catch { throw new ApiError("Cannot reach the server", 0); }
+  try { res = await fetch(path, { ...init, headers, body }); } catch { throw new ApiError("Cannot reach the server", 0); }
   if (res.status === 401 && token && !path.endsWith("/auth/login")) { session.clear(); onExpired(); throw new ApiError("Your session expired - please sign in again", 401); }
   if (!res.ok) {
     let msg = res.statusText;
     try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : Array.isArray(j.detail) ? j.detail.map((d: any) => d.msg).join("; ") : msg; } catch { /* not json */ }
     throw new ApiError(msg, res.status);
   }
+  if (raw) return res as unknown as T;  // binary / download callers read the body themselves
   const ct = res.headers.get("content-type") || "";
   return (ct.includes("application/json") ? res.json() : (res as unknown)) as Promise<T>;
 }
@@ -75,7 +77,7 @@ const blobCache = new Map<string, string>();
 export async function blobUrl(path: string): Promise<string> {
   const hit = blobCache.get(path);
   if (hit) return hit;
-  const res = (await api<Response>(path)) as Response;
+  const res = await api<Response>(path, { raw: true });
   const url = URL.createObjectURL(await res.blob());
   blobCache.set(path, url);
   return url;
@@ -83,7 +85,7 @@ export async function blobUrl(path: string): Promise<string> {
 export function clearBlobs() { blobCache.forEach((u) => URL.revokeObjectURL(u)); blobCache.clear(); }
 
 export async function download(path: string, filename: string) {
-  const res = (await api<Response>(path)) as Response;
+  const res = await api<Response>(path, { raw: true });
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);

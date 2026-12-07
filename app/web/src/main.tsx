@@ -10,10 +10,10 @@ import Shell from "./Shell";
 import { Spinner } from "./ui";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
-import ComingSoon from "./pages/ComingSoon";
 import LearningDashboard from "./pages/learning/LearningDashboard";
 import SimulatorDashboard from "./pages/simulator/SimulatorDashboard";
 import InspectionDashboard from "./pages/inspection/InspectionDashboard";
+import NetworkDashboard from "./pages/network/NetworkDashboard";
 import Dashboard from "./pages/pollination/Dashboard";
 import Capture from "./pages/pollination/Capture";
 import Observations from "./pages/pollination/Observations";
@@ -58,7 +58,7 @@ function App() {
         <Route path="learning" element={<LearningDashboard />} />
         <Route path="simulator" element={<SimulatorDashboard />} />
         <Route path="inspection" element={<InspectionDashboard />} />
-        <Route path="network" element={<ComingSoon />} />
+        <Route path="network" element={<NetworkDashboard />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

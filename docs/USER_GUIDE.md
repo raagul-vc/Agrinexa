@@ -54,6 +54,11 @@ the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/d
 - **Verify or send back** (agronomist / admin, never the person who recorded the finding). Verifying resolves the linked field reports.
 - **Rules & hit rate**: agronomists can change the points (audited). The hit rate shows how often each kind of evidence led to a confirmed issue; it needs at least 10 verified inspections before it means much.
 
+## 4d. Module 5 – Plantation Network (`/network`)
+- **Cross-Estate Matrix**: one card per real estate (Module 1–5 counts, median yield in its own unit, pooling readiness), demo / test estates in a separate row, yield tables split by unit, DRIS nutrient alignment and treatment focus mix. The M1–M4 buttons switch to that estate and open the module.
+- **Federated Learning**: tick the pool-ready estates, set alpha, **Run preview** (agronomist / admin). The result shows held-out metrics, each estate's own local model for comparison, and the weight difference against a pooled fit (should be close to 0). **Save candidate model** (admin) adds it to Module 2 → Self-Learning Models as a candidate; activate it there only after review.
+- **Edge Nodes & Deployment**: model file sizes and SHA-256, supported device tiers, **Edge manifest (JSON)** download, **Run CPU benchmark** (agronomist / admin; times this server, not a device), **Register node** (agronomist / admin), **Assign** a packaged model (checksum, device tier and estate schema are checked), **Heartbeat** (anyone; enter only what the device reports), delete (admin).
+
 ## 5. How to read the results
 * The AI counts **visible inflorescences**. It does **not** say male/female, pollination success or fruit set.
 * It is a **prototype**: in testing on 57 unseen palms it found the inflorescence in a photo about 7 times in 10

@@ -49,7 +49,7 @@ Sources: `docs/phase1_dataset_audit.md`, `docs/phase4_model_report.md`, `docs/mo
 
 ---
 
-## 3. Live demo script (about 20 minutes)
+## 3. Live demo script (about 25 minutes)
 
 Start the app (see README), sign in, and pick the estate in the top-left estate selector.
 
@@ -129,6 +129,21 @@ Start the app (see README), sign in, and pick the estate in the top-left estate 
 
 Note: steps 2–5 write real records (marked `demo`) to the live database.
 
+### Step 5 – All estates · Module 5 (Plantation Network)
+
+1. **Network → Cross-Estate Matrix** (read-only). Estate 1 (monthly, median 1.468 t/Ha/mo for 2024), Estate 2
+   (annual, median 14.67 t/Ha/yr for 2023) and Estate 3 (nutrient labs only) sit side by side; the Demo Estate is
+   in its own row and is not counted. Point out that the two yield tables are separate because the units differ.
+   DRIS alignment: Estate 3's latest labs (2023) are most often K-limited (63 % of 40 blocks); Estate 1's (2021–2022)
+   most often N-limited (33 % of 42 blocks).
+2. **Federated Learning**: only Estate 1 can be ticked; Estate 2 shows "annual schema — cannot mix with monthly
+   weights". Run a preview: the amber note says this is a single-estate local baseline, and the weight difference
+   vs the pooled fit is about 1e-13 (exact). Explain that each estate would send only aggregates, never rows.
+   Do not press **Save candidate model** during a demo unless you want a candidate model file recorded.
+3. **Edge Nodes & Deployment**: file sizes and SHA-256 of the three packages, which device tiers each supports
+   and why, download a manifest, run the CPU benchmark (labelled as this server). Registering a node and
+   recording a heartbeat write records to the live database; use the Demo Estate if you show it.
+
 ---
 
 ## 4. Reproducing the checks
@@ -138,5 +153,5 @@ C:\AgriNexaData\venv\Scripts\pytest.exe tests -q          # all tests use tempor
 cd app\web ; npm run build                                  # tsc --noEmit + vite build
 ```
 
-The end-to-end UI audit (headless Edge across 13 routes, including the four Inspection tabs, × 4 estates × desktop 1360×900 and mobile
+The end-to-end UI audit (headless Edge across 16 routes, including the four Inspection and three Network tabs, × 4 estates × desktop 1360×900 and mobile
 390×844) runs against a temporary copy of the database, so it never writes to the live database.

@@ -16,8 +16,8 @@ export const MODULES = [
     desc: "What-if yield scenarios for rainfall, fertiliser, and harvesting." },
   { n: 4, key: "inspection", name: "Inspection Agent", icon: ScanSearch, live: true,
     desc: "Evidence-ranked block inspections from field reports and Modules 1–2, with verified findings." },
-  { n: 5, key: "network", name: "Plantation Network", icon: Network, live: false,
-    desc: "Edge inference and cross-estate learning." },
+  { n: 5, key: "network", name: "Plantation Network", icon: Network, live: true,
+    desc: "Cross-estate comparison, federated Ridge learning without sharing raw rows, and edge model packaging." },
 ] as const;
 
 export const LIVE_MODULES = MODULES.filter((m) => m.live);
@@ -60,6 +60,7 @@ export default function Shell() {
   const inLearning = loc.pathname.startsWith("/learning");
   const inSimulator = loc.pathname.startsWith("/simulator");
   const inInspection = loc.pathname.startsWith("/inspection");
+  const inNetwork = loc.pathname.startsWith("/network");
   return (
     <div className="app">
       <header className="topnav">
@@ -83,7 +84,7 @@ export default function Shell() {
                   <span><b>{m.name}</b><span>{m.desc}</span></span>
                 </Link>))}
               <div className="dd-sep" />
-              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>Roadmap</b><span>{PLANNED_MODULES.length} modules planned</span></span></Link>
+              <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>All modules</b><span>{PLANNED_MODULES.length ? `${PLANNED_MODULES.length} modules planned` : `${LIVE_MODULES.length} modules live`}</span></span></Link>
             </>}
           </Menu>
           <Menu label={<span className="avatar" aria-hidden="true">{initials(user?.full_name || user?.username || "")}</span>}>
@@ -119,6 +120,10 @@ export default function Shell() {
             {inInspection && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><ScanSearch size={15} />Inspection</span>
               <Tab to="/inspection" end icon={<LayoutDashboard size={15} />}>Priority &amp; inspections</Tab>
+            </>}
+            {inNetwork && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><Network size={15} />Network</span>
+              <Tab to="/network" end icon={<LayoutDashboard size={15} />}>Network &amp; Edge</Tab>
             </>}
             <div className="spacer" />
             {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}

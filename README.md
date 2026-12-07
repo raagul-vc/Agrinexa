@@ -35,7 +35,7 @@ flowchart LR
 | **2** | **Self-Learning Intelligence** | **Live (Prototype)** | Block yield & age-peer analytics, causal next-month yield forecast, Beaufils DRIS leaf nutrient scoring, treatments & verified field feedback loop, candidate retraining |
 | **3** | **Scenario Simulator** | **Live (Prototype)** | Counterfactual what-if yield modelling for rainfall / water deficit, fertiliser / DRIS balance, and harvest round recovery using Module 2 Ridge models, residual uncertainty bands, and OOD warnings |
 | **4** | **Inspection Agent** | **Live (Prototype)** | Rule-based, evidence-ranked block inspection queue from worker field reports (with photos) plus Module 1 fruit set and Module 2 leaf / yield / treatment signals; assigned inspections, recorded findings, second-person verification, audited rules, measured hit rate |
-| **5** | **Plantation Network** | Planned | Edge models near sensors and cross-estate learning |
+| **5** | **Plantation Network** | **Live (Prototype)** | Cross-estate matrix (real vs demo kept apart, monthly vs annual units never mixed, DRIS nutrient alignment), exact federated Ridge (FedRidge) from per-estate sufficient statistics with a measured equivalence check, edge model packages (on-disk size + SHA-256), downloadable edge manifests, CPU benchmark of the Ridge packages, and edge-node registry with reported heartbeats |
 
 > Every number displayed in the platform is either **detected by an evaluated model** or **measured in the field**. Fruit-set *prediction* stays disabled until sufficient linked field outcomes exist.
 

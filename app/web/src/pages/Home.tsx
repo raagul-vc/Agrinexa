@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Brain, CheckCircle2, FlaskConical, Flower2, Leaf, Map as MapIcon, Rocket, ScanSearch } from "lucide-react";
+import { ArrowDown, ArrowRight, Brain, CheckCircle2, FlaskConical, Flower2, Leaf, Map as MapIcon, Network, Rocket, ScanSearch } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
 import { useAuth, useEstate, useLoad } from "../state";
@@ -13,6 +13,8 @@ interface F2Summary {
 
 interface M4Summary { tasks: Record<string, number>; overdue: number; reports: Record<string, number>; hit_rate: { judged: number; confirmed: number } }
 
+interface M5Overview { real: { id: number; m5: { edge_nodes: number } }[]; non_real: { m5: { edge_nodes: number } }[]; pooling: { compatible: number[] } }
+
 export default function Home() {
   const { user, can } = useAuth();
   const { estate, estateId, estates } = useEstate();
@@ -20,6 +22,7 @@ export default function Home() {
   const m2 = useLoad(() => (estateId ? api<F2Summary>(`/api/feature2/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const m3 = useLoad(() => (estateId ? api<unknown[]>(`/api/feature3/scenarios?estate_id=${estateId}`) : Promise.resolve([])), [estateId]);
   const m4 = useLoad(() => (estateId ? api<M4Summary>(`/api/feature4/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
+  const m5 = useLoad(() => api<M5Overview>("/api/feature5/overview"), [estateId]);
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -64,6 +67,16 @@ export default function Home() {
         `${fmt(m4.data.reports.open)} open field reports`,
         `${fmt(m4.data.tasks.open + m4.data.tasks.in_progress + m4.data.tasks.completed)} active inspections${m4.data.overdue ? ` (${m4.data.overdue} overdue)` : ""}`,
         `${fmt(m4.data.tasks.verified)} verified`,
+      ] : [],
+      feeds: "Its open reports and verified hit rate per estate feed the cross-estate view; edge devices queue field reports offline and sync them back.",
+    },
+    {
+      key: "network", n: 5, name: "Plantation Network", icon: Network, to: "/network",
+      does: "Compares real estates without mixing units or demo data, learns one monthly Ridge across estates from aggregates only (FedRidge), and packages models for field devices.",
+      facts: m5.data ? [
+        `${fmt(m5.data.real.length)} real estates`,
+        `${fmt(m5.data.pooling.compatible.length)} pool-ready (monthly schema)`,
+        `${fmt([...m5.data.real, ...m5.data.non_real].reduce((a, e) => a + e.m5.edge_nodes, 0))} edge nodes`,
       ] : [],
       feeds: null,
     },
@@ -129,10 +142,10 @@ export default function Home() {
               )}
             </div>
           ))}
-          <Link to="/modules" className="list-row small muted" style={{ color: "inherit", textDecoration: "none" }}>
+          {PLANNED_MODULES.length > 0 && <Link to="/modules" className="list-row small muted" style={{ color: "inherit", textDecoration: "none" }}>
             <span>Coming next: {PLANNED_MODULES.map((m) => m.name).join(" · ")}</span>
             <ArrowRight size={14} style={{ marginLeft: "auto" }} />
-          </Link>
+          </Link>}
         </div>
       </section>
 
