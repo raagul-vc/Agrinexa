@@ -261,3 +261,27 @@ def test_rbac_on_every_module5_write(env):
     assert c.delete(f"/api/feature5/nodes/{n['id']}", headers=hdr["agro1"]).status_code == 403
     assert c.post(f"/api/feature5/nodes/{n['id']}/heartbeat", headers=f, json={}).status_code == 200  # field devices may report
     assert c.post("/api/feature5/federated/run", headers=hdr["agro1"], json={"estate_ids": [ids["alpha"]], "promote": True}).status_code == 403
+
+
+def test_overview_open_modules_follow_each_estates_data(env):
+    c, app, hdr, ids, s = env
+    o = c.get("/api/feature5/overview", headers=hdr["field1"]).json()
+    mods = {e["name"]: e["open_modules"] for e in o["real"] + o["non_real"]}
+    assert mods["Alpha Estate"] == ["m2", "m3", "m4"]          # monthly yield, no pollination data
+    assert mods["Annual Estate"] == ["m2", "m3", "m4"]         # annual cohorts still drive M3
+    assert mods["Nutrient Estate"] == ["m4"]                   # blocks only: nothing to show in M2 / M3
+    assert mods["Demo Estate"][0] == "m1"                      # demo estate keeps its pollination module
+
+
+def test_overview_nutrient_only_estate_and_region_kept_out_of_totals(env):
+    c, app, hdr, ids, s = env
+    blk = _blocks(app, ids["nutrient"])[0]
+    r = c.post("/api/feature2/treatments", headers=hdr["agro1"], json={"block_id": blk, "applied_on": "2024-01-10",
+               "category": "fertiliser", "product_name": "MOP", "nutrient_focus": "K"})
+    assert r.status_code == 201, r.text
+    o = c.get("/api/feature5/overview", headers=hdr["field1"]).json()
+    nut = next(e for e in o["real"] if e["name"] == "Nutrient Estate")
+    assert nut["yield_mode"] == "nutrient_only" and nut["open_modules"] == ["m2", "m4"]
+    assert nut["m2"]["treatment_focus"] == [{"focus": "K", "count": 1, "share": 1.0}]
+    assert nut["pooling"] == {"compatible": False, "reason": "no monthly yield records", "schema": None, "monthly_rows": 0}
+    assert o["real_totals"]["treatments"] == 1 and "t/Ha/mo" in o["yield_by_unit"] and nut["id"] not in o["pooling"]["compatible"]

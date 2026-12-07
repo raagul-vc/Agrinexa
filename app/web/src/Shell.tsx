@@ -61,20 +61,24 @@ export default function Shell() {
   const inSimulator = loc.pathname.startsWith("/simulator");
   const inInspection = loc.pathname.startsWith("/inspection");
   const inNetwork = loc.pathname.startsWith("/network");
+  const globalPage = settings || inNetwork;
   return (
     <div className="app">
       <header className="topnav">
         <div className="topnav-row r1">
           <Link to="/" className="brand" aria-label="AgriNexa home"><span className="brand-mark"><Sprout size={18} /></span>
             <span className="brand-name">AgriNexa<small>Plantation Intelligence</small></span></Link>
-          {estates.length > 0 && (
-            <label className="estate-pill" title="Estate">
+          {/* The estate selector only filters single-estate pages; global pages never show it, so nobody
+              thinks the Network view or Settings are filtered to one estate. */}
+          {estates.length > 0 && !globalPage && (
+            <label className="estate-pill" title="Estate shown on this page">
               <MapPin size={15} />
               <select value={estateId ?? ""} onChange={(e) => setEstateId(Number(e.target.value))} aria-label="Select estate">
                 {estates.map((e) => <option key={e.id} value={e.id}>{e.name}{e.data_class !== "real" ? ` (${e.data_class})` : ""}</option>)}
               </select>
             </label>
           )}
+          {inNetwork && <span className="estate-pill static" aria-label="Network view covers all estates"><Network size={15} />All estates<span className="pill-extra"> · Network view</span></span>}
           <div className="spacer" />
           <Menu label={<span className="txt">Modules</span>} icon={<LayoutGrid size={16} />}>
             {(close) => <>

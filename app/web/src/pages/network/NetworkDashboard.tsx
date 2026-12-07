@@ -21,7 +21,7 @@ interface EstateCard {
   m3: { saved_scenarios: number };
   m4: { open_reports: number; active_inspections: number; verified_inspections: number; hit_rate: number | null; hit_rate_n: number };
   m5: { edge_nodes: number };
-  pooling: Pooling;
+  pooling: Pooling; open_modules: string[];
 }
 interface Overview {
   real: EstateCard[]; non_real: EstateCard[]; real_totals: Record<string, number>;
@@ -102,53 +102,80 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   return <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}><span className="muted">{label}</span><b className="num">{value}</b></div>;
 }
 
-function EstateTile({ e }: { e: EstateCard }) {
+const MOD_LINKS: Record<string, { label: string; to: string; icon: typeof Brain }> = {
+  m1: { label: "M1", to: "/pollination", icon: Flower2 }, m2: { label: "M2", to: "/learning", icon: Brain },
+  m3: { label: "M3", to: "/simulator", icon: FlaskConical }, m4: { label: "M4", to: "/inspection", icon: ScanSearch },
+};
+const MOD_TITLE: Record<string, string> = { m1: "Pollination Intelligence", m2: "Self-Learning Intelligence", m3: "Scenario Simulator", m4: "Inspection Agent" };
+const KIND_BADGE: Record<string, string> = { monthly: "Monthly yield", annual: "Annual cohorts", nutrient_only: "Nutrient labs", pollination_only: "Pollination", empty: "No data" };
+const POOL_SHORT = (p: Pooling) => p.compatible ? "Pool-ready"
+  : p.reason.startsWith("annual") ? "Annual schema" : p.reason.startsWith("no monthly") ? "No yield data"
+  : p.reason.includes("excluded") ? "Excluded (demo)" : p.reason.startsWith("only") ? "Too few months" : p.reason;
+
+function useOpen() {
   const { setEstateId } = useEstate();
   const nav = useNavigate();
-  const go = (to: string) => { setEstateId(e.id); nav(to); };
+  return (id: number, to: string) => { setEstateId(id); nav(to); };
+}
+
+function OpenButtons({ e, only }: { e: EstateCard; only?: string[] }) {
+  const open = useOpen();
+  const mods = (e.open_modules ?? []).filter((m) => !only || only.includes(m));
   return (
-    <section className="card card-pad" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <h3 style={{ fontSize: 15.5 }}>{e.name} <DataBadge c={e.data_class} /></h3>
-        <span className="badge outline">{MODE_LABEL[e.yield_mode]}</span>
-      </div>
-      <div className="small muted">{e.region || "region not set"} · {e.blocks} blocks</div>
-      <div style={{ padding: "8px 10px", borderRadius: 10, background: "var(--surface-2)" }}>
-        {e.m2.median_yield != null
-          ? <><b className="num" style={{ fontSize: 20 }}>{fmt(e.m2.median_yield, e.m2.unit === "t/Ha/yr" ? 2 : 3)}</b> <span className="small">{e.m2.unit}</span>
-              <div className="small muted">median of {e.m2.median_n} {e.yield_mode === "annual" ? "cohort-years" : "block-months"}, {e.m2.median_period}</div></>
-          : <span className="small muted">No yield records</span>}
-      </div>
-      <div style={{ display: "grid", gap: 4 }}>
-        <Stat label="M1 captures · tags" value={`${fmt(e.m1.captures)} · ${fmt(e.m1.tags)}`} />
-        <Stat label="M1 measured fruit set" value={e.m1.mean_fruit_set_pct != null ? `${fmt(e.m1.mean_fruit_set_pct, 1)}% (n=${e.m1.bunch_analyses})` : "–"} />
-        <Stat label="M2 leaf · soil labs" value={`${fmt(e.m2.leaf_labs)} · ${fmt(e.m2.soil_labs)}`} />
-        <Stat label="M2 treatments" value={fmt(e.m2.treatments)} />
-        <Stat label="M2 most limiting (DRIS)" value={e.m2.leaf_profile?.dominant_limiting ?? "–"} />
-        <Stat label="M3 saved scenarios" value={fmt(e.m3.saved_scenarios)} />
-        <Stat label="M4 open reports · active" value={`${fmt(e.m4.open_reports)} · ${fmt(e.m4.active_inspections)}`} />
-        <Stat label="M4 confirmed on inspection" value={e.m4.hit_rate_n ? `${pctTxt(e.m4.hit_rate)} of ${e.m4.hit_rate_n}` : "–"} />
-        <Stat label="M5 edge nodes" value={fmt(e.m5.edge_nodes)} />
-      </div>
-      <span className={`badge ${e.pooling.compatible ? "good" : ""}`} title="FedRidge pooling readiness">
-        <GitMerge size={12} /> {e.pooling.compatible ? "Pool-ready · monthly Ridge" : e.pooling.reason}</span>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <button className="btn sm" onClick={() => go("/pollination")}><Flower2 size={13} />M1</button>
-        <button className="btn sm" onClick={() => go("/learning")}><Brain size={13} />M2</button>
-        <button className="btn sm" onClick={() => go("/simulator")}><FlaskConical size={13} />M3</button>
-        <button className="btn sm" onClick={() => go("/inspection")}><ScanSearch size={13} />M4</button>
-      </div>
-    </section>
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {mods.map((m) => { const L = MOD_LINKS[m]; return (
+        <button key={m} className="btn sm" title={`Open ${e.name} in ${MOD_TITLE[m]}`} aria-label={`Open ${e.name} in ${MOD_TITLE[m]}`}
+          onClick={() => open(e.id, L.to)}><L.icon size={13} />{L.label}</button>); })}
+    </div>
   );
+}
+
+function Chips({ items, empty }: { items: (string | false | null | undefined)[]; empty: string }) {
+  const shown = items.filter(Boolean) as string[];
+  if (!shown.length) return <span className="small muted">{empty}</span>;
+  return <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{shown.map((t) => <span key={t} className="badge outline">{t}</span>)}</div>;
+}
+
+function yieldCell(e: EstateCard) {
+  if (e.m2.median_yield == null) return <span className="small muted">No yield records</span>;
+  const annual = e.m2.unit === "t/Ha/yr";
+  const period = annual ? e.m2.median_period : e.m2.median_period?.slice(0, 4) === e.m2.median_period?.slice(-7, -3) ? e.m2.median_period?.slice(0, 4) : e.m2.median_period;
+  return (
+    <div>
+      <b className="num" style={{ fontSize: 18 }}>{fmt(e.m2.median_yield, annual ? 2 : 3)}</b> <span className="small">{e.m2.unit}</span>
+      <div className="small muted">median · {e.m2.median_n} {annual ? "cohorts" : "block-months"}, {period}</div>
+    </div>
+  );
+}
+
+function agronomy(e: EstateCard) {
+  const m = e.m2;
+  return [m.leaf_labs > 0 && `${fmt(m.leaf_labs)} leaf`, m.soil_labs > 0 && `${fmt(m.soil_labs)} soil`,
+    m.treatments > 0 && `${fmt(m.treatments)} fert logs`, m.leaf_profile?.dominant_limiting && `Limiting: ${m.leaf_profile.dominant_limiting}`];
+}
+
+function activity(e: EstateCard) {
+  return [e.m1.captures > 0 && `${fmt(e.m1.captures)} captures`, e.m1.tags > 0 && `${fmt(e.m1.tags)} tags`,
+    e.m1.mean_fruit_set_pct != null && `${fmt(e.m1.mean_fruit_set_pct, 1)}% fruit set`,
+    e.m3.saved_scenarios > 0 && `${fmt(e.m3.saved_scenarios)} scenarios`,
+    e.m4.open_reports > 0 && `${fmt(e.m4.open_reports)} open reports`,
+    e.m4.active_inspections > 0 && `${fmt(e.m4.active_inspections)} active inspections`,
+    e.m4.verified_inspections > 0 && `${fmt(e.m4.verified_inspections)} verified`,
+    e.m5.edge_nodes > 0 && `${fmt(e.m5.edge_nodes)} edge node${e.m5.edge_nodes === 1 ? "" : "s"}`];
+}
+
+function Swatch({ soft, label }: { soft?: boolean; label: string }) {
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <span style={{ width: 12, height: 12, borderRadius: 3, background: "var(--series-1)", opacity: soft ? 0.4 : 1 }} />{label}</span>;
 }
 
 function Bar({ v, soft }: { v: number; soft?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 110 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--surface-3)" }}>
-        <div style={{ width: `${Math.min(100, v * 100)}%`, height: "100%", borderRadius: 4, background: "var(--series-1)", opacity: soft ? 0.45 : 1 }} />
+        <div style={{ width: `${Math.min(100, v * 100)}%`, height: "100%", borderRadius: 4, background: "var(--series-1)", opacity: soft ? 0.4 : 1 }} />
       </div>
-      <span className="small num" style={{ width: 34, textAlign: "right" }}>{pctTxt(v)}</span>
+      <b className="small num" style={{ width: 36, textAlign: "right" }}>{pctTxt(v)}</b>
     </div>
   );
 }
@@ -156,47 +183,59 @@ function Bar({ v, soft }: { v: number; soft?: boolean }) {
 function Matrix({ o }: { o: Overview }) {
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <div className="notice"><Info size={16} /><div>{o.notes.join(" ")}</div></div>
-      <div className="grid g-3">{o.real.map((e) => <EstateTile key={e.id} e={e} />)}</div>
-      {o.non_real.length > 0 && <>
-        <h3 className="muted" style={{ fontSize: 14, margin: "4px 0 -8px" }}>Demo &amp; test estates (never pooled)</h3>
-        <div className="grid g-3">{o.non_real.map((e) => <EstateTile key={e.id} e={e} />)}</div>
-      </>}
+      <section className="card">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 8 }}><h3><Boxes size={16} />Cross-Estate Overview</h3>
+          <span className="sub">real estates · yields compared only within the same unit</span></div>
+        <div className="table-wrap"><table className="t xm">
+          <thead><tr><th>Estate</th><th>Yield baseline</th><th>Agronomy &amp; soil (M2)</th><th>Live activity (M1 · M3 · M4 · M5)</th><th>FedRidge</th><th>Open</th></tr></thead>
+          <tbody>{o.real.map((e) => (
+            <tr key={e.id}>
+              <td data-label="Estate" title={e.region ? `Region: ${e.region}` : undefined}>
+                <b>{e.name}</b><div className="small muted">{fmt(e.blocks)} blocks</div>
+                <span className="badge brand" style={{ marginTop: 4 }}>{KIND_BADGE[e.yield_mode]}</span></td>
+              <td data-label="Yield baseline">{yieldCell(e)}</td>
+              <td data-label="Agronomy & soil"><Chips items={agronomy(e)} empty="No lab or treatment records" /></td>
+              <td data-label="Live activity"><Chips items={activity(e)} empty="No field logs yet" /></td>
+              <td data-label="FedRidge"><span className={`badge ${e.pooling.compatible ? "good" : ""}`} title={e.pooling.reason}>
+                {e.pooling.compatible && <GitMerge size={12} />}{POOL_SHORT(e.pooling)}</span></td>
+              <td data-label="Open"><OpenButtons e={e} /></td>
+            </tr>))}</tbody>
+        </table></div>
+      </section>
 
-      <div className="grid g-2" style={{ alignItems: "start" }}>
-        {Object.entries(o.yield_by_unit).map(([unit, rows]) => (
-          <section key={unit} className="card">
-            <div className="card-head"><h3><Activity size={16} />Yield · {unit}</h3><span className="sub">{unit === "t/Ha/yr" ? "annual cohorts" : "monthly blocks"} · compared only within this unit</span></div>
-            <div className="table-wrap"><table className="t">
-              <thead><tr><th>Estate</th><th className="num">Median</th><th>Period</th><th className="num">n</th></tr></thead>
-              <tbody>{rows.map((r) => <tr key={r.estate_id}><td>{r.name}</td><td className="num">{fmt(r.median_yield, 3)}</td><td>{r.period}</td><td className="num">{r.n}</td></tr>)}</tbody>
-            </table></div>
-          </section>))}
-      </div>
+      {o.non_real.map((e) => (
+        <section key={e.id} className="card card-pad demo-strip" title={e.region ? `Region: ${e.region}` : undefined}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: "1 1 320px" }}>
+            <b>{e.name}</b><DataBadge c={e.data_class} />
+            <span className="small">{[`${fmt(e.blocks)} blocks`, ...(activity(e).filter(Boolean) as string[])].join(" · ")}</span>
+            <span className="small muted">— excluded from real-estate totals &amp; FedRidge</span>
+          </div>
+          <OpenButtons e={e} only={["m1", "m4"]} />
+        </section>))}
 
       <section className="card">
         <div className="card-head" style={{ flexWrap: "wrap", gap: 8 }}><h3><Brain size={16} />DRIS nutrient alignment</h3>
-          <span className="sub">latest leaf lab per block, real estates with leaf data · dark bar = most-limiting nutrient share, light bar = share of blocks rated “low”</span></div>
-        {!o.dris_matrix.length ? <Empty title="No leaf labs in any real estate" /> :
-          <div className="table-wrap"><table className="t">
-            <thead><tr><th>Nutrient</th>{o.dris_matrix.map((d) => <th key={d.estate_id}>{d.name}<div className="small muted" style={{ fontWeight: 400 }}>
-              {d.blocks_sampled} blocks · {d.years[0] === d.years[1] ? d.years[0] : `${d.years[0]}–${d.years[1]}`}</div></th>)}</tr></thead>
-            <tbody>{NUTRIENTS.map((n) => (
-              <tr key={n}><td><b>{n}</b></td>{o.dris_matrix.map((d) => (
-                <td key={d.estate_id}><div style={{ display: "grid", gap: 4 }}><Bar v={d.most_limiting_share[n]} /><Bar v={d.low_share[n]} soft /></div></td>))}</tr>))}
-            </tbody>
-          </table></div>}
-        <div className="card-body" style={{ paddingTop: 0 }}>
-          <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Treatment focus mix (logged treatments)</div>
-          <div style={{ display: "grid", gap: 8 }}>
-            {o.real.filter((e) => e.m2.treatments).map((e) => (
+          <span className="sub" style={{ display: "flex", gap: 14, flexWrap: "wrap" }}><Swatch label="Most limiting %" /><Swatch soft label="Blocks rated low %" /></span></div>
+        <div className="card-body grid" style={{ gap: 16 }}>
+          {!o.dris_matrix.length ? <Empty title="No leaf labs in any real estate" /> :
+            <div className="grid g-2" style={{ gap: 16 }}>{o.dris_matrix.map((d) => (
+              <div key={d.estate_id} style={{ display: "grid", gap: 10, padding: 14, borderRadius: 12, border: "1px solid var(--line)" }}>
+                <div><b>{d.name}</b> <span className="small muted">· latest leaf lab of {d.blocks_sampled} blocks · {d.years[0] === d.years[1] ? d.years[0] : `${d.years[0]}–${d.years[1]}`}</span></div>
+                {NUTRIENTS.map((n) => (
+                  <div key={n} style={{ display: "grid", gridTemplateColumns: "34px 1fr", gap: 10, alignItems: "center" }}>
+                    <b style={{ color: d.dominant_limiting === n ? "var(--brand-2)" : undefined }}>{n}</b>
+                    <div style={{ display: "grid", gap: 4 }}><Bar v={d.most_limiting_share[n]} /><Bar v={d.low_share[n]} soft /></div>
+                  </div>))}
+              </div>))}</div>}
+          {o.real.some((e) => e.m2.treatments) && <div>
+            <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Treatment focus mix (logged fertiliser)</div>
+            <div style={{ display: "grid", gap: 8 }}>{o.real.filter((e) => e.m2.treatments).map((e) => (
               <div key={e.id} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <b className="small" style={{ minWidth: 80 }}>{e.name}</b>
+                <b className="small" style={{ minWidth: 64 }}>{e.name}</b>
                 {e.m2.treatment_focus.map((t) => <span key={t.focus} className="badge outline">{t.focus} · {pctTxt(t.share)}</span>)}
                 <span className="small muted">of {fmt(e.m2.treatments)}</span>
-              </div>))}
-            {!o.real.some((e) => e.m2.treatments) && <span className="small muted">No treatments logged in real estates.</span>}
-          </div>
+              </div>))}</div>
+          </div>}
         </div>
       </section>
     </div>

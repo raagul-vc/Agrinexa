@@ -191,6 +191,13 @@ def _estate_card(db, e: Estate, settings) -> dict:
                "verified_inspections": hr["verified_tasks"], "hit_rate": hr["rate"], "hit_rate_n": hr["judged"]},
         "m5": {"edge_nodes": db.scalar(select(func.count(EdgeNode.id)).where(EdgeNode.estate_id == eid)) or 0},
         "pooling": pooling_status(db, e),
+        # Modules whose screens have data for this estate (used for the "Open" actions).
+        "open_modules": [m for m, ok in (
+            ("m1", bool(obs or tags) or e.data_class == "demo"),
+            ("m2", bool(monthly or annual or leaf_n or soil_n or treats)),
+            ("m3", bool(monthly or annual)),
+            ("m4", len(e.blocks) > 0),
+        ) if ok],
     }
 
 
