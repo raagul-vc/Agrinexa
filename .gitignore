@@ -24,6 +24,7 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
+data/
 
 # OS & Editor
 .DS_Store
