@@ -1,16 +1,17 @@
 """Train a Stage-2 Male vs Female oil palm inflorescence classifier on sorted crop folders.
 
-Expects directory structure created by extract_flower_crops.py + sort_sex_tool.py:
+Expects the crop folders created by import_roboflow_flowers.py (Roboflow Sawit Deteksi 2 v5 + hunch v1):
   <dataset>/
-    male/{train,val,test}/*.jpg
     female/{train,val,test}/*.jpg
-    (optional: other/{train,val,test}/*.jpg with --include-other)
+    male/{train,val,test}/*.jpg
+    male_dead/{train,val,test}/*.jpg
+    other/{train,val,test}/*.jpg
 
 Writes <runs>/<run-name>/:
   best_sex.pt, eval_sex.json, history.csv
 
 Usage:
-  C:/AgriNexaData/venv/Scripts/python.exe -I ml/feature1/train_sex.py
+  C:/AgriNexaData/venv/Scripts/python.exe -I ml/feature1/train_sex.py --classes female,male,male_dead,other
 """
 from __future__ import annotations
 
@@ -136,10 +137,10 @@ def _seed(s: int) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description="Train Stage-2 Male/Female flower classifier.")
     p.add_argument("--extra-data", type=Path, nargs="*", default=[],
-                   help="more crop roots merged split-by-split with --data (e.g. hand-sorted D1 crops)")
+                   help="more crop roots merged split-by-split with --data (e.g. future expert-reviewed estate crops)")
     p.add_argument("--external-splits", default="train,val,test",
                    help="which splits of --external to score (use 'test' when --external is also in --extra-data)")
-    p.add_argument("--data", type=Path, default=Path(os.getenv("AGRINEXA_SEX_DATA", "C:/AgriNexaData/datasets/d1_flower_sex_v1")))
+    p.add_argument("--data", type=Path, default=Path(os.getenv("AGRINEXA_SEX_DATA", "C:/AgriNexaData/datasets/flower_sex_v2")))
     p.add_argument("--out", type=Path, default=Path(os.getenv("AGRINEXA_SEX_RUN", "C:/AgriNexaData/runs/feature1/sex_classifier_v1")))
     p.add_argument("--epochs", type=int, default=15)
     p.add_argument("--batch", type=int, default=16)
@@ -180,7 +181,7 @@ def main() -> None:
     if len(ds_tr) < 10 or any(ds_tr.counts.get(c, 0) < 3 for c in ("male", "female")):
         raise SystemExit(
             f"Not enough sorted Male/Female training images in {args.data}. "
-            f"Current train counts: {ds_tr.counts}. Sort at least ~40+ Male and Female crops via ml/feature1/sort_sex_tool.py first."
+            f"Current train counts: {ds_tr.counts}. Build the crops with ml/feature1/import_roboflow_flowers.py first."
         )
     if len(ds_va) < 2:
         raise SystemExit(f"Need validation images in {args.data}/{{male,female}}/val (got {ds_va.counts}).")

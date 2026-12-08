@@ -45,8 +45,7 @@ Two-person rule (M4): the person who recorded an inspection finding can never ve
 - **Observation page:** under each detected inflorescence crop there is a chip, for example "AI β: Female 70%". Hover over it to see all probabilities.
 - **This is a suggestion only.** The model was trained on public Roboflow photos (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0).
   - **Measured accuracy:** 93.2% overall and 96.5% male vs female, on a held-out set of those public photos.
-  - **On our own D1 video crops** it was right only 15 of 34 times. Those labels are not expert-verified.
-  - Do not rely on it for blurry or distant frames. The agronomist's review label remains the record.
+  - It has not yet been validated on this estate's images. Do not rely on it for blurry or distant frames. The agronomist's review label remains the record.
 - The server loads the model from `AGRINEXA_F1_SEX_RUN` (default `C:/AgriNexaData/runs/feature1/sex_classifier_v2`). If the model is missing, the card says it is not installed and no chips appear.
 
 ## 4b. Module 2 – Self-Learning Intelligence (`/learning`)

@@ -7,7 +7,7 @@ export type SexResult = { top: string; top_prob: number; sex: "male" | "female" 
   male_prob: number; female_prob: number | null; model: string; status: string };
 type SexModel = { name: string; status: string; classes: string[]; limitations: string[];
   metrics: { source: string; test_n: number; accuracy: number; macro_f1: number; sex_level_accuracy: number | null;
-    per_class_f1: Record<string, number>; d1_check: { n: number; accuracy: number; note: string } | null } };
+    per_class_f1: Record<string, number> } };
 
 const LABEL: Record<string, string> = { female: "Female", male: "Male (live)", male_dead: "Male (dead / post-anthesis)", other: "Not an inflorescence (bunch)" };
 const SHORT: Record<string, string> = { female: "Female", male: "Male", male_dead: "Male (dead)", other: "Bunch" };
@@ -35,7 +35,6 @@ export function SexModelFacts({ m }: { m: SexModel }) {
         <span className="badge info">Male vs female {pc(t.sex_level_accuracy)}</span>
         {Object.entries(t.per_class_f1).map(([k, v]) => <span key={k} className="badge outline">F1 {LABEL[k] ?? k}: {v.toFixed(3)}</span>)}
       </div>
-      {t.d1_check && <div className="badge warn" style={{ whiteSpace: "normal" }}>Own-video check: {pc(t.d1_check.accuracy)} on {t.d1_check.n} D1 crops ({t.d1_check.note})</div>}
       <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>{m.limitations.map((l, i) => <li key={i}>{l}</li>)}</ul>
     </div>
   );

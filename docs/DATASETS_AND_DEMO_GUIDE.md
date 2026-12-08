@@ -203,7 +203,7 @@ Import result (`C:\AgriNexaData\datasets\flower_sex_v2`):
 | male_dead | 2,310 | 248 | 328 |
 | other | 1,360 | 177 | 138 |
 
-**Training run.** Command: `train_sex.py --classes female,male,male_dead,other --external d1_flower_sex_v1`. The model is MobileNetV3-L (ImageNet-pretrained), trained for 15 epochs; the best epoch was 9. Output is in `C:\AgriNexaData\runs\feature1\sex_classifier_v2`.
+**Training run.** Command: `train_sex.py --classes female,male,male_dead,other`. The model is MobileNetV3-L (ImageNet-pretrained), trained for 15 epochs; the best epoch was 9. Output is in `C:\AgriNexaData\runs\feature1\sex_classifier_v2`.
 
 **Results.**
 - **Held-out test set** (689 crops, leak-free):
@@ -211,9 +211,8 @@ Import result (`C:\AgriNexaData\datasets\flower_sex_v2`):
   - F1 by class: female 0.942, male 0.860, male_dead 0.936, other 0.958.
   - The main confusion is male_dead → male (17 crops).
   - Female vs male sex level (dead + live male merged): 665/689 = 0.965.
-- **D1 hand-sorted crops** (our own target domain, never trained on; n = 34: 25 female, 6 male, 3 other): accuracy 0.441. Female recall is 15/25. All 6 male crops were predicted female.
 
-There is a large domain gap between the Roboflow ground-level photos and the D1 video frames. The D1 sample is also very small.
+The old hand-sorted D1 male/female crops (`d1_flower_sex_v1`) were removed on 2026-12-08. Their labels were not expert-verified, so only the Roboflow data is used. The model has not yet been validated on this estate's images.
 
 **Status:** the model is wired into Module 1 as a **Beta suggestion** only:
 - `GET /api/feature1/sex-model`

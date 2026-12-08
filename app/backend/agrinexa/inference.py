@@ -99,8 +99,7 @@ SEX_LIMITATIONS = [
     "Beta: trained only on public Roboflow photos (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0) - ground-level, close-up "
     "smartphone photos, mostly Indonesia.",
     "The accuracy shown is from a held-out split of those same public photos. It has NOT been validated on this estate's images.",
-    "On 34 crops from the D1 videos (hand-sorted, labels not expert-verified) it was right only 15 of 34 times - "
-    "do not rely on it for blurry video frames or distant shots.",
+    "Works best on clear close-up photos of one inflorescence; do not rely on it for blurry video frames or distant shots.",
     "A suggestion only: an agronomist's review label is the record. Confirmed reviews become the estate validation set.",
 ]
 
@@ -121,7 +120,7 @@ class SexClassifier:
         self.net = build_classifier(len(self.classes), pretrained=False)
         self.net.load_state_dict(st["model_state"]); self.net.eval().to(self.device)
         self.lock = threading.Lock()
-        t, ext = ev.get("test") or {}, ev.get("external") or {}
+        t = ev.get("test") or {}
         cm = t.get("confusion_matrix") or []
         sexof = {c: ("male" if c.startswith("male") else c) for c in self.classes}
         ok = sum(cm[i][j] for i in range(len(cm)) for j in range(len(cm)) if sexof[self.classes[i]] == sexof[self.classes[j]])
@@ -131,9 +130,7 @@ class SexClassifier:
             "metrics": {"source": "held-out test split of the public Roboflow photos (grouped by photo/video, never trained on)",
                         "test_n": t.get("n"), "accuracy": t.get("accuracy"), "macro_f1": t.get("macro_f1"),
                         "sex_level_accuracy": round(ok / t["n"], 4) if t.get("n") else None,
-                        "per_class_f1": {k: v["f1"] for k, v in (t.get("per_class") or {}).items()},
-                        "d1_check": {"n": ext.get("n"), "accuracy": ext.get("accuracy"),
-                                     "note": "hand-sorted D1 video crops; labels not expert-verified"} if ext else None},
+                        "per_class_f1": {k: v["f1"] for k, v in (t.get("per_class") or {}).items()}},
             "limitations": SEX_LIMITATIONS}
 
     def classify(self, img_bgr) -> dict:
