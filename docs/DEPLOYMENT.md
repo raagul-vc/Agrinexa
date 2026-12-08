@@ -37,8 +37,17 @@ docker compose --profile postgres up --build -d
 
 ---
 
-## Step 3: Cloud PaaS Blueprints Included
+## Step 3: Render Free Tier (512 MB RAM, Zero Card) & Paid Cloud Blueprints
 
-- **Render:** Connect `raagul-vc/Agrinexa` to Render using [`render.yaml`](../render.yaml), attach the `1 GB` `/data` disk, and upload/sync your `C:\AgriNexaDeployData` contents to `/data`.
-- **Railway:** Connect `raagul-vc/Agrinexa` using [`railway.toml`](../railway.toml), mount a persistent volume at `/data`, set `AGRINEXA_DATA_DIR=/data` and `AGRINEXA_F1_MODEL_RUN=/data/runs/feature1/frcnn_mbv3_v4`.
+- **Render Free Tier (`plan: free` via [`render.yaml`](../render.yaml) + [`Dockerfile.render`](../Dockerfile.render)):**
+  1. Generate your lightweight tarball (`72.38 MB`, omits PyTorch & `best.pt`):
+     ```powershell
+     C:\AgriNexaData\venv\Scripts\python.exe app\scripts\export_deploy_bundle.py --lite --tar --out C:\AgriNexaDeployData\lite
+     ```
+     *(Tip: pass `--no-videos` for an ultra-small ~9 MB bundle keeping all 41 photos + thumbnails.)*
+  2. Upload `C:\AgriNexaDeployData\lite.tar.gz` to a private file host / unlisted pre-signed URL / Google Drive direct download link. *(Never commit `T1` data into a public repo.)*
+  3. On [Render Dashboard](https://dashboard.render.com/) -> **New + -> Blueprint** (or **Web Service**) -> select `raagul-vc/Agrinexa`. Render picks up [`render.yaml`](../render.yaml) (`Dockerfile.render`, `AGRINEXA_LOAD_MODEL=0`).
+  4. Paste the bundle URL into Render Environment Variable **`AGRINEXA_DATA_BUNDLE_URL`** (optional: without it, Render still boots to First-Run Setup so you can upload fresh CSVs).
+  5. Open `<your-app>.onrender.com` — all 48 existing M1 captures, M2/M3/M4/M5 analytics, and `/report` Executive Dossier work under 512 MB RAM!
+- **Render Paid / Railway / VPS (Full PyTorch Vision):** Switch `dockerfilePath` to `./Dockerfile`, set `AGRINEXA_LOAD_MODEL=1`, attach a `/data` volume (`>= 2 GB RAM`).
 - **Commercial Open-Meteo Weather:** Set `AGRINEXA_OPENMETEO_API_KEY` if deploying for commercial production use (the free Open-Meteo tier is non-commercial).

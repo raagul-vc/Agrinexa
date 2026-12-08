@@ -1,22 +1,22 @@
-# Render blueprint for AgriNexa (Docker runtime + 1 GB persistent disk at /data).
-# Requires a plan with >= 2 GB RAM (e.g., standard) when PyTorch Vision inference is enabled,
-# or set AGRINEXA_LOAD_MODEL=0 on smaller instances (Modules 2-5 + existing M1 captures still work).
+# Render Blueprint for AgriNexa (Free 512 MB tier in Lite mode using Dockerfile.render).
+# For full PyTorch Vision inference (2 GB+ paid plan), switch dockerfilePath to ./Dockerfile,
+# set plan: standard, AGRINEXA_LOAD_MODEL: "1", and attach a 1 GB disk at /data.
 services:
   - type: web
     name: agrinexa
     runtime: docker
-    plan: standard
+    dockerfilePath: ./Dockerfile.render
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: agrinexa-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: AGRINEXA_DATA_DIR
         value: /data
       - key: AGRINEXA_F1_MODEL_RUN
         value: /data/runs/feature1/frcnn_mbv3_v4
       - key: AGRINEXA_LOAD_MODEL
-        value: "1"
+        value: "0"
       - key: AGRINEXA_WEATHER
         value: "1"
+      # Optional: URL to a private agrinexa_bundle_lite.tar.gz to auto-populate /data on boot:
+      - key: AGRINEXA_DATA_BUNDLE_URL
+        sync: false
