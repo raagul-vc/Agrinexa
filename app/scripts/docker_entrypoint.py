@@ -15,11 +15,15 @@ def _maybe_fetch_bundle(data_dir: Path) -> None:
     if not url or db_path.exists():
         return
     data_dir.mkdir(parents=True, exist_ok=True)
+    headers = {}
+    tok = os.getenv("AGRINEXA_DATA_BUNDLE_TOKEN", "").strip()
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
     print(f"Downloading AgriNexa data bundle into {data_dir} ...", flush=True)
     with tempfile.NamedTemporaryFile(suffix=".tar.gz", delete=False) as tmp:
         tmp_path = Path(tmp.name)
     try:
-        with httpx.stream("GET", url, follow_redirects=True, timeout=180.0) as resp:
+        with httpx.stream("GET", url, headers=headers, follow_redirects=True, timeout=180.0) as resp:
             resp.raise_for_status()
             with tmp_path.open("wb") as out:
                 for chunk in resp.iter_bytes(1 << 16):
