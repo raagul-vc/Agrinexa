@@ -103,6 +103,27 @@ def eval_split(net: nn.Module, loader: DataLoader, device: torch.device, classes
     }
 
 
+def eval_external(net: nn.Module, root: Path, classes: list[str], tfm, device: torch.device, batch: int) -> dict:
+    """Evaluate on an independent labelled folder; also reports a sex-level score where male_dead counts as male."""
+    samples = []
+    for idx, c in enumerate(classes):
+        for split in ("train", "val", "test"):
+            d = root / c / split
+            if d.is_dir():
+                samples += [(p, idx) for p in sorted(d.iterdir()) if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
+    if not samples:
+        return {"root": str(root), "n": 0}
+    ds = CropSexDataset.__new__(CropSexDataset)
+    ds.samples, ds.tfm, ds.counts = samples, tfm, {}
+    out = eval_split(net, DataLoader(ds, batch_size=batch, shuffle=False), device, classes)
+    sex = {c: ("male" if c in ("male", "male_dead") else c) for c in classes}
+    cm = np.array(out["confusion_matrix"])
+    ok = sum(int(cm[i, j]) for i in range(len(classes)) for j in range(len(classes)) if sex[classes[i]] == sex[classes[j]])
+    out["sex_level_accuracy"] = round(ok / int(cm.sum()), 4) if cm.sum() else None
+    out["root"] = str(root)
+    return out
+
+
 def _seed(s: int) -> None:
     random.seed(s)
     np.random.seed(s)
@@ -120,10 +141,17 @@ def main() -> None:
     p.add_argument("--include-other", action="store_true")
     p.add_argument("--no-pretrained", action="store_true")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--classes", default=None,
+                   help="comma list of class folders, e.g. female,male,male_dead,other (overrides --include-other)")
+    p.add_argument("--external", type=Path, default=None,
+                   help="extra hand-labelled crop folder <dir>/<class>/<any split>/*.jpg evaluated after training (never trained on)")
     args = p.parse_args()
 
     _seed(args.seed)
-    classes = ["male", "female", "other"] if args.include_other else ["male", "female"]
+    if args.classes:
+        classes = [c.strip() for c in args.classes.split(",") if c.strip()]
+    else:
+        classes = ["male", "female", "other"] if args.include_other else ["male", "female"]
 
     train_tfm = transforms.Compose([
         transforms.RandomResizedCrop(args.img_size, scale=(0.75, 1.0)),
@@ -142,7 +170,7 @@ def main() -> None:
     ds_va = CropSexDataset(args.data, "val", classes, eval_tfm)
     ds_te = CropSexDataset(args.data, "test", classes, eval_tfm)
 
-    if len(ds_tr) < 10 or any(ds_tr.counts[c] < 3 for c in ("male", "female")):
+    if len(ds_tr) < 10 or any(ds_tr.counts.get(c, 0) < 3 for c in ("male", "female")):
         raise SystemExit(
             f"Not enough sorted Male/Female training images in {args.data}. "
             f"Current train counts: {ds_tr.counts}. Sort at least ~40+ Male and Female crops via ml/feature1/sort_sex_tool.py first."
@@ -202,6 +230,8 @@ def main() -> None:
         "val": eval_split(net, va_loader, device, classes),
         "test": eval_split(net, te_loader, device, classes) if te_loader else None,
     }
+    if args.external:
+        summary["external"] = eval_external(net, args.external, classes, eval_tfm, device, args.batch)
     (args.out / "eval_sex.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     with (args.out / "history.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["epoch", "train_loss", "val_acc", "val_macro_f1"])

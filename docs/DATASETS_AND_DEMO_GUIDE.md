@@ -170,3 +170,47 @@ copy C:\AgriNexaData\agrinexa.db C:\AgriNexaData\demo_copy.db
 set AGRINEXA_DB_URL=sqlite:///C:/AgriNexaData/demo_copy.db
 C:\AgriNexaData\venv\Scripts\python.exe -m uvicorn --app-dir app\backend agrinexa.main:app --port 8601
 ```
+
+## Stage-2 Male/Female inflorescence classifier (Roboflow sources, 2026-12-08)
+
+**Sources** (both CC BY 4.0; attribution required):
+- *Sawit Deteksi 2* v5 by Ardhabiilimh: https://universe.roboflow.com/ardhabiilimh/sawit-deteksi-2/dataset/5 (1,496 images, instance segmentation)
+- *hunch* v1: https://universe.roboflow.com/arvinds-workspace-vovmz/hunch/dataset/1 (4,422 images, 2x augmented, 640x640)
+
+Both datasets use the same 5 classes. They map to this project's classes as follows:
+- *bunga betina* → `female`
+- *bunga jantan hidup* → `male`
+- *bunga jantan mati* → `male_dead`
+- *tandan matang* / *tandan mentah* (ripe / unripe bunch) → `other`. The `other` class is capped at the female count in each split.
+
+Raw exports are kept in `C:\AgriNexaData\datasets\roboflow_raw\`. They are not in git.
+
+**Why we re-split.** The published hunch split leaks data. It contains augmented copies, 211 of its photos appear in more than one of train/valid/test, and about 226 photos are shared with Sawit Deteksi 2. `ml/feature1/import_roboflow_flowers.py` fixes this:
+- **Grouping.** Images are grouped by source-file stem (across both datasets) and by a 64-bit pixel dHash (distance ≤ 3). Consecutive video frames therefore fall in one group.
+- **Splitting.** Each whole group goes to one split: 70/15/15 by a stable hash.
+- **Duplicates.** Pixel near-duplicates are dropped.
+- **Val/test cleanup.** Val and test keep only one copy per photo.
+
+Import result (`C:\AgriNexaData\datasets\flower_sex_v2`):
+- Input: 5,918 files in 2,120 groups.
+- Dropped: 1,900 pixel duplicates and 347 augmented copies from val/test.
+- Crops per class (train / val / test):
+
+| Class | Train | Val | Test |
+|---|---|---|---|
+| female | 1,360 | 177 | 138 |
+| male | 658 | 40 | 85 |
+| male_dead | 2,310 | 248 | 328 |
+| other | 1,360 | 177 | 138 |
+
+**Training run.** Command: `train_sex.py --classes female,male,male_dead,other --external d1_flower_sex_v1`. The model is MobileNetV3-L (ImageNet-pretrained), trained for 15 epochs; the best epoch was 9. Output is in `C:\AgriNexaData\runs\feature1\sex_classifier_v2`.
+
+**Results.**
+- **Held-out test set** (689 crops, leak-free):
+  - Accuracy 0.932, macro-F1 0.924.
+  - F1 by class: female 0.942, male 0.860, male_dead 0.936, other 0.958.
+  - The main confusion is male_dead → male (17 crops).
+  - Female vs male sex level (dead + live male merged): 665/689 = 0.965.
+- **D1 hand-sorted crops** (our own target domain, never trained on; n = 34: 25 female, 6 male, 3 other): accuracy 0.441. Female recall is 15/25. All 6 male crops were predicted female.
+
+There is a large domain gap between the Roboflow ground-level photos and the D1 video frames. The D1 sample is also very small. **This model is not yet wired into Module 1.** Before it can be used on D1/estate imagery, more D1 crops must be sorted (`sort_sex_tool.py`) for fine-tuning and evaluation.
