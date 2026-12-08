@@ -47,7 +47,7 @@ Two-person rule (M4): the person who recorded an inspection finding can never ve
   - **Measured accuracy:** 93.2% overall and 96.5% male vs female, on a held-out set of those public photos.
   - **On our own D1 video crops** it was right only 15 of 34 times. Those labels are not expert-verified.
   - Do not rely on it for blurry or distant frames. The agronomist's review label remains the record.
-- The server loads the model from `AGRINEXA_F1_SEX_RUN` (default `C:\AgriNexaDataunseature1\sex_classifier_v2`). If the model is missing, the card says it is not installed and no chips appear.
+- The server loads the model from `AGRINEXA_F1_SEX_RUN` (default `C:/AgriNexaData/runs/feature1/sex_classifier_v2`). If the model is missing, the card says it is not installed and no chips appear.
 
 ## 4b. Module 2 – Self-Learning Intelligence (`/learning`)
 | Task | Where | Notes |
