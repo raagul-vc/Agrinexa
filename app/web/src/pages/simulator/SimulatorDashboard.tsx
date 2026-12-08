@@ -199,20 +199,20 @@ export default function SimulatorDashboard() {
             </> : <>
               <Slider icon={<CloudRain size={14} />} label="Rainfall change" unit="%" value={params.rain_delta_pct} min={-90} max={150} step={5} signedValue
                 onChange={(v) => set({ rain_delta_pct: v })}
-                hint={rain ? `Observed monthly rain ${fmt(rain.min)}–${fmt(rain.max)} mm (median ${fmt(rain.median)}).` : "No weather history for this estate."} />
-              <Slider icon={<Leaf size={14} />} label="DRIS NBI shift (nutrient imbalance)" unit="" value={params.nbi_delta} min={-100} max={100} step={1} signedValue
-                onChange={(v) => set({ nbi_delta: v, leaf_refresh: v !== 0 || params.leaf_refresh })}
-                hint={nbi ? `Lower is better balanced. Observed NBI ${fmt(nbi.min, 1)}–${fmt(nbi.max, 1)}.` : "No leaf samples: no effect."} />
+                hint={rain ? `Normal estate range: ${fmt(rain.min)}–${fmt(rain.max)} mm/mo.` : "No weather history for this estate."} />
+              <Slider icon={<Leaf size={14} />} label="Leaf nutrition improvement" unit="DRIS" value={-params.nbi_delta} min={-100} max={100} step={1} signedValue
+                onChange={(v) => set({ nbi_delta: -v, leaf_refresh: v !== 0 || params.leaf_refresh })}
+                hint={nbi ? "Positive = better balanced (lowers DRIS imbalance)." : "No leaf samples: no effect."} />
               <Slider icon={<BarChart3 size={14} />} label="Horizon" unit="months" value={params.horizon_months} min={1} max={c.max_horizon} step={1}
                 onChange={(v) => set({ horizon_months: v })} />
             </>}
-            <Slider icon={<Tractor size={14} />} label="Harvest round recovery (operational)" unit="%" value={params.harvest_recovery_pct} min={80} max={108} step={1}
-              onChange={(v) => set({ harvest_recovery_pct: v })} hint="Post-model multiplier, shown separately from the ML forecast." />
+            <Slider icon={<Tractor size={14} />} label="Harvest recovery (operational)" unit="%" value={params.harvest_recovery_pct} min={80} max={108} step={1}
+              onChange={(v) => set({ harvest_recovery_pct: v })} hint="Bunches harvested on time (<100% = delayed rounds, separate from ML)." />
           </div>
           {!annual && params.nbi_delta !== 0 && (
             <label className="small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input type="checkbox" checked={params.leaf_refresh} onChange={(e) => set({ leaf_refresh: e.target.checked })} />
-              Treat as a fresh leaf analysis after the fertiliser / foliar action (resets leaf-sample age)
+              Count as fresh leaf test after fertiliser action (resets sample age)
             </label>
           )}
         </div>
