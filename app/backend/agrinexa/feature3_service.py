@@ -395,7 +395,7 @@ def _validate(p: dict, mode: str) -> dict:
     }
     limits = {"horizon_months": (1, 6), "rain_delta_pct": (-90, 200), "target_rain_mm": (0, 1500),
               "water_deficit_mm": (-1500, 0), "fert_kg_per_palm": (0, 15), "fert_delta_pct": (-100, 200),
-              "nbi_delta": (-300, 300), "harvest_recovery_pct": (80, 108)}
+              "nbi_delta": (-300, 300), "harvest_recovery_pct": (80, 100)}
     for k, (lo, hi) in limits.items():
         v = out[k]
         if v is not None and not (lo <= float(v) <= hi):

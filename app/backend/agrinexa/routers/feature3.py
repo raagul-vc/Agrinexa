@@ -21,7 +21,7 @@ class SimParams(BaseModel):
     fert_delta_pct: float = Field(default=0.0, ge=-100, le=200)
     nbi_delta: float = Field(default=0.0, ge=-300, le=300)
     leaf_refresh: bool = False
-    harvest_recovery_pct: float = Field(default=100.0, ge=80, le=108)
+    harvest_recovery_pct: float = Field(default=100.0, ge=80, le=100)
 
 
 class ScenarioIn(SimParams):

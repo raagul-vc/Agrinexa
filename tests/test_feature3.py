@@ -219,6 +219,7 @@ def test_scenarios_crud_and_validation(f3_env):
     assert c.post("/api/feature3/simulate", json={"estate_id": 99999}, headers=hdr["field1"]).status_code == 404
     assert c.post("/api/feature3/simulate", json={"estate_id": mid, "block_id": e["ablocks"][0]["id"]}, headers=hdr["field1"]).status_code == 404
     assert c.post("/api/feature3/simulate", json={"estate_id": mid, "harvest_recovery_pct": 120}, headers=hdr["field1"]).status_code == 422
+    assert c.post("/api/feature3/simulate", json={"estate_id": mid, "harvest_recovery_pct": 101}, headers=hdr["field1"]).status_code == 422
     assert c.post("/api/feature3/simulate", json={"estate_id": mid, "horizon_months": 7}, headers=hdr["field1"]).status_code == 422
     r = c.post("/api/feature3/simulate", json={"estate_id": e["empty"]["id"]}, headers=hdr["field1"])
     assert r.status_code == 422 and "Module 2" in r.json()["detail"]

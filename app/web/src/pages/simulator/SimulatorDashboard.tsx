@@ -206,7 +206,7 @@ export default function SimulatorDashboard() {
               <Slider icon={<BarChart3 size={14} />} label="Horizon" unit="months" value={params.horizon_months} min={1} max={c.max_horizon} step={1}
                 onChange={(v) => set({ horizon_months: v })} />
             </>}
-            <Slider icon={<Tractor size={14} />} label="Harvest recovery (operational)" unit="%" value={params.harvest_recovery_pct} min={80} max={108} step={1}
+            <Slider icon={<Tractor size={14} />} label="Harvest recovery (operational)" unit="%" value={params.harvest_recovery_pct} min={80} max={100} step={1}
               onChange={(v) => set({ harvest_recovery_pct: v })} hint="Bunches harvested on time (<100% = delayed rounds, separate from ML)." />
           </div>
           {!annual && params.nbi_delta !== 0 && (
