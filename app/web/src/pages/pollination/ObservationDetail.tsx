@@ -5,6 +5,7 @@ import { api, blobUrl, type Observation } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, human, pct } from "../../ui";
 import { WeatherCard } from "../../Weather";
+import { SexChip } from "./SexCheck";
 
 function Viewer({ o }: { o: Observation }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -80,6 +81,7 @@ export default function ObservationDetail() {
               <div className="meta"><b>#{i + 1}</b><span className="muted">{pct(d.score)} confidence</span></div>
               <div style={{ padding: "0 10px 10px" }}>{d.reviews.length ? d.reviews.map((r, j) => <span key={j} className="badge good" style={{ marginRight: 4 }}>{human(r.label)}</span>)
                 : <span className="badge outline">Not reviewed</span>}</div>
+              <div style={{ padding: "0 10px 10px" }}><SexChip detId={d.id} /></div>
             </div>))}</div>
         )}
       </Card>

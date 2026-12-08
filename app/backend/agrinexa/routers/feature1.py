@@ -219,6 +219,50 @@ def block_summary(estate_id: int, days: int | None = Query(default=None, ge=1, l
             "days": days, "layout": "schematic", "blocks": rows}
 
 
+@router.get("/sex-model")
+def sex_model(request: Request, user=Depends(current_user)):
+    clf = getattr(request.app.state, "sex_classifier", None)
+    if clf is None:
+        raise HTTPException(503, "male/female classifier not loaded")
+    return clf.info
+
+
+def _sex_clf(request: Request):
+    clf = getattr(request.app.state, "sex_classifier", None)
+    if clf is None:
+        raise HTTPException(503, "male/female classifier not loaded")
+    return clf
+
+
+@router.get("/detections/{det_id}/sex")
+def detection_sex(det_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
+    """Beta suggestion for one detected inflorescence crop. Read-only: nothing is stored."""
+    import cv2
+    clf = _sex_clf(request)
+    d = db.get(Detection, det_id)
+    if d is None:
+        raise HTTPException(404, "detection not found")
+    img = cv2.imread(str(request.app.state.settings.data_dir / d.crop_path))
+    if img is None:
+        raise HTTPException(404, "crop image missing")
+    return {"detection_id": det_id, **clf.classify(img), "model": clf.info["name"], "status": clf.info["status"]}
+
+
+@router.post("/sex-classify")
+def sex_classify(request: Request, file: UploadFile = File(...), user=Depends(current_user)):
+    """Beta: classify a close-up photo of ONE inflorescence. The photo is not saved."""
+    import cv2
+    import numpy as np
+    clf = _sex_clf(request)
+    raw = file.file.read(15 * 1024 * 1024 + 1)
+    if len(raw) > 15 * 1024 * 1024:
+        raise HTTPException(413, "photo larger than 15 MB")
+    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) if raw else None
+    if img is None:
+        raise HTTPException(400, "not a readable image (use JPG or PNG)")
+    return {**clf.classify(img), "model": clf.info["name"], "status": clf.info["status"]}
+
+
 @router.get("/detections/{det_id}/crop")
 def get_crop(det_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
     d = db.get(Detection, det_id)

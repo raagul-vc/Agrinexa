@@ -40,6 +40,15 @@ Two-person rule (M4): the person who recorded an inspection finding can never ve
 | Reports | **Reports** | Choose the period → **Print / Save PDF** for managers, or **Blocks (Excel)** / **Captures (Excel)** downloads. |
 | Improve the AI (admin) | Avatar menu → **AI models** → *Learn from expert reviews* | Shows how many expert-verified photos are usable (50 needed). **Start retraining** builds a *candidate* model (1–2 h). Compare it with the live model on the same tests, then **Review & activate**. You can roll back to an earlier version the same way. |
 
+## 4a. Male / female check (Beta, Module 1)
+- **Capture page → "Male / female check":** upload a close-up photo of ONE inflorescence. You get Female / Male (live) / Male (dead) / Bunch with probabilities. The photo is **not saved**.
+- **Observation page:** under each detected inflorescence crop there is a chip, for example "AI β: Female 70%". Hover over it to see all probabilities.
+- **This is a suggestion only.** The model was trained on public Roboflow photos (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0).
+  - **Measured accuracy:** 93.2% overall and 96.5% male vs female, on a held-out set of those public photos.
+  - **On our own D1 video crops** it was right only 15 of 34 times. Those labels are not expert-verified.
+  - Do not rely on it for blurry or distant frames. The agronomist's review label remains the record.
+- The server loads the model from `AGRINEXA_F1_SEX_RUN` (default `C:\AgriNexaDataunseature1\sex_classifier_v2`). If the model is missing, the card says it is not installed and no chips appear.
+
 ## 4b. Module 2 – Self-Learning Intelligence (`/learning`)
 | Task | Where | Notes |
 |---|---|---|

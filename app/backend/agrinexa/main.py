@@ -80,6 +80,14 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
             except Exception:
                 log.exception("model could not be loaded - analysis endpoints will return 503")
         app.state.detector = det; app.state.worker = None
+        if not hasattr(app.state, "sex_classifier"):
+            app.state.sex_classifier = None
+            if settings.load_model and (settings.sex_model_run / "best_sex.pt").exists():
+                try:
+                    from .inference import SexClassifier
+                    app.state.sex_classifier = SexClassifier(settings.sex_model_run, settings.ml_dir)
+                except Exception:
+                    log.exception("male/female classifier could not be loaded - sex endpoints will return 503")
         if det is not None:
             from .worker import Worker
             app.state.worker = Worker(app.state.sessionmaker, settings, det,

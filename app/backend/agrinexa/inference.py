@@ -95,6 +95,62 @@ class TorchFlowerDetector(FlowerDetector):
         return res
 
 
+SEX_LIMITATIONS = [
+    "Beta: trained only on public Roboflow photos (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0) - ground-level, close-up "
+    "smartphone photos, mostly Indonesia.",
+    "The accuracy shown is from a held-out split of those same public photos. It has NOT been validated on this estate's images.",
+    "On 34 crops from the D1 videos (hand-sorted, labels not expert-verified) it was right only 15 of 34 times - "
+    "do not rely on it for blurry video frames or distant shots.",
+    "A suggestion only: an agronomist's review label is the record. Confirmed reviews become the estate validation set.",
+]
+
+
+class SexClassifier:
+    """Stage-2 male / female inflorescence classifier (MobileNetV3-L) over a cropped inflorescence image."""
+
+    def __init__(self, run_dir: Path, ml_dir: Path):
+        import torch
+        if str(ml_dir) not in sys.path:
+            sys.path.insert(0, str(ml_dir))
+        from train_sex import build_classifier  # noqa: E402  (ml/feature1/train_sex.py)
+        ckpt = run_dir / "best_sex.pt"
+        ev = json.loads((run_dir / "eval_sex.json").read_text(encoding="utf-8"))
+        st = torch.load(ckpt, map_location="cpu", weights_only=False)
+        self.torch, self.classes, self.size = torch, list(st["classes"]), int(st["img_size"])
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.net = build_classifier(len(self.classes), pretrained=False)
+        self.net.load_state_dict(st["model_state"]); self.net.eval().to(self.device)
+        self.lock = threading.Lock()
+        t, ext = ev.get("test") or {}, ev.get("external") or {}
+        cm = t.get("confusion_matrix") or []
+        sexof = {c: ("male" if c.startswith("male") else c) for c in self.classes}
+        ok = sum(cm[i][j] for i in range(len(cm)) for j in range(len(cm)) if sexof[self.classes[i]] == sexof[self.classes[j]])
+        self.info = {
+            "name": f"feature1-sex-{run_dir.name}-e{st['epoch']}", "status": "beta",
+            "checkpoint_sha256": hashlib.sha256(ckpt.read_bytes()).hexdigest(), "classes": self.classes,
+            "metrics": {"source": "held-out test split of the public Roboflow photos (grouped by photo/video, never trained on)",
+                        "test_n": t.get("n"), "accuracy": t.get("accuracy"), "macro_f1": t.get("macro_f1"),
+                        "sex_level_accuracy": round(ok / t["n"], 4) if t.get("n") else None,
+                        "per_class_f1": {k: v["f1"] for k, v in (t.get("per_class") or {}).items()},
+                        "d1_check": {"n": ext.get("n"), "accuracy": ext.get("accuracy"),
+                                     "note": "hand-sorted D1 video crops; labels not expert-verified"} if ext else None},
+            "limitations": SEX_LIMITATIONS}
+
+    def classify(self, img_bgr) -> dict:
+        torch = self.torch
+        x = cv2.resize(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB), (self.size, self.size)).astype(np.float32) / 255.0
+        x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+        t = torch.from_numpy(x).permute(2, 0, 1).unsqueeze(0).to(self.device)
+        with self.lock, torch.no_grad():
+            p = torch.softmax(self.net(t), dim=1)[0].cpu().numpy()
+        probs = {c: round(float(p[i]), 4) for i, c in enumerate(self.classes)}
+        top = max(probs, key=probs.get)
+        male = sum(v for k, v in probs.items() if k.startswith("male"))
+        return {"top": top, "top_prob": probs[top], "probs": probs,
+                "sex": "other" if top == "other" else ("male" if top.startswith("male") else "female"),
+                "male_prob": round(male, 4), "female_prob": probs.get("female")}
+
+
 def analyse_image(detector: FlowerDetector, img):
     thr = detector.info.settings["image_score_threshold"]
     b, s = detector.detect([img])[0]

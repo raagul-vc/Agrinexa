@@ -4,6 +4,7 @@ import { Camera, FileVideo, ImagePlus, Loader2, Trash2, UploadCloud } from "luci
 import { api } from "../../api";
 import { useEstate, useToast } from "../../state";
 import { Card, Empty, PageHead } from "../../ui";
+import SexCheckCard from "./SexCheck";
 
 const MAX_MB = 200;
 
@@ -96,6 +97,7 @@ export default function Capture() {
         <div className="actions"><button className="btn primary lg" disabled={!file || !blockId || busy} onClick={submit}>
           {busy ? <Loader2 size={17} className="spin" /> : <UploadCloud size={17} />}{busy ? "Uploading…" : "Upload and analyse"}</button></div>
       </div>
+      <SexCheckCard />
     </div>
   );
 }

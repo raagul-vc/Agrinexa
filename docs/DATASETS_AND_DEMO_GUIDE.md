@@ -213,4 +213,11 @@ Import result (`C:\AgriNexaData\datasets\flower_sex_v2`):
   - Female vs male sex level (dead + live male merged): 665/689 = 0.965.
 - **D1 hand-sorted crops** (our own target domain, never trained on; n = 34: 25 female, 6 male, 3 other): accuracy 0.441. Female recall is 15/25. All 6 male crops were predicted female.
 
-There is a large domain gap between the Roboflow ground-level photos and the D1 video frames. The D1 sample is also very small. **This model is not yet wired into Module 1.** Before it can be used on D1/estate imagery, more D1 crops must be sorted (`sort_sex_tool.py`) for fine-tuning and evaluation.
+There is a large domain gap between the Roboflow ground-level photos and the D1 video frames. The D1 sample is also very small.
+
+**Status:** the model is wired into Module 1 as a **Beta suggestion** only:
+- `GET /api/feature1/sex-model`
+- `GET /api/feature1/detections/{id}/sex`
+- `POST /api/feature1/sex-classify`
+
+It runs read-only and stores nothing. It always shows the metric source and these limitations. Estate validation must come from agronomist review labels (male/female inflorescence) on real captures.

@@ -212,3 +212,40 @@ def test_patch_user_and_self_guard(env):
     assert c.get("/api/auth/me", headers=hdr["field1"]).status_code == 401
     assert c.patch(f"/api/users/{field['id']}", json={"active": True, "role": "agronomist"}, headers=hdr["admin1"]).json()["role"] == "agronomist"
     assert c.patch(f"/api/users/{field['id']}", json={"active": False}, headers=hdr["agro1"]).status_code == 403
+
+
+class FakeSexClassifier:
+    info = {"name": "fake-sex-v0", "status": "beta", "classes": ["female", "male", "male_dead", "other"],
+            "metrics": {"source": "fake"}, "limitations": ["test"]}
+
+    def classify(self, img):
+        assert img is not None and img.ndim == 3
+        return {"top": "female", "top_prob": 0.8, "probs": {"female": 0.8, "male": 0.1, "male_dead": 0.05, "other": 0.05},
+                "sex": "female", "male_prob": 0.15, "female_prob": 0.8}
+
+
+def test_sex_classifier_endpoints(tmp_path):
+    s = Settings(data_dir=tmp_path / "data", db_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}", load_model=False)
+    app = create_app(s, detector=FakeDetector())
+    app.state.manual_worker = True
+    with TestClient(app) as c:
+        with app.state.sessionmaker() as db:
+            db.add(User(username="admin1", password_hash=hash_password(PW), role="admin")); db.commit()
+        hdr = {"Authorization": f"Bearer {c.post('/api/auth/login', json={'username': 'admin1', 'password': PW}).json()['token']}"}
+        # not loaded -> 503, never a made-up answer
+        assert c.get("/api/feature1/sex-model", headers=hdr).status_code == 503
+        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")}).status_code == 503
+        app.state.sex_classifier = FakeSexClassifier()
+        assert c.get("/api/feature1/sex-model").status_code == 401
+        assert c.get("/api/feature1/sex-model", headers=hdr).json()["status"] == "beta"
+        r = c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")})
+        assert r.status_code == 200 and r.json()["sex"] == "female" and r.json()["model"] == "fake-sex-v0"
+        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", b"not an image", "image/jpeg")}).status_code == 400
+        est = c.post("/api/estates", json={"name": "Test Estate", "data_class": "test"}, headers=hdr).json()
+        blk = c.post(f"/api/estates/{est['id']}/blocks", json={"code": "T01"}, headers=hdr).json()
+        obs = upload(c, hdr, est, blk).json()
+        app.state.worker.drain()
+        det = c.get(f"/api/feature1/observations/{obs['id']}", headers=hdr).json()["detections"][0]
+        r = c.get(f"/api/feature1/detections/{det['id']}/sex", headers=hdr)
+        assert r.status_code == 200 and r.json()["detection_id"] == det["id"] and r.json()["status"] == "beta"
+        assert c.get("/api/feature1/detections/999999/sex", headers=hdr).status_code == 404
