@@ -35,18 +35,19 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 class CropSexDataset(Dataset):
     """Loads (image_path, class_idx) samples from <root>/<class>/<split>/*.jpg."""
 
-    def __init__(self, root: Path, split: str, classes: list[str], tfm):
+    def __init__(self, root: Path | list[Path], split: str, classes: list[str], tfm):
         self.samples: list[tuple[Path, int]] = []
         self.counts = {c: 0 for c in classes}
         self.tfm = tfm
-        for idx, cls_name in enumerate(classes):
-            d = root / cls_name / split
-            if not d.exists():
-                continue
-            files = sorted(p for p in d.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
-            self.counts[cls_name] = len(files)
-            for p in files:
-                self.samples.append((p, idx))
+        for r in (root if isinstance(root, list) else [root]):
+            for idx, cls_name in enumerate(classes):
+                d = r / cls_name / split
+                if not d.exists():
+                    continue
+                files = sorted(p for p in d.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
+                self.counts[cls_name] += len(files)
+                for p in files:
+                    self.samples.append((p, idx))
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -103,11 +104,12 @@ def eval_split(net: nn.Module, loader: DataLoader, device: torch.device, classes
     }
 
 
-def eval_external(net: nn.Module, root: Path, classes: list[str], tfm, device: torch.device, batch: int) -> dict:
+def eval_external(net: nn.Module, root: Path, classes: list[str], tfm, device: torch.device, batch: int,
+                  splits: tuple[str, ...] = ("train", "val", "test")) -> dict:
     """Evaluate on an independent labelled folder; also reports a sex-level score where male_dead counts as male."""
     samples = []
     for idx, c in enumerate(classes):
-        for split in ("train", "val", "test"):
+        for split in splits:
             d = root / c / split
             if d.is_dir():
                 samples += [(p, idx) for p in sorted(d.iterdir()) if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
@@ -121,6 +123,7 @@ def eval_external(net: nn.Module, root: Path, classes: list[str], tfm, device: t
     ok = sum(int(cm[i, j]) for i in range(len(classes)) for j in range(len(classes)) if sex[classes[i]] == sex[classes[j]])
     out["sex_level_accuracy"] = round(ok / int(cm.sum()), 4) if cm.sum() else None
     out["root"] = str(root)
+    out["splits"] = list(splits)
     return out
 
 
@@ -132,6 +135,10 @@ def _seed(s: int) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Train Stage-2 Male/Female flower classifier.")
+    p.add_argument("--extra-data", type=Path, nargs="*", default=[],
+                   help="more crop roots merged split-by-split with --data (e.g. hand-sorted D1 crops)")
+    p.add_argument("--external-splits", default="train,val,test",
+                   help="which splits of --external to score (use 'test' when --external is also in --extra-data)")
     p.add_argument("--data", type=Path, default=Path(os.getenv("AGRINEXA_SEX_DATA", "C:/AgriNexaData/datasets/d1_flower_sex_v1")))
     p.add_argument("--out", type=Path, default=Path(os.getenv("AGRINEXA_SEX_RUN", "C:/AgriNexaData/runs/feature1/sex_classifier_v1")))
     p.add_argument("--epochs", type=int, default=15)
@@ -166,9 +173,9 @@ def main() -> None:
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])
 
-    ds_tr = CropSexDataset(args.data, "train", classes, train_tfm)
-    ds_va = CropSexDataset(args.data, "val", classes, eval_tfm)
-    ds_te = CropSexDataset(args.data, "test", classes, eval_tfm)
+    ds_tr = CropSexDataset([args.data, *args.extra_data], "train", classes, train_tfm)
+    ds_va = CropSexDataset([args.data, *args.extra_data], "val", classes, eval_tfm)
+    ds_te = CropSexDataset([args.data, *args.extra_data], "test", classes, eval_tfm)
 
     if len(ds_tr) < 10 or any(ds_tr.counts.get(c, 0) < 3 for c in ("male", "female")):
         raise SystemExit(
@@ -231,7 +238,8 @@ def main() -> None:
         "test": eval_split(net, te_loader, device, classes) if te_loader else None,
     }
     if args.external:
-        summary["external"] = eval_external(net, args.external, classes, eval_tfm, device, args.batch)
+        summary["external"] = eval_external(net, args.external, classes, eval_tfm, device, args.batch,
+                                           tuple(s.strip() for s in args.external_splits.split(",") if s.strip()))
     (args.out / "eval_sex.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     with (args.out / "history.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["epoch", "train_loss", "val_acc", "val_macro_f1"])

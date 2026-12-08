@@ -153,6 +153,23 @@ class DatasetStore:
             reader = csv.DictReader(f)
             self.fields = reader.fieldnames or []
             self.rows = list(reader)
+        if self.reconcile():
+            self._save()
+
+    def reconcile(self) -> int:
+        """Make manifest labels match where each crop file actually is on disk (files may have been moved by hand
+        or by an older run whose manifest write was lost). Returns the number of rows corrected."""
+        fixed = 0
+        for r in self.rows:
+            if (self.root / r["rel_path"]).exists():
+                continue
+            for lab in ("unsorted", *VALID_CLASSES):
+                rel = Path(lab) / r["split"] / f"{r['crop_id']}.jpg"
+                if (self.root / rel).exists():
+                    r["label"], r["rel_path"] = lab, rel.as_posix()
+                    fixed += 1
+                    break
+        return fixed
 
     def _save(self) -> None:
         tmp = self.manifest_path.with_suffix(".csv.tmp")

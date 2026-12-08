@@ -128,3 +128,19 @@ def test_roboflow_import_groups_duplicates_and_maps_classes(tmp_path: Path) -> N
         raise AssertionError("must refuse to overwrite a non-empty output")
     except SystemExit:
         pass
+
+
+def test_sort_store_reconciles_manifest_with_disk(tmp_path: Path) -> None:
+    root = tmp_path / "ds"
+    _make_img(root / "female" / "train" / "c1.jpg", (10, 10, 10))      # moved on disk, manifest still says unsorted
+    _make_img(root / "unsorted" / "val" / "c2.jpg", (20, 20, 20))
+    with (root / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["crop_id", "split", "label", "rel_path"])
+        w.writeheader()
+        w.writerow({"crop_id": "c1", "split": "train", "label": "unsorted", "rel_path": "unsorted/train/c1.jpg"})
+        w.writerow({"crop_id": "c2", "split": "val", "label": "unsorted", "rel_path": "unsorted/val/c2.jpg"})
+    st = DatasetStore(root).state()
+    assert st["counts"] == {"unsorted": 1, "male": 0, "female": 1, "other": 0}
+    assert st["next"]["crop_id"] == "c2"
+    rows = list(csv.DictReader((root / "manifest.csv").open(encoding="utf-8")))
+    assert rows[0]["label"] == "female" and rows[0]["rel_path"] == "female/train/c1.jpg"
