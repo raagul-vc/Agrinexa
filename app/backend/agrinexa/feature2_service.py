@@ -168,6 +168,20 @@ def _apply_interval(val: float | None, iv: dict | None) -> tuple[float | None, f
     return round(max(0.0, val + min(iv["low"], 0.0)), 3), round(max(0.0, val + max(iv["high"], 0.0)), 3)
 
 
+def resolve_run_dir(mv: ModelVersion | None, expected_file: str, default_dir: Path) -> Path:
+    """Resolve model run folder cleanly across hosts (handles Windows <-> Linux DB portability)."""
+    if mv and mv.run_dir:
+        cand = Path(mv.run_dir)
+        if (cand / expected_file).exists():
+            return cand
+        leaf = mv.run_dir.replace("\\", "/").rstrip("/").split("/")[-1]
+        if leaf:
+            sibling = default_dir.parent / leaf
+            if (sibling / expected_file).exists():
+                return sibling
+    return default_dir
+
+
 def load_active_f2_model(db, settings) -> tuple[ModelVersion | None, dict | None, dict | None]:
     """Return (ModelVersion, ridge_artifact_dict, peer_curves_dict) for the active Feature 2 model."""
     mv = db.scalar(
@@ -176,7 +190,8 @@ def load_active_f2_model(db, settings) -> tuple[ModelVersion | None, dict | None
                ~ModelVersion.name.like(f"{ANNUAL_MODEL_PREFIX}%"))
         .order_by(ModelVersion.activated_at.desc().nulls_last(), ModelVersion.id.desc())
     )
-    run_dir = Path(mv.run_dir) if (mv and mv.run_dir) else (settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
+    default_dir = settings.data_dir / "runs" / "feature2" / "yield_baseline_v1"
+    run_dir = resolve_run_dir(mv, "ridge_model.json", default_dir)
     model_path = run_dir / "ridge_model.json"
     peer_path = run_dir / "peer_curves.json"
     if not model_path.exists():
@@ -946,14 +961,12 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
     annual_art, annual_eval, annual_mv = None, None, None
     if is_annual:
         annual_mv = load_active_annual_mv(db)
-        ann_dir = (Path(annual_mv.run_dir) if (annual_mv and annual_mv.run_dir)
-                   else settings.data_dir / "runs" / "feature2" / "phc_annual_v1")
+        ann_dir = resolve_run_dir(annual_mv, "ridge_annual_model.json", settings.data_dir / "runs" / "feature2" / "phc_annual_v1")
         annual_art = _read_json(ann_dir / "ridge_annual_model.json")
         annual_eval = _read_json(ann_dir / "phc_eval_summary.json")
         interval = forecast_interval(annual_eval)
     else:
-        mon_dir = (Path(active_mv.run_dir) if (active_mv and active_mv.run_dir)
-                   else settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
+        mon_dir = resolve_run_dir(active_mv, "eval_summary.json", settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
         interval = forecast_interval(_read_json(mon_dir / "eval_summary.json"))
 
     leaves = db.scalars(

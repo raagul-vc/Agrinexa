@@ -433,9 +433,9 @@ def _active_f1(db, settings) -> tuple[ModelVersion | None, Path]:
 
 def _f2_dirs(db, settings) -> dict:
     mv, _, _ = f2.load_active_f2_model(db, settings)
-    mdir = Path(mv.run_dir) if (mv and mv.run_dir) else settings.data_dir / "runs" / "feature2" / "yield_baseline_v1"
+    mdir = f2.resolve_run_dir(mv, "ridge_model.json", settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
     amv = f2.load_active_annual_mv(db)
-    adir = Path(amv.run_dir) if (amv and amv.run_dir) else settings.data_dir / "runs" / "feature2" / "phc_annual_v1"
+    adir = f2.resolve_run_dir(amv, "ridge_annual_model.json", settings.data_dir / "runs" / "feature2" / "phc_annual_v1")
     return {"monthly": (mv, mdir / "ridge_model.json"), "annual": (amv, adir / "ridge_annual_model.json")}
 
 

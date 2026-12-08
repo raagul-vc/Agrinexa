@@ -106,7 +106,7 @@ def _load_monthly_model(db, settings) -> _Ridge | None:
     mv, art, peers = f2.load_active_f2_model(db, settings)
     if not art:
         return None
-    run_dir = Path(mv.run_dir) if (mv and mv.run_dir) else settings.data_dir / "runs" / "feature2" / "yield_baseline_v1"
+    run_dir = f2.resolve_run_dir(mv, "ridge_model.json", settings.data_dir / "runs" / "feature2" / "yield_baseline_v1")
     iv = f2.forecast_interval(f2._read_json(run_dir / "eval_summary.json"))
     meta = {"name": mv.name if mv else "feature2-yield-baseline (unregistered)", "kind": "monthly Ridge",
             "metrics": (mv.metrics if mv else {}) or {}, "interval": _interval_meta(iv)}
@@ -115,7 +115,7 @@ def _load_monthly_model(db, settings) -> _Ridge | None:
 
 def _load_annual_model(db, settings) -> _Ridge | None:
     mv = f2.load_active_annual_mv(db)
-    run_dir = Path(mv.run_dir) if (mv and mv.run_dir) else settings.data_dir / "runs" / "feature2" / "phc_annual_v1"
+    run_dir = f2.resolve_run_dir(mv, "ridge_annual_model.json", settings.data_dir / "runs" / "feature2" / "phc_annual_v1")
     art = f2._read_json(run_dir / "ridge_annual_model.json")
     if not art:
         return None

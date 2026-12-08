@@ -145,7 +145,8 @@ See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/phase5_app_report.md](doc
 app/backend/agrinexa/   FastAPI backend (core, M1 pollination, M2 self-learning, M3 simulator, M4 inspection, M5 network, executive report)
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
-app/scripts/consolidate_two_estates.py   One-off, idempotent 2-estate consolidation (backs up the DB first)
+app/scripts/export_deploy_bundle.py    Export slim ~146 MB portable runtime bundle (/data) for Docker/cloud
+Dockerfile / docker-compose.yml / render.yaml / railway.toml   Container & cloud deployment configs
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
 ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
 tools/                  Dataset audits, agronomist review kit generator, E2E & Playwright UI checks
@@ -156,6 +157,7 @@ reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 
 ## Documentation & Citations
 
+- **Deployment:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (slim `/data` bundle export, Docker Compose with SQLite/PostgreSQL, Render & Railway blueprints)
 - **Reviewers / live demo:** [docs/DATASETS_AND_DEMO_GUIDE.md](docs/DATASETS_AND_DEMO_GUIDE.md) (estates, datasets, licences, metrics, demo script)
 - **Start here:** [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/FEATURE1_COMPLETION_REPORT.md](docs/FEATURE1_COMPLETION_REPORT.md) · [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Phase reports:** [Phase 1 Audit](docs/phase1_dataset_audit.md) · [Phase 2 Feasibility](docs/phase2_pollination_feasibility.md) · [Phase 3 Design](docs/phase3_mvp_design.md) · [Phase 4 Model](docs/phase4_model_report.md) · [Phase 5 App](docs/phase5_app_report.md)

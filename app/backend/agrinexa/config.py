@@ -28,7 +28,7 @@ class Settings:
     runs_dir: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_F1_RUNS_DIR", "C:/AgriNexaData/runs/feature1")))
     d1_videos: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_D1_VIDEOS", "C:/PalmVisionData/raw/d1_fruits_kalimantan/videos")))
     d1_video_names: Path = field(default_factory=lambda: REPO / "reports" / "phase1" / "d1_videos.json")
-    load_model: bool = True  # tests switch this off and inject a fake detector
+    load_model: bool = field(default_factory=lambda: os.getenv("AGRINEXA_LOAD_MODEL", "1") == "1")  # set 0 on <1GB tiers or tests with fake detector
 
     def __post_init__(self):
         if not self.db_url:

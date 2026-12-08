@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    container_name: agrinexa-web
+    ports:
+      - "${PORT:-8600}:8600"
+    environment:
+      AGRINEXA_DATA_DIR: /data
+      AGRINEXA_F1_MODEL_RUN: /data/runs/feature1/frcnn_mbv3_v4
+      AGRINEXA_WEATHER: ${AGRINEXA_WEATHER:-1}
+      AGRINEXA_LOAD_MODEL: ${AGRINEXA_LOAD_MODEL:-1}
+      # Uncomment or pass AGRINEXA_DB_URL when running with --profile postgres:
+      # AGRINEXA_DB_URL: postgresql+psycopg://agrinexa:${POSTGRES_PASSWORD:-agrinexa}@db:5432/agrinexa
+    volumes:
+      # Point AGRINEXA_HOST_DATA to your exported bundle (e.g. C:/AgriNexaDeployData)
+      - "${AGRINEXA_HOST_DATA:-./deploy_data}:/data"
+    restart: unless-stopped
+
+  # Optional PostgreSQL database: run `docker compose --profile postgres up --build`
+  db:
+    image: postgres:16-alpine
+    container_name: agrinexa-db
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: agrinexa
+      POSTGRES_USER: agrinexa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agrinexa}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agrinexa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pg_data:
