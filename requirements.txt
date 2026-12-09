@@ -16,4 +16,4 @@ pillow==13.0.0
 
 # development / testing only
 pytest==9.2.0
-playwright==1.65.2
+playwright==1.65.3
