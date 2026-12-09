@@ -1,6 +1,6 @@
 # AgriNexa - Production runtime requirements (Linux container / Cloud deploy)
 # PyTorch + torchvision CPU wheels are installed separately in Dockerfile before this file.
-fastapi==0.165.0
+fastapi==0.165.2
 starlette==1.10.0
 pydantic==2.14.4
 uvicorn==0.55.0
