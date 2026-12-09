@@ -81,14 +81,7 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
           {list.map((b) => (
             <button key={b.block_id} type="button" className={`sol-tile sev-${b.severity}`} onClick={() => setOpen(b.block_id)} data-testid="solution-block" title={b.primary_issue}>
               <div className="top"><b>Block {b.code}</b><span className={`sev ${b.severity}`}>{SEV_LABEL[b.severity]}</span></div>
-              <div className="facts">
-                <span>Latest yield</span><b>{b.latest_yield_t_ha == null ? "–" : `${fmt(b.latest_yield_t_ha, 2)} t/Ha`}</b>
-                <span>vs Peer</span><b style={{ color: b.vs_peer_pct == null ? undefined : b.vs_peer_pct < 0 ? "var(--bad)" : "var(--good)" }}>{peer(b.vs_peer_pct)}</b>
-                <div className="issue">{b.primary_issue}</div>
-              </div>
-              <div className="foot"><span>{b.plant_age_years == null ? "–" : `${fmt(b.plant_age_years, 0)} yrs`}</span>
-                <span>{b.solutions.length ? `${b.solutions.length} team${b.solutions.length === 1 ? "" : "s"}` : "Healthy"}</span>
-                <em>Open solutions <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em></div>
+              <div className="foot"><em>Open solutions <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em></div>
             </button>))}
         </div>}
       {current && <BlockDetail estateId={estateId} b={current} onClose={() => setOpen(null)} />}

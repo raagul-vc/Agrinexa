@@ -19,7 +19,6 @@ export default function SimulatorDashboard() {
       <PageHead
         eyebrow={<><FlaskConical size={14} />Module 3 · Block Solutions</>}
         title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{estate?.name ?? "Estate"} {estate && <DataBadge c={estate.data_class} />}</span>}
-        sub="Every block, rated by risk from Module 1 + 2 data. Open a block to see its problems and assign one bundled solution per worker team."
       />
       <Solutions estateId={estateId} focusBlock={linkBlock} />
     </div>
