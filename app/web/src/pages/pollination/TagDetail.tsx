@@ -13,7 +13,7 @@ export default function TagDetail() {
   const { id } = useParams(); const { can } = useAuth(); const toast = useToast();
   const { data: t, error, reload } = useLoad(() => api<Tag>(`/api/feature1/census/tags/${id}`), [id]);
   const [visit, setVisit] = useState(false); const [bunch, setBunch] = useState(false);
-  const [v, setV] = useState({ date: today(), stage: "anthesis", sp: "", wv: "", obs: "", notes: "" });
+  const [v, setV] = useState({ date: today(), stage: "anthesis", obs: "", notes: "" });
   const [b, setB] = useState({ date: today(), w: "", fe: "", pa: "", ab: "0", mn: "" });
   if (error) return <ErrorBox msg={error} />;
   if (!t) return <Spinner />;
@@ -29,7 +29,7 @@ export default function TagDetail() {
         title={<span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>Tag {t.tag_code} <span className={`badge ${t.sex === "female" ? "brand" : t.sex === "male" ? "info" : "outline"}`} style={{ textTransform: "capitalize" }}>{t.sex}</span><StatusBadge s={t.status} /></span>}
         sub={<>Palm {t.palm} · first seen {fmtDate(t.first_seen)}{t.notes ? ` · ${t.notes}` : ""}</>}
         actions={write && <>
-          <button className="btn primary" onClick={() => { setV({ date: today(), stage: "anthesis", sp: "", wv: "", obs: "", notes: "" }); setVisit(true); }}><Plus size={16} />Add visit</button>
+          <button className="btn primary" onClick={() => { setV({ date: today(), stage: "anthesis", obs: "", notes: "" }); setVisit(true); }}><Plus size={16} />Add visit</button>
           {t.sex === "female" && <button className="btn" onClick={() => { if (t.bunch) setB({ date: t.bunch.harvest_date, w: String(t.bunch.bunch_weight_kg ?? ""), fe: String(t.bunch.fertile_fruits), pa: String(t.bunch.parthenocarpic_fruits), ab: String(t.bunch.aborted_fruits), mn: t.bunch.method_notes }); else setB({ date: today(), w: "", fe: "", pa: "", ab: "0", mn: "" }); setBunch(true); }}>
             <Scale size={16} />{t.bunch ? "Edit" : "Record"} bunch analysis</button>}
         </>} />
@@ -40,7 +40,6 @@ export default function TagDetail() {
               <div key={x.id} className={`tl-item ${x.stage === "anthesis" ? "anthesis" : ""}`}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                   <b style={{ textTransform: "capitalize" }}>{human(x.stage)}</b><span className="when">{fmtDate(x.visit_date)} · {x.recorded_by}</span></div>
-                {x.weevils_per_spikelet != null && <div className="small"><b className="num">{x.weevils_per_spikelet}</b> weevils per spikelet <span className="muted">({x.weevils_counted} on {x.spikelets_sampled} spikelets)</span></div>}
                 {x.notes && <div className="small muted">{x.notes}</div>}
                 {x.observation_id && <Link className="small" to={`/pollination/observations/${x.observation_id}`}>Linked capture #{x.observation_id}</Link>}
               </div>))}</div>
@@ -66,17 +65,13 @@ export default function TagDetail() {
 
       {visit && <Modal title="Add visit" onClose={() => setVisit(false)}>
         <form className="grid" style={{ gap: 14 }} onSubmit={(e) => { e.preventDefault();
-          if ((v.sp === "") !== (v.wv === "")) return toast("Enter both spikelets sampled and weevils counted, or neither", true);
           send(`/api/feature1/census/tags/${t.id}/visits`, "POST", {
-            visit_date: v.date, stage: v.stage, spikelets_sampled: v.sp !== "" ? Number(v.sp) : null, weevils_counted: v.wv !== "" ? Number(v.wv) : null,
+            visit_date: v.date, stage: v.stage,
             observation_id: v.obs !== "" ? Number(v.obs) : null, notes: v.notes }, "Visit saved", () => setVisit(false)); }}>
           <div className="form-grid">
             <label className="field"><span>Date</span><input className="input" type="date" min={t.first_seen} max={today()} value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} required /></label>
             <label className="field"><span>Stage</span><select className="select" value={v.stage} onChange={(e) => setV({ ...v, stage: e.target.value })}>
               {STAGES.map((s) => <option key={s} value={s}>{human(s)}</option>)}</select></label>
-            {t.sex === "male" && <>
-              <label className="field"><span>Spikelets sampled</span><input className="input" type="number" min={1} max={500} value={v.sp} onChange={(e) => setV({ ...v, sp: e.target.value })} /></label>
-              <label className="field"><span>Weevils counted</span><input className="input" type="number" min={0} value={v.wv} onChange={(e) => setV({ ...v, wv: e.target.value })} /></label></>}
             <label className="field"><span>Linked capture # (optional)</span><input className="input" type="number" min={1} value={v.obs} onChange={(e) => setV({ ...v, obs: e.target.value })} /></label>
           </div>
           <label className="field"><span>Notes</span><input className="input" maxLength={2000} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></label>

@@ -29,7 +29,7 @@ export default function Login() {
           <h2>Plantation intelligence for <em>oil palm estates.</em></h2>
           <ul>
             <li><CheckCircle2 size={18} />Inflorescence detection from photos and videos</li>
-            <li><CheckCircle2 size={18} />Field census: weevil counts and fruit-set</li>
+            <li><CheckCircle2 size={18} />Field census: male / female sex ratio and fruit-set</li>
             <li><CheckCircle2 size={18} />Expert review and model retraining</li>
           </ul>
         </div>

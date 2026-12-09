@@ -17,7 +17,7 @@ const ST: Record<string, [string, string]> = {
 };
 const Badge = ({ s }: { s: string }) => <span className={`badge ${ST[s]?.[0] ?? ""}`}>{ST[s]?.[1] ?? s}</span>;
 const FACTORS: [string, string, number, string][] = [
-  ["weevils_per_spikelet", "Weevils / male spikelet", 1, ""], ["male_at_anthesis", "Male at anthesis", 0, ""],
+  ["female_sex_ratio_pct", "Female sex ratio", 1, "%"], ["male_at_anthesis", "Male at anthesis", 0, ""],
   ["fruit_set_pct", "Fruit set (measured)", 1, "%"], ["inflorescences_per_capture", "Inflorescences / capture", 1, ""],
 ];
 
@@ -84,7 +84,7 @@ export default function Conditions() {
           catch (x: any) { toast(x.message, true); }
         }}>
           <p className="muted small" style={{ margin: 0 }}>Leave empty for no status.</p>
-          <div className="form-grid">{field("weevils_watch", "Weevils/spikelet – watch below", "0.1")}{field("weevils_risk", "Weevils/spikelet – risk below", "0.1")}
+          <div className="form-grid">
             {field("male_watch", "Male at anthesis – watch below")}{field("male_risk", "Male at anthesis – risk below")}
             {field("fruit_set_watch", "Fruit set % – watch below", "0.1")}{field("fruit_set_risk", "Fruit set % – risk below", "0.1")}
             {field("rain_watch_mm", "Rain 7 days mm – watch above", "0.1")}{field("rain_risk_mm", "Rain 7 days mm – risk above", "0.1")}

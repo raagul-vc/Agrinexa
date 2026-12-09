@@ -27,6 +27,7 @@ def test_conditions_not_assessed_until_thresholds_set(env):  # noqa: F811
     b = {x["code"]: x for x in r["blocks"]}
     assert b["T01"]["factors"]["weevils_per_spikelet"]["value"] == 5.0 and b["T02"]["factors"]["weevils_per_spikelet"]["value"] == 20.0
     assert b["T01"]["factors"]["fruit_set_pct"]["value"] == 60.0 and b["T01"]["factors"]["male_at_anthesis"]["value"] == 1
+    assert b["T01"]["factors"]["female_sex_ratio_pct"]["value"] == 50.0 and b["T01"]["factors"]["female_sex_ratio_pct"]["status"] == "context"
     assert b["T01"]["factors"]["weevils_per_spikelet"]["status"] == "not_assessed"           # no invented threshold
     assert b["T01"]["overall"] == "not_assessed" and r["thresholds_meta"]["set"] is False
     assert b["T01"]["factors"]["weevils_per_spikelet"]["estate_median"] == 12.5                # relative view always works
@@ -51,6 +52,7 @@ def test_csv_reports(env):  # noqa: F811
     upload(c, hdr["field1"], est, blk); app.state.worker.drain()
     r = c.get("/api/feature1/reports/blocks.csv", params={"estate_id": est["id"]}, headers=hdr["field1"])
     assert r.status_code == 200 and r.text.startswith("﻿estate,") and "T01" in r.text
+    assert r.text.splitlines()[0].endswith("female_sex_ratio_pct")
     row = r.text.splitlines()[1].split(",")
     assert row[2] == "T01" and row[5] == "1" and row[6] == "1"
     r = c.get("/api/feature1/reports/captures.csv", params={"estate_id": est["id"]}, headers=hdr["field1"])

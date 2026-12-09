@@ -40,12 +40,12 @@ def blocks_csv(request: Request, estate_id: int, days: int | None = Query(defaul
                      r["weevils_per_spikelet"] if r["weevils_per_spikelet"] is not None else "", r["fruit_set_pct"] if r["fruit_set_pct"] is not None else "",
                      c.get("overall", ""), f.get("weevils_per_spikelet", {}).get("status", ""), f.get("male_at_anthesis", {}).get("status", ""),
                      f.get("fruit_set_pct", {}).get("status", ""), cs["rain_7d"]["value"] if cs["rain_7d"]["value"] is not None else "",
-                     r["last_observed"] or ""])
+                     r["last_observed"] or "", r["sex_ratio_female_pct"] if r.get("sex_ratio_female_pct") is not None else ""])
     audit(db, user, "export_blocks_csv", "estate", estate_id, days=days); db.commit()
     return _csv(rows, ["estate", "data_class", "block", "planting_year", "area_ha", "captures", "inflorescences_detected",
                        "inflorescences_per_capture", "palms_observed", "awaiting_review", "male_tags", "female_tags",
                        "weevils_per_spikelet_measured", "fruit_set_pct_measured", "condition_overall", "condition_weevils",
-                       "condition_male_anthesis", "condition_fruit_set", "rain_last_7d_mm", "last_capture"],
+                       "condition_male_anthesis", "condition_fruit_set", "rain_last_7d_mm", "last_capture", "female_sex_ratio_pct"],
                 f"agrinexa_blocks_{est.name.replace(' ', '_')}_{date.today()}.csv")
 
 

@@ -54,8 +54,8 @@ export default function Dashboard() {
               <div className="grid g-2" style={{ gap: 10 }}>
                 <div className="wx-stat"><span>Male / female tags</span><b className="num">{data.census.male_tags} / {data.census.female_tags}</b></div>
                 <div className="wx-stat"><span>Census visits</span><b className="num">{data.census.visits}</b></div>
-                <div className="wx-stat"><span>Weevils per spikelet</span><b className="num">{fmt(data.census.mean_weevils_per_spikelet, 1)}</b>
-                  <span>{data.census.weevil_counts} anthesis counts</span></div>
+                <div className="wx-stat"><span>Female sex ratio</span><b className="num">{data.census.sex_ratio_female_pct == null ? "–" : `${fmt(data.census.sex_ratio_female_pct, 1)}%`}</b>
+                  <span>Target 65–85% female</span></div>
                 <div className="wx-stat"><span>Mean fruit set</span><b className="num">{data.census.mean_fruit_set_pct == null ? "–" : `${fmt(data.census.mean_fruit_set_pct, 1)}%`}</b>
                   <span>{data.census.bunch_analyses} bunch analyses</span></div>
               </div>

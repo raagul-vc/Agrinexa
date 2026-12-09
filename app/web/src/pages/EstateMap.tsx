@@ -9,7 +9,7 @@ import { WeatherCard } from "../Weather";
 type Row = {
   block_id: number; code: string; planting_year: number | null; area_ha: number | null; observations: number; inflorescences: number | null;
   per_observation: number | null; palms_observed: number; pending_reviews: number | null; in_progress: number; last_observed: string | null;
-  latest_observation_ids: number[]; male_tags: number; female_tags: number; weevils_per_spikelet: number | null; weevil_counts: number;
+  latest_observation_ids: number[]; male_tags: number; female_tags: number; sex_ratio_female_pct: number | null; weevils_per_spikelet: number | null; weevil_counts: number;
   fruit_set_pct: number | null; bunch_analyses: number;
 };
 type Summary = { estate: { id: number; name: string; data_class: string; has_location: boolean }; layout: string; blocks: Row[] };
@@ -19,7 +19,7 @@ const LAYERS = [
   { key: "inflorescences", label: "Inflorescences", unit: "", d: 0, sub: (r: Row) => `${r.observations} capture${r.observations === 1 ? "" : "s"}` },
   { key: "observations", label: "Captures", unit: "", d: 0, sub: (r: Row) => (r.last_observed ? `last ${fmtDate(r.last_observed)}` : "none yet") },
   { key: "pending_reviews", label: "Awaiting review", unit: "", d: 0, sub: () => "detections" },
-  { key: "weevils_per_spikelet", label: "Weevils / spikelet", unit: "", d: 1, sub: (r: Row) => `${r.weevil_counts} count${r.weevil_counts === 1 ? "" : "s"}` },
+  { key: "sex_ratio_female_pct", label: "Female sex ratio", unit: "%", d: 1, sub: (r: Row) => `${r.male_tags}M / ${r.female_tags}F` },
   { key: "fruit_set_pct", label: "Fruit set", unit: "%", d: 1, sub: (r: Row) => `${r.bunch_analyses} bunch${r.bunch_analyses === 1 ? "" : "es"}` },
 ] as const;
 type LayerKey = (typeof LAYERS)[number]["key"];
@@ -93,14 +93,14 @@ export default function EstateMap() {
           {blocks.length > 0 && (
             <Card title="All blocks" sub={`${blocks.length} total`} pad={false}>
               <div className="table-wrap"><table className="t">
-                <thead><tr><th>Block</th><th>Captures</th><th>Inflorescences</th><th>Weevils / spikelet</th><th>Fruit set</th><th>Last capture</th></tr></thead>
+                <thead><tr><th>Block</th><th>Captures</th><th>Inflorescences</th><th>Sex ratio (% F)</th><th>Fruit set</th><th>Last capture</th></tr></thead>
                 <tbody>{blocks.map((r) => (
                   <tr key={r.block_id} className="click" onClick={() => setSel(r.block_id)}
                     style={sel === r.block_id ? { background: "var(--brand-soft)" } : undefined}>
                     <td className="strong">{r.code}</td>
                     <td className="num">{r.observations}</td>
                     <td className="num">{r.inflorescences ?? "–"}</td>
-                    <td className="num">{fmt(r.weevils_per_spikelet, 1)}</td>
+                    <td className="num">{r.sex_ratio_female_pct == null ? "–" : `${fmt(r.sex_ratio_female_pct, 1)}%`}</td>
                     <td className="num">{r.fruit_set_pct == null ? "–" : `${fmt(r.fruit_set_pct, 1)}%`}</td>
                     <td>{r.last_observed ? fmtDate(r.last_observed) : <span className="muted">–</span>}</td>
                   </tr>

@@ -15,6 +15,12 @@ from ..models import (REVIEW_LABELS, STAGES, Block, Detection, DetectionReview, 
 router = APIRouter(prefix="/api/feature1")
 
 
+def sex_ratio_female_pct(male: int, female: int) -> float | None:
+    """Share (%) of female flowers among sexed (male + female) inflorescences."""
+    tot = male + female
+    return round(female / tot * 100, 1) if tot else None
+
+
 def _det_out(d: Detection, reviewer_id=None):
     mine = next((r for r in d.reviews if r.reviewer_id == reviewer_id), None) if reviewer_id else None
     return {"id": d.id, "frame_index": d.frame_index, "box": [d.x1, d.y1, d.x2, d.y2], "score": round(d.score, 4),
@@ -165,6 +171,8 @@ def dashboard(estate_id: int | None = None, weeks: int = Query(default=12, ge=1,
     wps = [v.weevils_per_spikelet for t in tags for v in t.visits if v.stage == "anthesis" and v.weevils_per_spikelet is not None]
     fs = [t.bunch.fruit_set_pct for t in tags if t.bunch and t.bunch.fruit_set_pct is not None]
     recent = sorted(obs, key=lambda o: o.id, reverse=True)[:6]
+    male_tags = sum(t.sex == "male" for t in tags)
+    female_tags = sum(t.sex == "female" for t in tags)
     return {
         "kpis": {"observations": len(done), "flowering_structures": sum(o.flower_count or 0 for o in done),
                  "palms_observed": len({o.palm_id for o in done if o.palm_id}), "blocks_covered": len(by_block),
@@ -173,7 +181,8 @@ def dashboard(estate_id: int | None = None, weeks: int = Query(default=12, ge=1,
                  "failed": sum(1 for o in obs if o.status == "failed")},
         "by_block": sorted(by_block.values(), key=lambda r: (r["estate"], r["block"])),
         "weekly": weekly,
-        "census": {"male_tags": sum(t.sex == "male" for t in tags), "female_tags": sum(t.sex == "female" for t in tags),
+        "census": {"male_tags": male_tags, "female_tags": female_tags,
+                   "sex_ratio_female_pct": sex_ratio_female_pct(male_tags, female_tags),
                    "visits": sum(len(t.visits) for t in tags), "weevil_counts": len(wps),
                    "mean_weevils_per_spikelet": round(sum(wps) / len(wps), 2) if wps else None,
                    "bunch_analyses": len(fs), "mean_fruit_set_pct": round(sum(fs) / len(fs), 1) if fs else None},
@@ -205,6 +214,8 @@ def block_summary(estate_id: int, days: int | None = Query(default=None, ge=1, l
                and (not since or v.visit_date >= since)]
         fs = [t.bunch.fruit_set_pct for t in tags if t.bunch and t.bunch.fruit_set_pct is not None and (not since or t.bunch.harvest_date >= since)]
         infl = sum(o.flower_count or 0 for o in done)
+        mt = sum(t.sex == "male" for t in tags)
+        ft = sum(t.sex == "female" for t in tags)
         rows.append({"block_id": b.id, "code": b.code, "planting_year": b.planting_year, "area_ha": b.area_ha,
                      "observations": len(done), "inflorescences": infl if done else None,
                      "per_observation": round(infl / len(done), 2) if done else None,
@@ -212,7 +223,8 @@ def block_summary(estate_id: int, days: int | None = Query(default=None, ge=1, l
                      "pending_reviews": pending if done else None, "in_progress": sum(1 for o in obs if o.status in ("queued", "processing")),
                      "last_observed": done[0].observed_on.isoformat() if done else None,
                      "latest_observation_ids": [o.id for o in done[:4]],
-                     "male_tags": sum(t.sex == "male" for t in tags), "female_tags": sum(t.sex == "female" for t in tags),
+                     "male_tags": mt, "female_tags": ft,
+                     "sex_ratio_female_pct": sex_ratio_female_pct(mt, ft),
                      "weevils_per_spikelet": round(sum(wps) / len(wps), 2) if wps else None, "weevil_counts": len(wps),
                      "fruit_set_pct": round(sum(fs) / len(fs), 1) if fs else None, "bunch_analyses": len(fs)})
     return {"estate": {"id": est.id, "name": est.name, "data_class": est.data_class, "has_location": est.latitude is not None},

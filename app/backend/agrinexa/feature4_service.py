@@ -182,9 +182,12 @@ def compute_priorities(db, estate_id: int, settings, today: date | None = None) 
         if vp is not None and vp < -10.0:
             reasons.append(_reason("below_peer", f"{vp}% vs age-peer median {row.get('peer_median_t_ha')} {unit} "
                                                  f"(block {row.get('avg_12m_t_ha')} {unit})", pts["below_peer"], cooldown))
-        fs = (row.get("f1_pollination") or {}).get("fruit_set_pct")
+        f1p = row.get("f1_pollination") or {}
+        fs = f1p.get("fruit_set_pct")
         if fs is not None and fs < 65.0:
-            reasons.append(_reason("low_fruit_set", f"mean measured fruit set {fs}% (Module 1 field census)",
+            sr = f1p.get("sex_ratio_female_pct")
+            pollen_note = "; low male availability - check assisted pollination" if (f1p.get("male_tags", 0) == 0 or (sr is not None and sr > 85.0)) else ""
+            reasons.append(_reason("low_fruit_set", f"mean measured fruit set {fs}% (Module 1 field census{pollen_note})",
                                    pts["low_fruit_set"], cooldown))
         open_tr = [tr for tr in treats.get(b.id, [])
                    if not any(tid == tr.id or od >= tr.applied_on for od, tid in closed_after.get(b.id, []))]

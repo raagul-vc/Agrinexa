@@ -18,6 +18,7 @@ from .. import weather
 from ..deps import audit, current_user, get_db, require_roles
 from ..models import AppSetting, Block, Estate, Observation, Palm, now
 from ..models_census import InflorescenceTag
+from .feature1 import sex_ratio_female_pct
 
 router = APIRouter(prefix="/api/feature1/conditions")
 KEY = "f1_condition_thresholds"
@@ -136,17 +137,20 @@ def conditions(request: Request, estate_id: int, end: date | None = Query(defaul
         wv = round(statistics.mean(wps), 2) if wps else None
         fsv = round(statistics.mean(fs), 1) if fs else None
         has_census = bool(tags)
+        mt = sum(tg.sex == "male" for tg in tags)
+        ft = sum(tg.sex == "female" for tg in tags)
         f = {
             "weevils_per_spikelet": {"value": wv, "n": len(wps), "status": status_low(wv, t.weevils_watch, t.weevils_risk)},
             "male_at_anthesis": {"value": male if has_census else None, "n": len(ant),
                                  "status": status_low(male if has_census else None, t.male_watch, t.male_risk)},
+            "female_sex_ratio_pct": {"value": sex_ratio_female_pct(mt, ft), "n": mt + ft, "status": "context"},
             "fruit_set_pct": {"value": fsv, "n": len(fs), "status": status_low(fsv, t.fruit_set_watch, t.fruit_set_risk)},
             "inflorescences_per_capture": {"value": round(sum(o.flower_count or 0 for o in done) / len(done), 2) if done else None,
                                            "n": len(done), "status": "context"},
         }
         rows.append({"block_id": b.id, "code": b.code, "factors": f})
     # compare every block with the estate median (relative view needs no threshold)
-    for key in ("weevils_per_spikelet", "male_at_anthesis", "fruit_set_pct", "inflorescences_per_capture"):
+    for key in ("weevils_per_spikelet", "male_at_anthesis", "female_sex_ratio_pct", "fruit_set_pct", "inflorescences_per_capture"):
         vals = [r["factors"][key]["value"] for r in rows if r["factors"][key]["value"] is not None]
         med = statistics.median(vals) if len(vals) >= 2 else None
         for r in rows:

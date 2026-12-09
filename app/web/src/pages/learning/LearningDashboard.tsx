@@ -26,7 +26,7 @@ interface BlockRow {
   treatments_count: number;
   last_treatment: { applied_on: string; product: string; nutrient_focus: string } | null;
   feedback_count: number; verified_feedback_count: number;
-  f1_pollination: { f1_captures: number; f1_flowers_per_capture: number | null; weevils_per_spikelet: number | null; fruit_set_pct: number | null };
+  f1_pollination: { f1_captures: number; f1_flowers_per_capture: number | null; male_tags?: number; female_tags?: number; sex_ratio_female_pct?: number | null; weevils_per_spikelet: number | null; fruit_set_pct: number | null };
   signal_status: "attention" | "balanced" | "no_data"; signal_label: string;
 }
 
@@ -376,7 +376,7 @@ export default function LearningDashboard() {
                             <>
                               <div>{b.f1_pollination.f1_flowers_per_capture != null ? `${b.f1_pollination.f1_flowers_per_capture} fl/cap` : `${b.f1_pollination.f1_captures} cap`}</div>
                               <div className="muted">
-                                {b.f1_pollination.weevils_per_spikelet != null ? `${b.f1_pollination.weevils_per_spikelet} wv/sp · ` : ""}
+                                {b.f1_pollination.sex_ratio_female_pct != null ? `${b.f1_pollination.sex_ratio_female_pct}% F · ` : ""}
                                 {b.f1_pollination.fruit_set_pct != null ? `${b.f1_pollination.fruit_set_pct}% FS` : ""}
                               </div>
                             </>

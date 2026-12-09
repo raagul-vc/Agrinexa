@@ -901,9 +901,11 @@ def upload_estate_csv(db, user, estate_id: int, kind: str, csv_bytes: bytes, set
 
 
 def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
-    """Pull Feature 1 pollination signal per block (observations + census tags/visits/fruit set)."""
+    """Pull Feature 1 pollination signal per block (observations + census tags/sex ratio/fruit set)."""
+    from .routers.feature1 import sex_ratio_female_pct
+
     ctx: dict[int, dict] = defaultdict(lambda: {
-        "captures": 0, "flowers": 0, "weevil_ratios": [], "fruit_sets": []
+        "captures": 0, "flowers": 0, "male_tags": 0, "female_tags": 0, "weevil_ratios": [], "fruit_sets": []
     })
     for o in db.scalars(select(Observation).where(Observation.estate_id == estate_id, Observation.status == "done")):
         ctx[o.block_id]["captures"] += 1
@@ -917,6 +919,10 @@ def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
     ).all()
     for t in tags:
         bid = t.palm.block_id
+        if t.sex == "male":
+            ctx[bid]["male_tags"] += 1
+        elif t.sex == "female":
+            ctx[bid]["female_tags"] += 1
         for v in t.visits:
             if t.sex == "male" and v.weevils_per_spikelet is not None:
                 ctx[bid]["weevil_ratios"].append(v.weevils_per_spikelet)
@@ -928,6 +934,9 @@ def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
         out[bid] = {
             "f1_captures": d["captures"],
             "f1_flowers_per_capture": round(d["flowers"] / d["captures"], 2) if d["captures"] else None,
+            "male_tags": d["male_tags"],
+            "female_tags": d["female_tags"],
+            "sex_ratio_female_pct": sex_ratio_female_pct(d["male_tags"], d["female_tags"]),
             "weevils_per_spikelet": round(sum(d["weevil_ratios"]) / len(d["weevil_ratios"]), 2) if d["weevil_ratios"] else None,
             "fruit_set_pct": round(sum(d["fruit_sets"]) / len(d["fruit_sets"]), 1) if d["fruit_sets"] else None,
         }
@@ -1171,7 +1180,8 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
                 nutrient_risk_count += 1
 
         f1 = f1_ctx.get(b.id, {
-            "f1_captures": 0, "f1_flowers_per_capture": None, "weevils_per_spikelet": None, "fruit_set_pct": None
+            "f1_captures": 0, "f1_flowers_per_capture": None, "male_tags": 0, "female_tags": 0,
+            "sex_ratio_female_pct": None, "weevils_per_spikelet": None, "fruit_set_pct": None
         })
         b_treats = treat_by_blk.get(b.id, [])
         b_fbs = fb_by_blk.get(b.id, [])

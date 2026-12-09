@@ -22,7 +22,7 @@ export interface Dashboard {
   kpis: { observations: number; flowering_structures: number; palms_observed: number; blocks_covered: number; pending_reviews: number; reviewed_detections: number; in_progress: number; failed: number };
   by_block: { block_id: number; block: string; estate: string; observations: number; flowering_structures: number; mean_per_observation: number }[];
   weekly: { week_start: string; observations: number; flowering_structures: number }[];
-  census: { male_tags: number; female_tags: number; visits: number; weevil_counts: number; mean_weevils_per_spikelet: number | null; bunch_analyses: number; mean_fruit_set_pct: number | null };
+  census: { male_tags: number; female_tags: number; sex_ratio_female_pct?: number | null; visits: number; weevil_counts: number; mean_weevils_per_spikelet: number | null; bunch_analyses: number; mean_fruit_set_pct: number | null };
   data_classes: string[];
   recent: Observation[];
 }

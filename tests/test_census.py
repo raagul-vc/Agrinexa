@@ -41,6 +41,10 @@ def test_full_census_flow(env):  # noqa: F811
     assert s["linked_female_records"] == 1 and s["fruit_set_prediction"]["available"] is False
     csv_text = c.get("/api/feature1/census/export.csv", headers=hdr["admin1"]).text
     assert "bunch_analysis" in csv_text and "80.0" in csv_text and csv_text.count("\n") == 4
+    dash = c.get("/api/feature1/dashboard", params={"estate_id": est["id"]}, headers=hdr["field1"]).json()
+    assert dash["census"]["sex_ratio_female_pct"] == 50.0
+    bs = c.get("/api/feature1/block-summary", params={"estate_id": est["id"]}, headers=hdr["field1"]).json()
+    assert bs["blocks"][0]["sex_ratio_female_pct"] == 50.0
 
 
 @pytest.mark.parametrize("payload,msg", [

@@ -59,10 +59,10 @@ export default function Report() {
 
         <h3 className="rep-h">Blocks</h3>
         <div className="table-wrap"><table className="t">
-          <thead><tr><th>Block</th><th>Captures</th><th>Inflorescences</th><th>Per capture</th><th>Male / female tags</th><th>Weevils / spikelet</th><th>Fruit set</th><th>Condition</th><th>Last capture</th></tr></thead>
+          <thead><tr><th>Block</th><th>Captures</th><th>Inflorescences</th><th>Per capture</th><th>Male / female tags</th><th>Sex ratio (% F)</th><th>Fruit set</th><th>Condition</th><th>Last capture</th></tr></thead>
           <tbody>{blocks.map((b) => (
             <tr key={b.block_id}><td className="strong">{b.code}</td><td className="num">{b.observations}</td><td className="num">{b.inflorescences ?? "–"}</td>
-              <td className="num">{fmt(b.per_observation, 1)}</td><td>{b.male_tags} / {b.female_tags}</td><td className="num">{fmt(b.weevils_per_spikelet, 1)}</td>
+              <td className="num">{fmt(b.per_observation, 1)}</td><td>{b.male_tags} / {b.female_tags}</td><td className="num">{b.sex_ratio_female_pct == null ? "–" : `${fmt(b.sex_ratio_female_pct, 1)} %`}</td>
               <td className="num">{b.fruit_set_pct == null ? "–" : `${fmt(b.fruit_set_pct, 1)} %`}</td>
               <td>{cond[b.block_id]?.data_available === 0 ? "No data" : ST[cond[b.block_id]?.overall] ?? "–"}</td><td>{fmtDate(b.last_observed)}</td></tr>))}</tbody>
         </table></div>

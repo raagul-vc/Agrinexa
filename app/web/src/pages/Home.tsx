@@ -39,7 +39,7 @@ export default function Home() {
   const flow = [
     {
       key: "pollination", n: 1, name: "Pollination Intelligence", icon: Flower2, to: "/pollination",
-      does: "Detects inflorescences in palm photos and videos, and records field census, weevils and measured fruit set.",
+      does: "Detects inflorescences in palm photos and videos (with Beta male/female classification), and records male/female sex ratio and measured fruit set.",
       facts: [`${fmt(data?.kpis.observations)} captures analysed`, `${fmt(tags)} tagged inflorescences`],
       feeds: "Per-block pollination signals appear in the Module 2 block table.",
     },

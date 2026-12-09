@@ -11,7 +11,7 @@ interface Dossier {
   generated_at: string; generated_by: string; open_modules: string[]; notes: string[];
   m1: {
     kpis: { observations: number; flowering_structures: number; palms_observed: number; blocks_covered: number; pending_reviews: number; reviewed_detections: number };
-    census: { male_tags: number; female_tags: number; visits: number; weevil_counts: number; mean_weevils_per_spikelet: number | null; bunch_analyses: number; mean_fruit_set_pct: number | null };
+    census: { male_tags: number; female_tags: number; sex_ratio_female_pct?: number | null; visits: number; weevil_counts: number; mean_weevils_per_spikelet: number | null; bunch_analyses: number; mean_fruit_set_pct: number | null };
     captures_by_data_class: Record<string, number>;
     model: { name: string; metrics: Record<string, any> } | null;
   };
@@ -91,7 +91,7 @@ export default function ExecutiveReport() {
 
         <Sec n={1} icon={<Flower2 size={16} />} title="Pollination Intelligence" to="/pollination">
           <Facts items={[["Captures analysed", fmt(m1.kpis.observations)], ["Inflorescences detected", fmt(m1.kpis.flowering_structures)],
-            ["Tagged (male / female)", `${fmt(m1.census.male_tags)} / ${fmt(m1.census.female_tags)}`], ["Mean fruit set", m1.census.mean_fruit_set_pct == null ? "–" : `${fmt(m1.census.mean_fruit_set_pct, 1)}%`]]} />
+            ["Tagged (male / female)", `${fmt(m1.census.male_tags)} / ${fmt(m1.census.female_tags)}${m1.census.sex_ratio_female_pct != null ? ` (${fmt(m1.census.sex_ratio_female_pct, 1)}% F)` : ""}`], ["Mean fruit set", m1.census.mean_fruit_set_pct == null ? "–" : `${fmt(m1.census.mean_fruit_set_pct, 1)}%`]]} />
           <p className="small" style={{ margin: "8px 0 0" }}>
             {fmt(m1.kpis.palms_observed)} palms in {fmt(m1.kpis.blocks_covered)} blocks · {fmt(m1.census.visits)} census visits · {fmt(m1.census.bunch_analyses)} bunch analyses
             · {fmt(m1.kpis.pending_reviews)} detections awaiting expert review.
