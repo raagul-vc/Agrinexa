@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Map as MapIcon, Network, Rocket, ScanSearch } from "lucide-react";
+import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Network, Rocket, ScanSearch } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
 import { ENABLE_MODULE_5 } from "../features";
 import { useAuth, useEstate, useLoad } from "../state";
 import { DataBadge, fmt } from "../ui";
-import { WeatherCard } from "../Weather";
 
 interface F2Summary {
   yield_mode: "monthly" | "annual" | null; monthly_yield_rows: number; annual_cohort_rows: number; blocks_with_yield: number;
@@ -27,7 +26,6 @@ export default function Home() {
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const today = new Date().toISOString().slice(0, 10);
   const teamDone = (users.data?.length ?? 0) > 1;
 
   const s = m2.data;
@@ -151,19 +149,6 @@ export default function Home() {
           </Link>}
         </div>
       </section>
-
-      <div className="grid g-main">
-        <WeatherCard estateId={estateId} end={today} title={estate ? `Estate weather · ${estate.name} (7 days)` : "Estate weather (7 days)"} />
-        <section className="card card-pad" style={{ display: "grid", gap: 12, alignContent: "start" }}>
-          <h3 style={{ fontSize: 15 }}>Pollination uploads</h3>
-          <div className="list-row" style={{ padding: "10px 0" }}><span className="badge info">{fmt(data?.kpis.in_progress)}</span><span>Uploads processing</span></div>
-          <div className="list-row" style={{ padding: "10px 0" }}><span className={`badge ${data?.kpis.failed ? "bad" : ""}`}>{fmt(data?.kpis.failed)}</span><span>Failed analyses</span></div>
-          <div className="actions">
-            <Link to="/pollination" className="btn primary">Open dashboard <ArrowRight size={15} /></Link>
-            <Link to="/map" className="btn"><MapIcon size={15} />Block map</Link>
-          </div>
-        </section>
-      </div>
     </div>
   );
 }
