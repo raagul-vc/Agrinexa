@@ -25,6 +25,29 @@ export function SexChip({ detId }: { detId: number }) {
     AI β: {SHORT[r.top] ?? r.top} {pc(r.top_prob)}</span>;
 }
 
+/** Close-up whole-photo Beta fallback shown on ObservationDetail when Stage-1 detector returns 0 boxes. */
+export function ObservationSexFallback({ obsId }: { obsId: number }) {
+  const [r, setR] = useState<SexResult | null>(null); const [off, setOff] = useState(false);
+  useEffect(() => { api<SexResult>(`/api/feature1/observations/${obsId}/sex`).then(setR).catch(() => setOff(true)); }, [obsId]);
+  if (off) return null;
+  if (!r) return <span className="badge outline small"><Loader2 size={11} className="spin" /> Running close-up Beta check…</span>;
+  return (
+    <div className="notice" data-testid="obs-sex-fallback" style={{ marginTop: 12, alignItems: "flex-start" }}>
+      <FlaskConical size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+      <div style={{ display: "grid", gap: 6 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <b>Close-up Beta check (full photo):</b>
+          <span className={`badge ${tone(r.sex)}`}>{LABEL[r.top] ?? r.top} · {pc(r.top_prob)}</span>
+        </div>
+        <div className="small muted">
+          Stage-1 trunk detector found 0 canopy boxes (close-up or low-light photos can miss bounding-box thresholds); Stage-2 classifier ({r.model}) checked the full frame:{" "}
+          {Object.entries(r.probs).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${SHORT[k] ?? k} ${pc(v)}`).join(" · ")}. Suggestion only — verify in Expert check below.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SexModelFacts({ m }: { m: SexModel }) {
   const t = m.metrics;
   return (

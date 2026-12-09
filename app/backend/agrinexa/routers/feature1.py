@@ -246,18 +246,34 @@ def _sex_clf(request: Request):
     return clf
 
 
+def _classify_saved_path(request: Request, rel_path: str, missing_msg: str) -> dict:
+    """Run the loaded Beta sex classifier on an image file under settings.data_dir."""
+    import cv2
+    clf = _sex_clf(request)
+    img = cv2.imread(str(request.app.state.settings.data_dir / rel_path))
+    if img is None:
+        raise HTTPException(404, missing_msg)
+    return {**clf.classify(img), "model": clf.info["name"], "status": clf.info["status"]}
+
+
 @router.get("/detections/{det_id}/sex")
 def detection_sex(det_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
     """Beta suggestion for one detected inflorescence crop. Read-only: nothing is stored."""
-    import cv2
-    clf = _sex_clf(request)
     d = db.get(Detection, det_id)
     if d is None:
         raise HTTPException(404, "detection not found")
-    img = cv2.imread(str(request.app.state.settings.data_dir / d.crop_path))
-    if img is None:
-        raise HTTPException(404, "crop image missing")
-    return {"detection_id": det_id, **clf.classify(img), "model": clf.info["name"], "status": clf.info["status"]}
+    return {"detection_id": det_id, **_classify_saved_path(request, d.crop_path, "crop image missing")}
+
+
+@router.get("/observations/{obs_id}/sex")
+def observation_sex(obs_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
+    """Beta close-up suggestion on the full photo (used when Stage-1 canopy detector finds 0 boxes)."""
+    o = _get_obs(db, obs_id)
+    if o.media.kind != "image":
+        raise HTTPException(409, "whole-observation sex check supports photos only")
+    if o.status != "done":
+        raise HTTPException(409, "observation is not analysed yet")
+    return {"observation_id": obs_id, **_classify_saved_path(request, o.media.path, "observation image missing")}
 
 
 @router.post("/sex-classify")

@@ -5,7 +5,7 @@ import { api, blobUrl, type Observation } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, human, pct } from "../../ui";
 import { WeatherCard } from "../../Weather";
-import { SexChip } from "./SexCheck";
+import { ObservationSexFallback, SexChip } from "./SexCheck";
 
 function Viewer({ o }: { o: Observation }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -74,7 +74,12 @@ export default function ObservationDetail() {
       </div>
 
       <Card title="Detections" sub={`${dets.length} found`} icon={<Flower2 size={16} />}>
-        {o.status !== "done" ? <Empty title="Results appear after analysis" /> : !dets.length ? <Empty title="No inflorescences detected" /> : (
+        {o.status !== "done" ? <Empty title="Results appear after analysis" /> : !dets.length ? (
+          <>
+            <Empty title="No inflorescences detected" />
+            {o.media_kind === "image" && <ObservationSexFallback obsId={o.id} />}
+          </>
+        ) : (
           <div className="gallery">{dets.map((d, i) => (
             <div key={d.id} className="gtile">
               <AuthImg src={`/api/feature1/detections/${d.id}/crop`} alt={`Detection ${i + 1}`} />

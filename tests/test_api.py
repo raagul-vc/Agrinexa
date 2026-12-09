@@ -248,4 +248,6 @@ def test_sex_classifier_endpoints(tmp_path):
         det = c.get(f"/api/feature1/observations/{obs['id']}", headers=hdr).json()["detections"][0]
         r = c.get(f"/api/feature1/detections/{det['id']}/sex", headers=hdr)
         assert r.status_code == 200 and r.json()["detection_id"] == det["id"] and r.json()["status"] == "beta"
+        ro = c.get(f"/api/feature1/observations/{obs['id']}/sex", headers=hdr)
+        assert ro.status_code == 200 and ro.json()["observation_id"] == obs["id"] and ro.json()["sex"] == "female"
         assert c.get("/api/feature1/detections/999999/sex", headers=hdr).status_code == 404
