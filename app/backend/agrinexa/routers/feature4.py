@@ -20,9 +20,9 @@ from sqlalchemy import func, select
 from .. import feature4_service as f4
 from ..deps import audit, current_user, get_db, require_roles
 from ..media import IMAGE_EXT, UploadError, save_upload
-from ..models import WORKER_DB_ROLES, AppSetting, Block, Estate, Media, User, normalise_role
+from ..models import WORKER_DB_ROLES, WORKER_TEAMS, AppSetting, Block, Estate, Media, User, normalise_role
 from ..models_f2 import FieldFeedbackLog, TreatmentLog
-from ..models_f4 import ACTIVE_TASK, CATEGORIES, EXECUTED, OUTCOMES, SEVERITIES, SOLUTIONS, FieldReport, InspectionTask
+from ..models_f4 import ACTIVE_TASK, CATEGORIES, EXECUTED, OUTCOMES, SEVERITIES, SOLUTION_TEAM, SOLUTIONS, FieldReport, InspectionTask
 
 router = APIRouter(prefix="/api/feature4")
 MANAGERS = ("admin", "manager")                      # assign inspections, rules, dismiss / cancel
@@ -81,7 +81,8 @@ def _task_out(t: InspectionTask, db=None, full=False) -> dict:
            "verified_by": _name(t.verifier), "verified_at": t.verified_at.isoformat() if t.verified_at else None,
            "reopen_count": t.reopen_count, "data_class": t.data_class, "reason_count": len(t.reasons or []),
            "solution_code": t.solution_code or "", "solution_detail": t.solution_detail or "",
-           "solution_executed": t.solution_executed, "treatment_id": t.treatment_id}
+           "solution_executed": t.solution_executed, "treatment_id": t.treatment_id,
+           "team": t.team, "team_label": WORKER_TEAMS.get(t.team) if t.team else None}
     if full:
         out.update({
             "reasons": t.reasons or [], "instructions": t.instructions, "found_categories": t.found_categories or [],
@@ -221,13 +222,20 @@ def dismiss_report(report_id: int, body: DismissIn, user=Depends(require_roles(*
 
 # ------------------------------------------------------------------ tasks
 @router.get("/assignees")
-def assignees(estate_id: int = Query(...), user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
+def assignees(estate_id: int = Query(...), team: str | None = Query(default=None, max_length=32),
+              user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
+    """Active workers only. With a specialist team, ONLY that team's workers (no other team, no general)."""
     _estate(db, estate_id)
-    us = db.scalars(select(User).where(User.active == True, User.role.in_(WORKER_DB_ROLES))  # noqa: E712
-                    .order_by(User.username)).all()
+    if team and team not in WORKER_TEAMS:
+        raise HTTPException(422, f"team must be one of {', '.join(WORKER_TEAMS)}")
+    q = select(User).where(User.active == True, User.role.in_(WORKER_DB_ROLES))  # noqa: E712
+    if team and team != "general":
+        q = q.where(User.team == team)
+    us = db.scalars(q.order_by(User.username)).all()
     load = dict(db.execute(select(InspectionTask.assigned_to, func.count()).where(InspectionTask.status.in_(("open", "in_progress")))
                            .group_by(InspectionTask.assigned_to)).all())
-    return [{"id": u.id, "name": _name(u), "role": normalise_role(u.role), "open_tasks": load.get(u.id, 0)} for u in us]
+    return [{"id": u.id, "name": _name(u), "role": normalise_role(u.role), "team": u.team,
+             "team_label": WORKER_TEAMS.get(u.team) if u.team else None, "open_tasks": load.get(u.id, 0)} for u in us]
 
 
 class TaskIn(BaseModel):
@@ -238,6 +246,7 @@ class TaskIn(BaseModel):
     instructions: str = Field(default="", max_length=2000)
     solution_code: str = Field(default="", max_length=24)
     solution_detail: str = Field(default="", max_length=2000)
+    team: str | None = Field(default=None, max_length=32)
 
 
 @router.post("/tasks", status_code=201)
@@ -248,8 +257,15 @@ def create_task(body: TaskIn, request: Request, user=Depends(require_roles(*MANA
         raise HTTPException(422, "inspection tasks can only be assigned to an active worker")
     if body.solution_code and body.solution_code not in SOLUTIONS:
         raise HTTPException(422, f"solution must be one of {', '.join(SOLUTIONS)}")
-    if db.scalar(select(InspectionTask.id).where(InspectionTask.block_id == blk.id, InspectionTask.status.in_(ACTIVE_TASK))):
-        raise HTTPException(409, f"block {blk.code} already has an active inspection task")
+    team = body.team or SOLUTION_TEAM.get(body.solution_code) or None
+    if team and team not in WORKER_TEAMS:
+        raise HTTPException(422, f"team must be one of {', '.join(WORKER_TEAMS)}")
+    if team and team != "general" and who.team != team:
+        raise HTTPException(422, f"{_name(who)} is not in the {WORKER_TEAMS[team]} - choose a worker from that team")
+    # one active task per block PER TEAM, so the pollination, nutrition and crop-health teams can work a block in parallel
+    same_team = InspectionTask.team.is_(None) if team is None else InspectionTask.team == team
+    if db.scalar(select(InspectionTask.id).where(InspectionTask.block_id == blk.id, InspectionTask.status.in_(ACTIVE_TASK), same_team)):
+        raise HTTPException(409, f"block {blk.code} already has an active {WORKER_TEAMS[team] + ' ' if team else ''}inspection task")
     pr = f4.priority_for_block(db, blk, request.app.state.settings)
     due = body.due_on or (date.today() + timedelta(days=pr["rules"]["due_days"][pr["band"]]))
     if due < date.today():
@@ -259,13 +275,14 @@ def create_task(body: TaskIn, request: Request, user=Depends(require_roles(*MANA
     t = InspectionTask(estate_id=est.id, block_id=blk.id, priority_score=pr["score"], priority_band=pr["band"],
                        reasons=pr["reasons"], instructions=body.instructions.strip(), due_on=due, assigned_to=who.id,
                        created_by=user.id, data_class=est.data_class, solution_code=body.solution_code,
-                       solution_detail=body.solution_detail.strip())
+                       solution_detail=body.solution_detail.strip(), team=team)
     db.add(t); db.flush()
     linked = 0
-    for r in db.scalars(select(FieldReport).where(FieldReport.block_id == blk.id, FieldReport.status == "open")):
-        r.status, r.task_id = "linked", t.id; linked += 1
+    if team in (None, "general", "field_health"):   # worker field reports (pest, disease, drainage ...) belong to crop-health work
+        for r in db.scalars(select(FieldReport).where(FieldReport.block_id == blk.id, FieldReport.status == "open")):
+            r.status, r.task_id = "linked", t.id; linked += 1
     audit(db, user, "create", "m4_task", t.id, block=blk.code, assignee=who.username, score=t.priority_score,
-          band=t.priority_band, due_on=due.isoformat(), linked_reports=linked, solution=t.solution_code or None)
+          band=t.priority_band, due_on=due.isoformat(), linked_reports=linked, solution=t.solution_code or None, team=team)
     db.commit()
     return _task_out(t, db, full=True)
 
@@ -398,7 +415,7 @@ _M2_MAP = {"pollen_spray": ("other", "Assisted pollination (pollen spray)", "pol
            "fertiliser": ("fertiliser", "Fertiliser (from inspection task)", "nutrient_imbalance"),
            "moisture_pruning": ("ameliorant", "Moisture conservation / pruning", "moisture_stress"),
            "pest_control": ("other", "Pest / disease control", "pest_disease")}
-_FOCUS = {"assisted_pollination": "pollination", "moisture_conservation": "moisture"}
+_FOCUS = {"assisted_pollination": "pollination", "moisture_conservation": "moisture", "crop_health": "crop health"}
 
 
 def _log_to_module2(db, t: InspectionTask, verifier: User) -> tuple[int | None, int | None]:
@@ -411,8 +428,8 @@ def _log_to_module2(db, t: InspectionTask, verifier: User) -> tuple[int | None, 
             f"affected {t.palms_affected}). Worker notes: {t.finding_notes}")[:2000]
     focus = "NPK"
     if t.solution_executed == "fertiliser":
-        mt = re.search(r"nutrient:\s*([A-Za-z]+)", t.solution_detail or "")
-        focus = mt.group(1)[:32] if mt else "NPK"
+        mt = re.search(r"nutrients?:\s*([A-Za-z][A-Za-z, +]*)", t.solution_detail or "")
+        focus = re.sub(r"\s*,\s*|\s*\+\s*", "+", mt.group(1).strip()).strip("+")[:32] if mt else "NPK"
     elif t.solution_code in _FOCUS:
         focus = _FOCUS[t.solution_code]
     tr = TreatmentLog(estate_id=t.estate_id, block_id=t.block_id, applied_on=day, category=cat, product_name=product,

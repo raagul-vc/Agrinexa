@@ -1,6 +1,21 @@
 // Typed API client. Token lives in sessionStorage (per-tab); every call sends it as a Bearer header.
 export type Role = "admin" | "manager" | "agronomist" | "worker";
-export interface User { id: number; username: string; full_name: string; role: Role; role_label?: string; active?: boolean }
+export type Team = "pollination" | "nutrition" | "field_health" | "general";
+export interface User { id: number; username: string; full_name: string; role: Role; role_label?: string; active?: boolean; team?: Team | null; team_label?: string | null }
+/** Specialist worker teams (worker role only). Module 3 bundles one solution per team; Module 4 lists that team's workers. */
+export const TEAMS: Team[] = ["pollination", "nutrition", "field_health", "general"];
+export const TEAM_LABEL: Record<Team, string> = { pollination: "Pollination team", nutrition: "Nutrition & soil team",
+  field_health: "Water & crop health team", general: "General / all teams" };
+export const TEAM_SHORT: Record<Team, string> = { pollination: "Pollination", nutrition: "Nutrition", field_health: "Crop Health", general: "General" };
+export const TEAM_SCOPE: Record<Team, string> = {
+  pollination: "Camera / Meta-glasses captures, male / female checks, pollen spray",
+  nutrition: "N, P, K, Mg, B fertiliser plans, soil pH / lime / amendments",
+  field_health: "Moisture & drainage, humidity / rot checks, pest, disease & yield-gap inspection",
+  general: "Multi-skill: listed when no specific team is needed",
+};
+export const SOLUTION_TEAM: Record<string, Team> = { assisted_pollination: "pollination", capture_inspection: "pollination",
+  fertiliser: "nutrition", moisture_conservation: "field_health", pest_control: "field_health", general_inspection: "field_health",
+  crop_health: "field_health" };
 /** Four roles. The server normalises the legacy stored value "field" to "worker". */
 export const ROLES: Role[] = ["admin", "manager", "agronomist", "worker"];
 export const ROLE_LABEL: Record<string, string> = { admin: "Admin", manager: "Manager", agronomist: "Agronomist", worker: "Worker", field: "Worker" };

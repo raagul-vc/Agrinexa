@@ -19,7 +19,11 @@ TASK_STATUS = ("open", "in_progress", "completed", "verified", "cancelled")
 OUTCOMES = ("issue_confirmed", "solution_applied_ok", "needs_followup", "no_issue", "could_not_access")
 # Prescribed solution (set by the manager when assigning) and the action the worker actually executed.
 SOLUTIONS = ("assisted_pollination", "fertiliser", "moisture_conservation", "pest_control", "capture_inspection",
-             "general_inspection")
+             "general_inspection", "crop_health")
+# Which worker team carries out each solution (used to filter assignees).
+SOLUTION_TEAM = {"assisted_pollination": "pollination", "capture_inspection": "pollination", "fertiliser": "nutrition",
+                 "moisture_conservation": "field_health", "pest_control": "field_health", "general_inspection": "field_health",
+                 "crop_health": "field_health"}
 EXECUTED = ("pollen_spray", "fertiliser", "moisture_pruning", "pest_control", "no_action")
 ACTIVE_TASK = ("open", "in_progress", "completed")  # a block may hold only one of these at a time
 
@@ -84,6 +88,7 @@ class InspectionTask(Base):
     solution_detail: Mapped[str] = mapped_column(Text, default="")
     solution_executed: Mapped[str | None] = mapped_column(String(24), nullable=True)
     treatment_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # m2_treatments row logged on verification
+    team: Mapped[str | None] = mapped_column(String(32), nullable=True)        # worker team that owns the task
     block: Mapped[Block] = relationship()
     assignee: Mapped[User] = relationship(foreign_keys=[assigned_to])
     creator: Mapped[User] = relationship(foreign_keys=[created_by])

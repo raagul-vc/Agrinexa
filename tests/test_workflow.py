@@ -109,31 +109,53 @@ def test_no_fallback_for_bunch_or_low_confidence(tmp_path, top, prob):
         assert o["flower_count"] == 0 and o["detections"] == [] and o["female_count"] == 0
 
 
-def test_solution_rules():
+def test_solution_rules_bundle_one_solution_per_team():
     today = date(2026, 12, 9)
     row = {"block_id": 1, "code": "B1", "vs_peer_pct": -15.0, "avg_12m_t_ha": 1.2,
-           "leaf": {"statuses": {"N": "optimal", "K": "low", "B_ppm": "low", "Ca": "low"}, "k_pct": 0.7, "b_ppm": 11.0,
+           "leaf": {"statuses": {"N": "low", "P": "low", "K": "low", "B_ppm": "low", "Ca": "low"}, "k_pct": 0.7, "b_ppm": 11.0,
                     "sampled_on": "2026-06-01", "sampling_year": 2026, "dris_nbi": 80},
+           "soil_latest": {"sampling_year": 2025, "ph_h2o": 4.1},
            "f1_pollination": {"male_tags": 1, "female_tags": 9, "sex_ratio_female_pct": 90.0, "fruit_set_pct": 60.0,
-                              "last_capture": (today - timedelta(days=5)).isoformat()}}
-    d, s = block_solutions(row, {"mean_mm_month": 80.0, "months": ["2026-09", "2026-10", "2026-11"]}, today)
+                              "last_capture": "2026-01-01"}}
+    rain = {"mean_mm_month": 80.0, "months": ["2026-09", "2026-10", "2026-11"], "latest_mm": 60.0, "latest_ym": "2026-11"}
+    d, s = block_solutions(row, rain, today, None, [{"category": "pest", "severity": "high"}, {"category": "nutrient", "severity": "low"}])
     codes = {x["code"] for x in d}
-    assert {"low_male_ratio", "low_fruit_set", "low_leaf_k", "low_leaf_b", "moisture_stress", "below_peer_yield"} <= codes
-    assert "no_recent_capture" not in codes and "low_leaf_ca" not in codes   # Ca has no prescription rule
-    sols = [x["code"] for x in s]
-    assert sols.count("assisted_pollination") == 1 and sols.count("fertiliser") == 2 and "moisture_conservation" in sols
-    k = next(x for x in s if x.get("nutrient_focus") == "K")
-    assert "MOP" in k["product"] and k["dose_is_indicative"] is True
-    # low female ratio from the AI, stale captures, no lab data
+    assert {"low_male_ratio", "low_fruit_set", "no_recent_capture", "low_leaf_n", "low_leaf_p", "low_leaf_k", "low_leaf_b",
+            "low_soil_ph", "water_deficit", "below_peer_yield", "dris_imbalance", "report_pest"} <= codes
+    assert "low_leaf_ca" not in codes and "report_nutrient" not in codes   # Ca has no rule; nutrient reports are not crop health
+    assert {x["group"] for x in d} == {"pollination", "nutrition", "water", "health"}
+    # ONE solution per team, never one card per nutrient
+    assert [x["team"] for x in s] == ["pollination", "nutrition", "field_health"]
+    poll, nut, health = s
+    assert poll["code"] == "assisted_pollination" and len(poll["steps"]) == 2 and "Meta-glasses" in poll["detail"]
+    assert nut["code"] == "fertiliser" and nut["title"] == "Nutrient & soil fertiliser plan (N, P, K, B, lime)"
+    assert [i["nutrient"] for i in nut["items"]] == ["N", "P", "K", "B", "pH"] and nut["nutrient_focus"] == "N,P,K,B"
+    assert "MOP" in nut["detail"] and "GML" in nut["detail"] and nut["dose_is_indicative"] is True
+    assert health["code"] == "crop_health" and health["executed_as"] == "pest_control" and "Ganoderma" in health["detail"]
+    assert "EFB" in health["detail"]
+    # low female ratio from the AI + stale captures, no lab data -> pollination capture + moisture only
     row2 = {"block_id": 2, "code": "B2", "f1_pollination": {"ai_male": 6, "ai_female": 4, "ai_sex_ratio_female_pct": 40.0,
                                                              "last_capture": "2026-01-01"}}
     d2, s2 = block_solutions(row2, None, today)
     assert {x["code"] for x in d2} == {"low_female_ratio", "no_recent_capture"}
-    assert {x["code"] for x in s2} == {"capture_inspection", "moisture_conservation"}
+    assert [(x["code"], x["team"]) for x in s2] == [("capture_inspection", "pollination"), ("moisture_conservation", "field_health")]
     assert "AI Stage-2" in next(x for x in d2 if x["code"] == "low_female_ratio")["source"]
     # too few sexed flowers -> no ratio call; no data at all -> only the capture prompt
     d3, s3 = block_solutions({"block_id": 3, "code": "B3", "f1_pollination": {"male_tags": 1, "female_tags": 2}}, None, today)
     assert [x["code"] for x in d3] == ["no_recent_capture"] and [x["code"] for x in s3] == ["capture_inspection"]
+
+
+def test_wet_stress_needs_high_rain_and_humid_week():
+    today = date(2026, 12, 9)
+    fresh = {"block_id": 4, "code": "B4", "f1_pollination": {"last_capture": today.isoformat()}}
+    wet = {"mean_mm_month": 300.0, "months": ["2026-09", "2026-10", "2026-11"], "latest_mm": 420.0, "latest_ym": "2026-11"}
+    d, s = block_solutions(fresh, wet, today, {"rh_mean_pct": 90})
+    assert [x["code"] for x in d] == ["wet_stress"] and "humidity 90%" in d[0]["label"]
+    assert len(s) == 1 and s[0]["team"] == "field_health" and s[0]["code"] == "crop_health"
+    assert "drain" in s[0]["detail"] and "rot" in s[0]["detail"] and s[0]["executed_as"] == "moisture_pruning"
+    assert block_solutions(fresh, wet, today, {"rh_mean_pct": 70}) == ([], [])          # dry week -> no wet stress
+    assert block_solutions(fresh, wet | {"latest_mm": 300.0}, today, {"rh_mean_pct": 95}) == ([], [])   # rain not high
+    assert [x["code"] for x in block_solutions(fresh, wet, today, None)[0]] == ["wet_stress"]       # humidity unknown
 
 
 def test_roles_and_task_record_flow(tmp_path):
@@ -155,6 +177,7 @@ def test_roles_and_task_record_flow(tmp_path):
         assert sol.status_code == 200 and sol.json()["blocks"][0]["solutions"][0]["code"] == "capture_inspection"
         assert c.get(f"/api/feature2/deficits?estate_id={e['id']}", headers=h["wk"]).status_code == 200
         wk_id = c.get("/api/auth/me", headers=h["wk"]).json()["id"]
+        assert c.patch(f"/api/users/{wk_id}", headers=h["adm"], json={"team": "nutrition"}).json()["team"] == "nutrition"
         body = {"estate_id": e["id"], "block_id": b["id"], "assigned_to": wk_id, "instructions": "Check palms R10-R14",
                 "solution_code": "fertiliser", "solution_detail": "Apply MOP 1.5-2.5 kg/palm (nutrient: K)"}
         assert c.post("/api/feature4/tasks", headers=h["wk"], json=body).status_code == 403   # worker cannot assign

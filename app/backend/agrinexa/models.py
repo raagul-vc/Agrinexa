@@ -21,6 +21,10 @@ ROLES = ("admin", "manager", "agronomist", "worker")
 ROLE_ALIASES = {"field": "worker"}
 ROLE_LABELS = {"admin": "Admin", "manager": "Manager", "agronomist": "Agronomist", "worker": "Worker", "field": "Worker"}
 WORKER_DB_ROLES = ("worker", "field")
+# Specialist worker teams (worker role only). Module 3 bundles a block's solutions per team and Module 4 lists only
+# that team's workers when assigning. "general" workers are multi-skill and are listed when no team is requested.
+WORKER_TEAMS = {"pollination": "Pollination team", "nutrition": "Nutrition & soil team",
+                "field_health": "Water & crop health team", "general": "General / all teams"}
 CAPTURE_SOURCES = ("upload", "camera", "meta_glasses")
 SEX_CLASSES = ("female", "male", "male_dead", "other")
 
@@ -44,6 +48,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(128), default="")
     password_hash: Mapped[str] = mapped_column(String(256))
     role: Mapped[str] = mapped_column(String(16))
+    team: Mapped[str | None] = mapped_column(String(32), nullable=True)   # WORKER_TEAMS key, workers only
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

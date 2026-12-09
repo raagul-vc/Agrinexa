@@ -262,3 +262,52 @@ def test_cooldown_suppresses_data_signals_after_a_verified_inspection(env):
     # a fresh field report still counts during the cool-down
     _report(c, hdr["field1"], est, b, severity="low")
     assert next(x for x in _prio(c, hdr["field1"], est)["blocks"] if x["code"] == "A01")["score"] == 10
+
+
+def test_worker_teams_filter_assignees_and_tasks(env):
+    c, app, hdr, ids, est, blocks = env
+    a, m = hdr["admin1"], hdr["mgr1"]
+    mk = lambda name, role, team=None: c.post("/api/users", headers=a, json={"username": name, "password": "longpassword-1",
+                                                                              "role": role, **({"team": team} if team else {})})
+    pol = mk("pol1", "worker", "pollination"); nut = mk("nut1", "worker", "nutrition"); hlth = mk("hlt1", "worker", "field_health")
+    gen = mk("gen1", "worker", "general")
+    assert pol.status_code == 201 and pol.json()["team"] == "pollination" and pol.json()["team_label"] == "Pollination team"
+    assert mk("bad1", "worker", "rockets").status_code == 422
+    assert mk("agr9", "agronomist", "nutrition").json()["team"] is None            # teams are for workers only
+    # admin can move a worker between teams, or clear it
+    assert c.patch(f"/api/users/{ids['field2']}", headers=a, json={"team": "nutrition"}).json()["team"] == "nutrition"
+    assert c.patch(f"/api/users/{ids['field2']}", headers=a, json={"team": ""}).json()["team"] is None
+    assert c.patch(f"/api/users/{ids['field2']}", headers=a, json={"team": "space"}).status_code == 422
+    url = f"/api/feature4/assignees?estate_id={est['id']}"
+    names = lambda team=None: {u["name"] for u in c.get(url + (f"&team={team}" if team else ""), headers=m).json()}
+    assert names("pollination") == {"pol1"} and names("nutrition") == {"nut1"} and names("field_health") == {"hlt1"}
+    assert names() == {"field1", "field2", "pol1", "nut1", "hlt1", "gen1"}         # no filter: every active worker
+    assert c.get(url + "&team=rockets", headers=m).status_code == 422
+    row = next(u for u in c.get(url + "&team=nutrition", headers=m).json())
+    assert row["team"] == "nutrition" and row["team_label"] == "Nutrition & soil team" and row["role"] == "worker"
+    # a fertiliser task belongs to the nutrition team: a pollination worker is refused, a nutrition worker accepted
+    body = {"estate_id": est["id"], "block_id": blocks[0]["id"], "solution_code": "fertiliser",
+            "solution_detail": "Nutrient & soil fertiliser plan (nutrients: N, K)"}
+    r = c.post("/api/feature4/tasks", headers=m, json=body | {"assigned_to": pol.json()["id"]})
+    assert r.status_code == 422 and "Nutrition & soil team" in r.json()["detail"]
+    assert c.post("/api/feature4/tasks", headers=m, json=body | {"assigned_to": gen.json()["id"]}).status_code == 422
+    t = c.post("/api/feature4/tasks", headers=m, json=body | {"assigned_to": nut.json()["id"]})
+    assert t.status_code == 201 and t.json()["team"] == "nutrition" and t.json()["team_label"] == "Nutrition & soil team"
+    # the same block can have one active task per team (parallel teams), but not two for the same team
+    assert c.post("/api/feature4/tasks", headers=m, json=body | {"assigned_to": nut.json()["id"]}).status_code == 409
+    tp = c.post("/api/feature4/tasks", headers=m, json={"estate_id": est["id"], "block_id": blocks[0]["id"], "assigned_to": pol.json()["id"],
+                                                         "solution_code": "assisted_pollination", "solution_detail": "pollen spray"})
+    assert tp.status_code == 201 and tp.json()["team"] == "pollination"
+    # a task without a solution has no team and can go to any worker
+    t2 = c.post("/api/feature4/tasks", headers=m, json={"estate_id": est["id"], "block_id": blocks[1]["id"], "assigned_to": gen.json()["id"]})
+    assert t2.status_code == 201 and t2.json()["team"] is None
+    # verified multi-nutrient fertiliser task -> one M2 treatment with all nutrients as focus
+    tid = t.json()["id"]
+    c.post(f"/api/feature4/tasks/{tid}/complete", headers={"Authorization": "Bearer " + c.post("/api/auth/login", json={
+        "username": "nut1", "password": "longpassword-1"}).json()["token"]},
+           data={"outcome": "solution_applied_ok", "solution_executed": "fertiliser", "finding_notes": "Applied urea and MOP"})
+    v = c.post(f"/api/feature4/tasks/{tid}/verify", headers=hdr["agro1"], json={"decision": "accept"}).json()
+    assert v["status"] == "verified" and v["treatment_id"]
+    from agrinexa.models_f2 import TreatmentLog
+    with app.state.sessionmaker() as db:
+        assert db.get(TreatmentLog, v["treatment_id"]).nutrient_focus == "N+K"

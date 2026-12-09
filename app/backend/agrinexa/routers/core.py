@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..deps import audit, current_user, get_db, require_roles
 from .. import weather
-from ..models import DATA_CLASSES, ROLE_LABELS, ROLES, normalise_role, Block, Estate, Palm, SessionToken, User, WeatherDaily
+from ..models import DATA_CLASSES, ROLE_LABELS, ROLES, WORKER_TEAMS, normalise_role, Block, Estate, Palm, SessionToken, User, WeatherDaily
 from ..security import hash_password, new_token, token_hash, verify_password
 
 router = APIRouter(prefix="/api")
@@ -21,8 +21,19 @@ class LoginIn(BaseModel):
 
 
 def user_out(u: User):
+    worker = normalise_role(u.role) == "worker"
     return {"id": u.id, "username": u.username, "full_name": u.full_name, "role": normalise_role(u.role),
-            "role_label": ROLE_LABELS.get(u.role, u.role)}
+            "role_label": ROLE_LABELS.get(u.role, u.role), "team": u.team if worker else None,
+            "team_label": WORKER_TEAMS.get(u.team) if worker and u.team else None}
+
+
+def _team(role: str, team: str | None) -> str | None:
+    """Teams apply to workers only; "" clears it. Unknown teams are rejected."""
+    if not team or role != "worker":
+        return None
+    if team not in WORKER_TEAMS:
+        raise HTTPException(422, f"team must be one of {', '.join(WORKER_TEAMS)}")
+    return team
 
 
 @router.get("/health")
@@ -99,6 +110,7 @@ class UserIn(BaseModel):
     full_name: str = Field(default="", max_length=128)
     password: str = Field(min_length=10, max_length=256)
     role: str
+    team: str | None = Field(default=None, max_length=32)
 
 
 @router.post("/users", status_code=201)
@@ -106,13 +118,14 @@ def create_user(body: UserIn, admin=Depends(require_roles("admin")), db=Depends(
     body.role = normalise_role(body.role)
     if body.role not in ROLES:
         raise HTTPException(422, f"role must be one of {ROLES}")
-    u = User(username=body.username, full_name=body.full_name, password_hash=hash_password(body.password), role=body.role)
+    u = User(username=body.username, full_name=body.full_name, password_hash=hash_password(body.password), role=body.role,
+             team=_team(body.role, body.team))
     db.add(u)
     try:
         db.flush()
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "username already exists")
-    audit(db, admin, "create_user", "user", u.id, role=body.role); db.commit()
+    audit(db, admin, "create_user", "user", u.id, role=body.role, team=u.team); db.commit()
     return user_out(u)
 
 
@@ -125,6 +138,7 @@ class UserPatch(BaseModel):
     active: bool | None = None
     role: str | None = None
     full_name: str | None = Field(default=None, max_length=128)
+    team: str | None = Field(default=None, max_length=32)   # "" clears the team
 
 
 @router.patch("/users/{user_id}")
@@ -138,8 +152,12 @@ def patch_user(user_id: int, body: UserPatch, admin=Depends(require_roles("admin
         raise HTTPException(422, f"role must be one of {ROLES}")
     if u.id == admin.id and (body.active is False or (body.role is not None and body.role != "admin")):
         raise HTTPException(409, "cannot disable or demote your own admin account")
-    for k, v in body.model_dump(exclude_none=True).items():
+    for k, v in body.model_dump(exclude_none=True, exclude={"team"}).items():
         setattr(u, k, v)
+    if body.team is not None:
+        u.team = _team(normalise_role(u.role), body.team)
+    if normalise_role(u.role) != "worker":
+        u.team = None
     if body.active is False:
         db.query(SessionToken).filter(SessionToken.user_id == u.id).delete()
     audit(db, admin, "update_user", "user", u.id, **body.model_dump(exclude_none=True)); db.commit()

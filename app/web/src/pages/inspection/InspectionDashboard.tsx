@@ -4,7 +4,8 @@ import {
   AlertTriangle, CheckCircle2, ClipboardCheck, Download, FlaskConical, Info, ListChecks, MessageSquarePlus, Mic, MicOff, RotateCcw, SlidersHorizontal, Sprout,
   ScanSearch, Settings2, ShieldCheck, Target, XCircle,
 } from "lucide-react";
-import { api, download } from "../../api";
+import { api, download, SOLUTION_TEAM } from "../../api";
+import { WorkerPicker } from "../../WorkerPicker";
 import { useAuth, useDeepLinkBlock, useEstate, useLoad, useToast } from "../../state";
 import { AuthImg, DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
 
@@ -34,17 +35,17 @@ export interface Task {
   reasons?: Reason[]; instructions?: string; found_categories?: string[]; palms_checked?: number | null; palms_affected?: number | null;
   finding_notes?: string; recommended_action?: string; has_photo?: boolean; verify_note?: string; cancel_reason?: string; started_at?: string | null;
   reports?: Report[];
-  solution_code?: string; solution_detail?: string; solution_executed?: string | null; treatment_id?: number | null;
+  solution_code?: string; solution_detail?: string; solution_executed?: string | null; treatment_id?: number | null; team?: string | null; team_label?: string | null;
 }
 interface HitRate { verified_tasks: number; judged: number; confirmed: number; could_not_access: number; rate: number | null; note: string;
   by_signal: { key: string; module: number; label: string; n: number; confirmed: number; rate: number | null }[] }
 interface Summary { tasks: Record<string, number>; overdue: number; mine_active: number; reports: Record<string, number>; median_days_to_verify: number | null; hit_rate: HitRate }
-interface Assignee { id: number; name: string; role: string; open_tasks: number }
 
 export const SOLUTION_LABEL: Record<string, string> = {
   assisted_pollination: "Assisted pollination (pollen spray)", fertiliser: "Fertiliser application",
   moisture_conservation: "Moisture conservation (mulch / silt pits)", pest_control: "Pest / disease control",
   capture_inspection: "Camera / Meta-glasses capture", general_inspection: "General inspection",
+  crop_health: "Water & crop health check (drainage, rot, pests, yield gap)",
 };
 const EXECUTED_LABEL: Record<string, string> = {
   pollen_spray: "Pollen spray / assisted pollination", fertiliser: "Fertiliser applied", moisture_pruning: "Moisture conservation / pruning",
@@ -52,6 +53,7 @@ const EXECUTED_LABEL: Record<string, string> = {
 };
 const SOLUTION_TO_EXECUTED: Record<string, string> = {
   assisted_pollination: "pollen_spray", fertiliser: "fertiliser", moisture_conservation: "moisture_pruning", pest_control: "pest_control",
+  crop_health: "moisture_pruning",
 };
 const CATEGORIES = ["pest", "disease", "nutrient", "pollination", "water_drainage", "harvest_quality", "palm_damage", "other"];
 const BAND_TONE: Record<Band, string> = { high: "bad", medium: "warn", low: "info", none: "" };
@@ -284,7 +286,7 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
           <span className="small muted">Inspector <b>{t.assignee}</b> · due {fmtDate(t.due_on)}{t.overdue && <span style={{ color: "var(--bad)" }}> (overdue)</span>} · raised by {t.created_by}</span>
         </div>
         {t.solution_code && <div className="notice" data-testid="task-solution"><Sprout size={16} /><div>
-          <b>Solution to apply: {SOLUTION_LABEL[t.solution_code] ?? human(t.solution_code)}</b>
+          <b>Solution to apply: {SOLUTION_LABEL[t.solution_code] ?? human(t.solution_code)}</b>{t.team_label && <span className="badge outline" style={{ marginLeft: 6 }}>{t.team_label}</span>}
           {t.solution_detail && <div className="small">{t.solution_detail}</div>}</div></div>}
         {t.instructions && <div className="small"><b>Instructions:</b> {t.instructions}</div>}
         <div>
@@ -400,15 +402,15 @@ function CompleteForm({ taskId, solution, onCancel, onDone }: { taskId: number; 
 function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules: Rules; onClose(): void; onDone(id: number): void }) {
   const { estateId } = useEstate();
   const toast = useToast();
-  const who = useLoad(() => api<Assignee[]>(`/api/feature4/assignees?estate_id=${estateId}`), [estateId]);
   const [form, setForm] = useState({ assigned_to: 0, due_on: "", instructions: "", solution_code: "", solution_detail: "" });
+  const team = SOLUTION_TEAM[form.solution_code] ?? null;   // a solution narrows the list to its team
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
       const t = await api<Task>("/api/feature4/tasks", { method: "POST", json: { estate_id: estateId, block_id: block.block_id,
         assigned_to: form.assigned_to, due_on: form.due_on || null, instructions: form.instructions,
-        solution_code: form.solution_code, solution_detail: form.solution_detail } });
+        solution_code: form.solution_code, solution_detail: form.solution_detail, team } });
       toast(`Inspection #${t.id} raised for ${block.code}`); onDone(t.id);
     } catch (err: any) { toast(err.message, true); } finally { setBusy(false); }
   };
@@ -419,18 +421,13 @@ function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules
         {block.reasons.length ? <div style={{ display: "grid", gap: 8 }}>{block.reasons.map((r, k) => <Evidence key={k} r={r} />)}</div>
           : <div className="small muted">No recorded evidence: this will be a routine inspection.</div>}
         <div className="form-grid">
-          <label className="field"><span>Assign to worker</span>
-            <select className="input" required value={form.assigned_to || ""} onChange={(e) => setForm({ ...form, assigned_to: Number(e.target.value) })}>
-              <option value="" disabled>{who.loading ? "Loading…" : "Choose"}</option>
-              {who.data?.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.open_tasks} open</option>)}
-            </select></label>
+          <WorkerPicker estateId={estateId} team={team} value={form.assigned_to} onChange={(id) => setForm({ ...form, assigned_to: id })} />
           <label className="field"><span>Due date</span><input className="input" type="date" min={today()} value={form.due_on} onChange={(e) => setForm({ ...form, due_on: e.target.value })} />
             <small>Empty: {rules.due_days[block.band]} days ({block.band === "none" ? "routine" : block.band} priority)</small></label>
         </div>
-        {who.data && !who.data.length && <div className="notice amber"><AlertTriangle size={16} /><div>No active workers. Add one (role Worker) under Settings → Users.</div></div>}
         <div className="form-grid">
           <label className="field"><span>Solution to apply (optional)</span>
-            <select className="input" value={form.solution_code} onChange={(e) => setForm({ ...form, solution_code: e.target.value })}>
+            <select className="input" value={form.solution_code} onChange={(e) => setForm({ ...form, solution_code: e.target.value, assigned_to: 0 })}>
               <option value="">Inspection only</option>
               {Object.entries(SOLUTION_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></label>
