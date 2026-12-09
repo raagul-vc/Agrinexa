@@ -18,6 +18,7 @@ import tarfile
 from pathlib import Path
 
 F1_RUNTIME_FILES = ("best.pt", "eval_test.json", "count_val.json", "count_test.json", "eval_local.json")
+F1_RUNS = ("frcnn_mbv3_v5", "frcnn_mbv3_v4")
 F2_RUNTIME_FILES = (
     "ridge_model.json", "eval_summary.json", "peer_curves.json",
     "ridge_annual_model.json", "phc_eval_summary.json",
@@ -77,17 +78,18 @@ def export_bundle(
             ignore = shutil.ignore_patterns("*.mp4", "*.mov", "*.avi") if (sub == "media" and no_videos) else None
             shutil.copytree(s, d, ignore=ignore)
 
-    f1_src = src_dir / "runs" / "feature1" / "frcnn_mbv3_v4"
-    f1_dst = out_dir / "runs" / "feature1" / "frcnn_mbv3_v4"
-    if f1_dst.exists():
-        shutil.rmtree(f1_dst)
-    if f1_src.exists():
-        f1_dst.mkdir(parents=True, exist_ok=True)
-        for fn in F1_RUNTIME_FILES:
-            if lite and fn == "best.pt":
-                continue
-            if (f1_src / fn).exists():
-                shutil.copy2(f1_src / fn, f1_dst / fn)
+    for f1_run in F1_RUNS:   # live detector (v5) + previous one kept for rollback
+        f1_src = src_dir / "runs" / "feature1" / f1_run
+        f1_dst = out_dir / "runs" / "feature1" / f1_run
+        if f1_dst.exists():
+            shutil.rmtree(f1_dst)
+        if f1_src.exists():
+            f1_dst.mkdir(parents=True, exist_ok=True)
+            for fn in F1_RUNTIME_FILES:
+                if lite and fn == "best.pt":
+                    continue
+                if (f1_src / fn).exists():
+                    shutil.copy2(f1_src / fn, f1_dst / fn)
 
     for grp in ("feature2", "feature5"):
         g_src = src_dir / "runs" / grp

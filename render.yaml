@@ -12,7 +12,7 @@ services:
       - key: AGRINEXA_DATA_DIR
         value: /data
       - key: AGRINEXA_F1_MODEL_RUN
-        value: /data/runs/feature1/frcnn_mbv3_v4
+        value: /data/runs/feature1/frcnn_mbv3_v5
       - key: AGRINEXA_LOAD_MODEL
         value: "0"
       - key: AGRINEXA_WEATHER

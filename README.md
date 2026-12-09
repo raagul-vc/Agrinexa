@@ -3,7 +3,7 @@
   <br/><br/>
 
   **AI-Powered Oil Palm Plantation Intelligence Platform**  
-  *Live scope: **Modules 1–5** (Pollination · Self-Learning · Scenario Simulator · Inspection Agent · Plantation Network) on two estates: **Estate 1** (monthly, real) and **Estate 2** (annual, real).*
+  *Live scope: **Modules 1–4** (Field Vision · Field Environment & Nutrition · Solutions & Impact Simulator · Inspection & Field Record) with four portals (Admin · Manager · Agronomist · Worker). Module 5 (Plantation Network) is behind the `AGRINEXA_ENABLE_MODULE_5` / `VITE_ENABLE_MODULE_5` flags.*
 </div>
 
 <p align="center">
@@ -90,15 +90,21 @@ Details, provenance and the 2026-12-07 consolidation: [docs/DATASETS_AND_DEMO_GU
 
 ## Measured Model Performance (Prototype)
 
-Evaluated once on an unseen **57-tree leakage-free test split** (`ml/feature1/evaluate.py`, `ml/feature1/count_videos.py`):
+Live detector **`frcnn_mbv3_v5`** (Faster R-CNN MobileNetV3-Large FPN, BSD-3), trained on D1 tree-video frames plus
+Roboflow close-up flower boxes (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0). Each domain is scored on its own held-out
+test split with a threshold chosen on validation only (`ml/feature1/evaluate.py`, `eval_domains.py`, `count_videos.py`):
 
-| Metric | Test Result | 95% CI | Notes |
+| Metric | v4 (previous) | **v5 (live)** | Notes |
 |---|---|---|---|
-| **Photo: inflorescence present (F1)** | `0.68` | `0.56 – 0.77` | Score threshold `0.75` (selected on val) |
-| **Box F1 / AP50** | `0.57` / `0.544` | AP50 `0.37 – 0.74` | Faster R-CNN MobileNetV3-Large FPN (BSD-3) |
-| **Video count: exact / within ±1** | `61%` / `89%` | — | Every 5th frame + IoU tracker |
-| **Video count MAE** | `0.54` | `0.33 – 0.81` | Baseline `"always 0"`: `0.74` |
-| **Inference speed (RTX 3050)** | `0.1 s` photo · `8–16 s` video | — | CPU: `0.7 s` photo · `2–4.5 min` video |
+| **D1 tree videos: box AP50** | `0.544` | **`0.557`** | 57 unseen trees · AP50 95% CI `0.38 – 0.74` |
+| **D1: box F1 / photo presence F1** | `0.57` / `0.68` | **`0.64` / `0.71`** | |
+| **D1 video count MAE** | `0.54` | **`0.44`** | within ±1: `89%` → **`95%`** · baseline "always 0": `0.74` |
+| **Close-up photos: box AP50** | `0.073` | **`0.665`** | 368 Roboflow test photos, 556 boxes |
+| **Close-up: box F1 / photo presence F1** | `0.14` / `0.70` | **`0.64` / `0.90`** | |
+| **Inference speed (RTX 3050)** | `0.1 s` photo · `8–16 s` video | same | CPU: `0.7 s` photo · `2–4.5 min` video |
+
+Stage-2 **female / male / male-dead** classifier (`sex_classifier_v2`, MobileNetV3-Large): 93.2 % test accuracy, macro-F1 0.924,
+96.5 % female-vs-male on held-out Roboflow photos; not yet validated on this estate's images.
 
 *Primary error source:* `74%` of false positives overlap `"Abnormal"` labels in the public D1 dataset — see [docs/phase4_model_report.md](docs/phase4_model_report.md) and [docs/agronomist_review_kit/](docs/agronomist_review_kit/README.md).
 

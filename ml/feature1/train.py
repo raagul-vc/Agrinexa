@@ -134,6 +134,7 @@ def main():
     ap.add_argument("--workers", type=int, default=2); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--classes", choices=["flower", "all"], default="flower", help="flower = 1-class; all = 5-class (Flower evaluated)")
     ap.add_argument("--aug", choices=["basic", "strong"], default="basic")
+    ap.add_argument("--init", default=None, help="start from this checkpoint's weights (same class head), e.g. runs/.../frcnn_mbv3_v4/best.pt")
     a = ap.parse_args()
 
     name = a.run_name or datetime.now().strftime("frcnn_mbv3_%Y%m%d_%H%M%S")
@@ -149,7 +150,7 @@ def main():
         log.warning("CUDA not available - training on CPU will be very slow")
     card = json.load(open(os.path.join(a.data, "dataset_card.json"), encoding="utf-8"))
     cfg = {**vars(a), "run": name, "device": str(device), "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else None,
-           "torch": torch.__version__, "torchvision": torchvision.__version__, "model": "fasterrcnn_mobilenet_v3_large_fpn (COCO_V1 init)",
+           "torch": torch.__version__, "torchvision": torchvision.__version__, "model": "fasterrcnn_mobilenet_v3_large_fpn (" + (f"init {a.init}" if a.init else "COCO_V1 init") + ")",
            "dataset": card["dataset"], "dataset_created": card["created_utc"], "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "num_classes": 2 if a.classes == "flower" else 6, "flower_label": 1 if a.classes == "flower" else FLOWER_ALL + 1}
     json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=2)
@@ -160,6 +161,9 @@ def main():
     log.info("train %d images, val %d images", len(tr), len(va))
 
     model = build_model(a.min_size, a.max_size, n_classes=cfg["num_classes"]).to(device)
+    if a.init:
+        model.load_state_dict(torch.load(a.init, map_location="cpu", weights_only=False)["model"])
+        log.info("initialised from %s", a.init)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=1e-4)
     steps = a.epochs * len(tl); warm = min(500, len(tl))

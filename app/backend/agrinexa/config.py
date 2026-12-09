@@ -11,7 +11,7 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("AGRINEXA_DATA_DIR", "C:/AgriNexaData")))
     db_url: str = field(default_factory=lambda: os.getenv("AGRINEXA_DB_URL", ""))
     model_run: Path = field(default_factory=lambda: Path(os.getenv(
-        "AGRINEXA_F1_MODEL_RUN", "C:/AgriNexaData/runs/feature1/frcnn_mbv3_v4")))
+        "AGRINEXA_F1_MODEL_RUN", "C:/AgriNexaData/runs/feature1/frcnn_mbv3_v5")))
     sex_model_run: Path = field(default_factory=lambda: Path(os.getenv(
         "AGRINEXA_F1_SEX_RUN", "C:/AgriNexaData/runs/feature1/sex_classifier_v2")))  # Stage-2 male/female (beta)
     # Module 5 (Plantation Network & Edge) is switched off for now; set AGRINEXA_ENABLE_MODULE_5=1 to restore it.

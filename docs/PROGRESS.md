@@ -102,3 +102,11 @@
 
 ## 2026-12-09 – Sex-Ratio Analytics, UI Cleanup & Final Verification
 - **Male/Female Sex Ratio & Assisted Pollination Focus (`feature1.py`, `conditions.py`, `reports.py`, `feature2_service.py`, `feature4_service.py`):** Added computed `sex_ratio_female_pct` across Module 1 dashboard, block map, conditions, CSV export, Module 2 context, and Executive Dossier; added assisted-pollination inspection guidance on Module 4 `low_fruit_set` flags when male pollen tags are scarce; removed manual weevil inputs/clutter from active UI views (`Dashboard`, `EstateMap`, `TagDetail`, `Conditions`, `Report`, `LearningDashboard`, `ExecutiveReport`, `Home`, `Login`) while preserving database and API compatibility.
+
+## 2026-12-09 – 4-module flow, four portals, detector v5
+- **4-module flow:** M1 Field Vision (persisted Stage-2 female/male per detection, whole-photo fallback ≥ 0.70, `POST /api/feature1/ingest/camera` for camera / Meta glasses) → M2 per-block deficits (`GET /api/feature2/deficits`) → M3 block solutions (`GET /api/feature3/solutions`: assisted pollination, moisture + MOP, capture, N/P/K/Mg/B fertiliser, yield-gap) → M4 assign-to-worker, worker field record, second-person verification logged to M2 treatments. Module 5 hidden behind a flag.
+- **Four roles / portals:** Admin, Manager (assigns, rules, verifies), Agronomist (M1 expert review, DRIS labs, thresholds, verifies), Worker (tasks, captures, census, field record). Legacy `field` users read as Worker. Inspections can only be assigned to workers. The login page enforces the chosen portal (403 on mismatch, audited).
+- **UI cleanup:** AI-models settings page, Module 1 7-day weather and the review queue removed from the UI (API endpoints unchanged).
+- **Detector v5** (`ml/feature1/build_flower_det_v5.py`, `train.py --init`, `eval_domains.py`): D1 + Roboflow close-up boxes, D1 test split unchanged. D1 AP50 0.544 → 0.557, D1 video MAE 0.54 → 0.44 (±1: 89 % → 95 %), close-up AP50 0.073 → 0.665. Activated with `manage.py activate-model` (v4 retired, kept for rollback); `config.py`, Docker and Render defaults point to v5.
+- Verified: `pytest tests -q` 84 passed; `npm run build` clean; Playwright role / login / Module 1 checks on a scratch DB copy.
+
