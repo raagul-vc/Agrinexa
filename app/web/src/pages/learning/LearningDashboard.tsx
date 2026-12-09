@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Activity, AlertTriangle, Brain, CheckCircle2, Cpu, Database, Download, FlaskConical, Images, Leaf, Plus, RefreshCw, ScanSearch, Search, SlidersHorizontal, TrendingUp, Upload,
+  Activity, Brain, CheckCircle2, ChevronDown, ChevronRight, Cpu, Database, Download, FlaskConical, Images, Leaf, Lightbulb, Plus, RefreshCw, ScanSearch, Search, TrendingUp, Upload,
 } from "lucide-react";
 import { api, download } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
@@ -27,7 +27,7 @@ interface BlockRow {
   last_treatment: { applied_on: string; product: string; nutrient_focus: string } | null;
   feedback_count: number; verified_feedback_count: number;
   f1_pollination: { f1_captures: number; f1_flowers_per_capture: number | null; male_tags?: number; female_tags?: number; sex_ratio_female_pct?: number | null; weevils_per_spikelet: number | null; fruit_set_pct: number | null };
-  signal_status: "attention" | "balanced" | "no_data"; signal_label: string;
+  signal_status: "attention" | "balanced" | "no_data"; // used only to hide blocks without evidence
 }
 
 interface F2Overview {
@@ -62,7 +62,7 @@ interface ModelsResp {
   }[];
 }
 
-type TabKey = "overview" | "dris" | "actions" | "models";
+type TabKey = "overview" | "actions" | "models";
 type ModalKind = null | "yield" | "leaf" | "treatment" | "feedback" | "verify_feedback" | "csv";
 
 const NUT_TONE: Record<string, string> = { optimal: "good", low: "bad", high: "warn", missing: "outline" };
@@ -73,9 +73,8 @@ export default function LearningDashboard() {
   const { can } = useAuth();
   const toast = useToast();
   const [sp, setSp] = useSearchParams();
-  const navigate = useNavigate();
   const linkBlock = useDeepLinkBlock();
-  const [tab, setTab] = useState<TabKey>(() => (sp.get("tab") === "treatments" ? "actions" : ((sp.get("tab") as TabKey) || "overview")));
+  const [tab, setTab] = useState<TabKey>(() => { const t = sp.get("tab"); return t === "treatments" || t === "actions" ? "actions" : t === "models" ? "models" : "overview"; });
   const [modal, setModal] = useState<ModalKind>(null);
   const [detailBlockId, setDetailBlockId] = useState<number | null>(null);
   const [busyImport, setBusyImport] = useState(false);
@@ -103,12 +102,10 @@ export default function LearningDashboard() {
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [vfForm, setVfForm] = useState({ id: 0, block: "", outcome_status: "improved", verified_yield_t_ha: "", notes: "" });
   const [blockQuery, setBlockQuery] = useState("");
-  const [onlyAttention, setOnlyAttention] = useState(false);
   const [showEmpty, setShowEmpty] = useState(false);
   const emptyBlocks = (data?.blocks ?? []).filter((b) => b.signal_status === "no_data").length;
 
   const visibleBlocks = (data?.blocks ?? []).filter((b) => {
-    if (onlyAttention && b.signal_status !== "attention") return false;
     // blocks without yield / leaf / pollination evidence are hidden unless asked for (or searched by code)
     if (!showEmpty && !blockQuery.trim() && b.signal_status === "no_data") return false;
     if (blockQuery.trim() && !b.code.toLowerCase().includes(blockQuery.trim().toLowerCase())) return false;
@@ -170,8 +167,8 @@ export default function LearningDashboard() {
   return (
     <div className="grid" style={{ gap: 20 }}>
       <PageHead
-        eyebrow={<><Brain size={14} />Module 2</>}
-        title="Self-Learning Intelligence"
+        eyebrow={<><Brain size={14} />Module 2 · Field Environment &amp; Nutrition</>}
+        title="Field Environment & Nutrition"
         sub={<>{estate?.name ?? "Select an estate"} {estate && <DataBadge c={estate.data_class} />}</>}
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -180,6 +177,7 @@ export default function LearningDashboard() {
             )}
             {can("admin", "manager", "agronomist", "worker") && blocks.length > 0 && (
               <>
+                {can("admin", "agronomist") && <button className="btn sm" onClick={() => openModal("leaf")}><Leaf size={14} />Log leaf sample</button>}
                 <button className="btn sm" onClick={() => openModal("yield")}><Plus size={14} />Log yield</button>
                 <button className="btn sm" onClick={() => openModal("treatment")}><Plus size={14} />Log treatment</button>
                 <button className="btn primary sm" onClick={() => openModal("feedback")}><CheckCircle2 size={14} />Log feedback</button>
@@ -192,8 +190,7 @@ export default function LearningDashboard() {
       {/* Sub-navigation bar */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
         {([
-          ["overview", "Yield & Forecasts", TrendingUp],
-          ["dris", "Leaf & DRIS Diagnostics", Leaf],
+          ["overview", "Blocks & Environment", TrendingUp],
           ["actions", "Treatments & Feedback", FlaskConical],
           ["models", "Self-Learning Models", Cpu],
         ] as const).map(([k, label, Icon]) => (
@@ -243,18 +240,49 @@ export default function LearningDashboard() {
             value={`${data.kpis.forecast_ready_blocks} / ${data.kpis.blocks_total}`}
             hint={data.model.metrics?.test_mae != null ? `Active MAE ${fmt(data.model.metrics.test_mae, 3)} ${data.yield_unit ?? "t/Ha"}` : "Ridge baseline"}
             tone="blue" />
-          <Kpi icon={<AlertTriangle size={20} />} label="Attention blocks"
-            value={data.blocks.filter((b) => b.signal_status === "attention").length}
-            hint={`${data.kpis.nutrient_risk_blocks} nutrient risk · ${data.kpis.below_peer_blocks} below peer`}
-            tone={data.blocks.some((b) => b.signal_status === "attention") ? "amber" : ""} />
+          <Kpi icon={<Leaf size={20} />} label="Blocks with leaf lab"
+            value={`${data.blocks.filter((b) => b.leaf).length} / ${data.kpis.blocks_total}`}
+            hint={`${data.kpis.leaf_samples} leaf labs · ${data.kpis.soil_samples} soil labs`} />
           <Kpi icon={<Activity size={20} />} label="Treatments & feedback"
             value={`${data.kpis.treatments_logged} / ${data.kpis.feedback_verified}`}
             hint={`${data.kpis.leaf_samples} leaf labs · ${data.kpis.feedback_total} total feedback`} />
         </div>
 
-        {/* TAB 1: YIELD & FORECASTS */}
+        {/* TAB 1: BLOCKS & ENVIRONMENT - neutral block grid */}
         {tab === "overview" && (
           <>
+            <div className="card card-pad" style={{ display: "grid", gap: 12 }} data-testid="m2-blocks">
+              <div className="sol-bar">
+                <label className="sol-search"><Search size={15} />
+                  <input className="input" placeholder="Search Block ID (e.g. B001)" value={blockQuery} onChange={(e) => setBlockQuery(e.target.value)}
+                    aria-label="Search block" data-testid="m2-search" /></label>
+                {emptyBlocks > 0 && (
+                  <button className={`btn sm ${showEmpty ? "primary" : ""}`} onClick={() => setShowEmpty((v) => !v)}
+                    title="Blocks with no yield, leaf-lab or pollination evidence">
+                    {showEmpty ? "Hide" : "Show"} {emptyBlocks} without yield / leaf data
+                  </button>
+                )}
+                <span className="small muted" style={{ marginLeft: "auto" }}>{visibleBlocks.length} of {data.blocks.length} blocks</span>
+                {estateId && (
+                  <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_module2_estate_${estateId}.csv`)}>
+                    <Download size={13} />Export CSV
+                  </button>
+                )}
+              </div>
+              {!visibleBlocks.length ? <Empty title={!data.blocks.length ? "No blocks in estate" : emptyBlocks === data.blocks.length && !showEmpty ? `None of the ${data.blocks.length} blocks has yield or leaf data yet` : "No blocks match your search"} /> : (
+                <div className="m2-grid" data-testid="m2-grid">
+                  {visibleBlocks.map((b) => (
+                    <button key={b.block_id} type="button" className="m2-tile" onClick={() => setDetailBlockId(b.block_id)} data-testid="m2-block">
+                      <div className="top"><b>Block {b.code}</b>{b.plant_age_years != null && <span>{b.plant_age_years}y</span>}</div>
+                      <div className="row"><span>Latest yield</span><b>{b.latest_yield_t_ha != null ? `${fmt(b.latest_yield_t_ha, 2)} ${data.yield_unit ?? "t/Ha"}` : "–"}</b></div>
+                      <div className="row"><span>Leaf lab</span><b>{b.leaf ? b.leaf.sampling_year : <span className="muted">No lab yet</span>}</b></div>
+                      <em>Open details <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="grid g-main">
               <Card title={data.yield_mode === "annual" ? "Annual estate FFB yield" : "Monthly estate FFB yield"} sub={`${data.yield_unit ?? "t/Ha"} mean across reporting blocks`} icon={<TrendingUp size={16} />}>
                 {data.monthly_series.length ? (
@@ -285,166 +313,9 @@ export default function LearningDashboard() {
                 ) : <Empty title="No age curve data" />}
               </Card>
             </div>
-
-            <Card
-              title="Block yield, peer benchmark & next-period forecast"
-              sub={`${visibleBlocks.length} of ${data.blocks.length} blocks · click row for history`}
-              right={
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                  <div style={{ position: "relative" }}>
-                    <Search size={14} style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", opacity: 0.5 }} />
-                    <input className="input" style={{ paddingLeft: 28, width: 150, height: 30, fontSize: 12.5 }}
-                      placeholder="Filter block…" value={blockQuery} onChange={(e) => setBlockQuery(e.target.value)} />
-                  </div>
-                  <button className={`btn sm ${onlyAttention ? "primary" : ""}`} onClick={() => setOnlyAttention((v) => !v)}>
-                    <AlertTriangle size={13} />Attention only
-                  </button>
-                  {emptyBlocks > 0 && (
-                    <button className={`btn sm ${showEmpty ? "primary" : ""}`} onClick={() => setShowEmpty((v) => !v)}
-                      title="Blocks with no yield, leaf-lab or pollination evidence (they may have treatment or soil logs)">
-                      {showEmpty ? "Hide" : "Show"} {emptyBlocks} without yield / leaf data
-                    </button>
-                  )}
-                  {estateId && (
-                    <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_module2_estate_${estateId}.csv`)}>
-                      <Download size={13} />Export CSV
-                    </button>
-                  )}
-                </div>
-              }
-              pad={false}
-            >
-              {!visibleBlocks.length ? <Empty title={!data.blocks.length ? "No blocks in estate" : emptyBlocks === data.blocks.length && !showEmpty ? `None of the ${data.blocks.length} blocks has yield or leaf data yet` : "No blocks match your filter"} /> : (
-                <div className="table-wrap"><table className="t">
-                  <thead>
-                    <tr>
-                      <th>Block</th><th>Age</th><th>Latest Yield</th><th>12m Avg</th>
-                      <th>vs Age Peer</th><th title={data.forecast_interval?.basis ?? undefined}>Next Forecast</th><th>DRIS Limiting</th>
-                      <th>Pollination</th><th>Signal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleBlocks.map((b) => (
-                      <tr key={b.block_id} style={{ cursor: "pointer" }} onClick={() => setDetailBlockId(b.block_id)}>
-                        <td className="strong">{b.code}</td>
-                        <td className="num">{b.plant_age_years != null ? `${b.plant_age_years}y` : "–"}</td>
-                        <td className="num">
-                          {b.latest_yield_t_ha != null ? `${fmt(b.latest_yield_t_ha, 2)}` : "–"}
-                          {b.latest_year_month && <div className="small muted">{b.latest_year_month}</div>}
-                        </td>
-                        <td className="num strong">{b.avg_12m_t_ha != null ? `${fmt(b.avg_12m_t_ha, 2)}` : "–"}</td>
-                        <td className="num">
-                          {b.vs_peer_pct != null ? (
-                            <span className={`badge ${b.vs_peer_pct < -10 ? "bad" : b.vs_peer_pct > 10 ? "good" : "outline"}`}>
-                              {b.vs_peer_pct > 0 ? "+" : ""}{b.vs_peer_pct}%
-                            </span>
-                          ) : "–"}
-                        </td>
-                        <td className="num">
-                          {b.forecast_next_t_ha != null ? (
-                            <span title={data.forecast_interval?.basis}>
-                              <b>{fmt(b.forecast_next_t_ha, 2)}</b>
-                              {b.forecast_low != null && b.forecast_high != null && (
-                                <div className="small">{fmt(b.forecast_low, 2)}–{fmt(b.forecast_high, 2)}
-                                  {data.forecast_interval?.coverage != null ? ` (${Math.round(data.forecast_interval.coverage * 100)}%)` : ""}</div>)}
-                              <div className="small muted">{b.forecast_target}</div>
-                            </span>
-                          ) : <span className="small muted">{b.forecast_note ?? "–"}</span>}
-                        </td>
-                        <td>
-                          {b.leaf ? (
-                            <>
-                              <span className={`badge ${b.leaf.statuses[b.leaf.most_limiting] === "low" ? "bad" : "info"}`}>
-                                {b.leaf.most_limiting} ({b.leaf.indices[b.leaf.most_limiting]})
-                              </span>
-                              <div className="small muted">NBI {b.leaf.dris_nbi} ({b.leaf.sampling_year})</div>
-                            </>
-                          ) : b.cohort_extra ? (
-                            <div className="small">
-                              <div>Fert {b.cohort_extra.fert_kg_palm ?? "–"} kg/p · WD {b.cohort_extra.water_deficit_mm ?? "–"} mm</div>
-                              <div className="muted">ABW {b.cohort_extra.abw_kg ?? "–"} kg · {b.cohort_extra.bunch_no ?? "–"} b/palm</div>
-                            </div>
-                          ) : b.soil_latest ? (
-                            <div className="small">
-                              <div>Soil pH {fmt(b.soil_latest.ph_h2o, 2)} · CEC {fmt(b.soil_latest.cec, 1)}</div>
-                              <div className="muted">{b.treatments_count} fert apps</div>
-                            </div>
-                          ) : <span className="muted small">No leaf lab</span>}
-                        </td>
-                        <td className="small">
-                          {b.f1_pollination.f1_captures > 0 || b.f1_pollination.fruit_set_pct != null ? (
-                            <>
-                              <div>{b.f1_pollination.f1_flowers_per_capture != null ? `${b.f1_pollination.f1_flowers_per_capture} fl/cap` : `${b.f1_pollination.f1_captures} cap`}</div>
-                              <div className="muted">
-                                {b.f1_pollination.sex_ratio_female_pct != null ? `${b.f1_pollination.sex_ratio_female_pct}% F · ` : ""}
-                                {b.f1_pollination.fruit_set_pct != null ? `${b.f1_pollination.fruit_set_pct}% FS` : ""}
-                              </div>
-                            </>
-                          ) : <span className="muted">No F1 data</span>}
-                          <Link to={`/pollination/observations?estate_id=${estateId}&block=${b.block_id}`} className="small"
-                            onClick={(e) => e.stopPropagation()} title={`Pollination captures for ${b.code}`}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 2 }}>
-                            <Images size={12} />Captures</Link>
-                        </td>
-                        <td>
-                          <span className={`badge ${b.signal_status === "attention" ? "warn" : b.signal_status === "balanced" ? "good" : "outline"}`}>
-                            {b.signal_label}
-                          </span>
-                          <div className="small" style={{ display: "flex", gap: 8, marginTop: 4 }} onClick={(e) => e.stopPropagation()}>
-                            <Link to={`/simulator?block_id=${b.block_id}`} title={`Simulate ${b.code} in Module 3`}>M3</Link>
-                            <Link to={`/inspection?block_id=${b.block_id}&tab=queue`} title={`Flag ${b.code} for inspection (Module 4)`}>M4</Link>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table></div>
-              )}
-            </Card>
           </>
         )}
 
-        {/* TAB 2: LEAF & DRIS */}
-        {tab === "dris" && (
-          <Card
-            title="Leaf foliar concentrations & Beaufils DRIS balance"
-            sub={`${data.blocks.filter((b) => b.leaf).length} blocks with lab events`}
-            icon={<Leaf size={16} />}
-            right={can("agronomist", "admin") && blocks.length > 0 && (
-              <button className="btn primary sm" onClick={() => openModal("leaf")}><Plus size={14} />Log leaf sample</button>
-            )}
-            pad={false}
-          >
-            <div className="table-wrap"><table className="t">
-              <thead>
-                <tr><th>Block</th><th>Year</th><th>N %</th><th>P %</th><th>K %</th><th>Ca %</th><th>Mg %</th><th>B ppm</th><th>DRIS NBI</th><th>Most Limiting</th><th>Soil pH / CEC</th></tr>
-              </thead>
-              <tbody>
-                {data.blocks.map((b) => (
-                  <tr key={b.block_id}>
-                    <td className="strong">{b.code}</td>
-                    <td>{b.leaf?.sampling_year ?? b.soil_latest?.sampling_year ?? "–"}</td>
-                    {b.leaf ? (
-                      <>
-                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.N]}`}>{fmt(b.leaf.n_pct, 2)}</span></td>
-                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.P]}`}>{fmt(b.leaf.p_pct, 3)}</span></td>
-                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.K]}`}>{fmt(b.leaf.k_pct, 2)}</span></td>
-                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.Ca]}`}>{fmt(b.leaf.ca_pct, 2)}</span></td>
-                        <td><span className={`badge ${NUT_TONE[b.leaf.statuses.Mg]}`}>{fmt(b.leaf.mg_pct, 2)}</span></td>
-                        <td>{b.leaf.b_ppm != null ? fmt(b.leaf.b_ppm, 1) : "–"}</td>
-                        <td className="num strong">{b.leaf.dris_nbi}</td>
-                        <td><span className="badge warn">{b.leaf.most_limiting} ({b.leaf.indices[b.leaf.most_limiting]})</span></td>
-                      </>
-                    ) : <td colSpan={8} className="muted small">No leaf sample recorded</td>}
-                    <td className="small num">
-                      {b.soil_latest ? `pH ${fmt(b.soil_latest.ph_h2o, 2)} · CEC ${fmt(b.soil_latest.cec, 1)}` : "–"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          </Card>
-        )}
 
         {/* TAB 3: TREATMENTS & FEEDBACK */}
         {tab === "actions" && (
@@ -555,47 +426,13 @@ export default function LearningDashboard() {
         )}
       </>)}
 
-      {/* BLOCK DETAIL MODAL */}
-      {detailBlockId && blockDet && (
-        <Modal title={`Block ${blockDet.block.code} · History & Lab`} onClose={() => setDetailBlockId(null)}>
-          <div className="grid" style={{ gap: 14 }}>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button className="btn sm primary" onClick={() => navigate(`/simulator?block_id=${detailBlockId}`)}><SlidersHorizontal size={14} />Simulate in M3</button>
-              <button className="btn sm" onClick={() => navigate(`/inspection?block_id=${detailBlockId}&tab=queue`)}><ScanSearch size={14} />Flag for Inspection (M4)</button>
-            </div>
-            <div className="small muted">
-              Planting year: <b>{blockDet.block.planting_year ?? "–"}</b> · Area: <b>{blockDet.block.area_ha ?? "–"} Ha</b> · Soil lab records: <b>{blockDet.soil_samples.length}</b>
-            </div>
-            {blockDet.yields.length > 0 && (
-              <AreaChart
-                label="Block monthly yields"
-                unit=" t/Ha"
-                height={180}
-                data={blockDet.yields.map((y: any) => ({ label: y.ym.slice(2), value: y.yield_t_ha, sub: `${y.plant_status}` }))}
-              />
-            )}
-            {blockDet.cohort_annual?.length > 0 && (
-              <BarChart
-                label="Cohort annual yields"
-                unit=" t/Ha/yr"
-                height={180}
-                data={blockDet.cohort_annual.map((a: any) => ({
-                  label: String(a.year),
-                  value: a.yield_t_ha,
-                  sub: `ABW ${a.abw_kg}kg · ${a.bunch_no_per_palm} bunches · Fert ${a.fert_kg_per_palm}kg/p`,
-                }))}
-              />
-            )}
-            {blockDet.soil_samples.some((s: any) => s.anomalies?.length) && (
-              <div className="badge warn">Audit note: soil sample flags Base Saturation &gt; 100% anomaly (kept raw, not imputed)</div>
-            )}
-            {blockDet.leaf_samples.length > 0 && (
-              <div className="small">
-                <b>Latest leaf DRIS ({blockDet.leaf_samples[0].sampling_year}):</b> N={fmt(blockDet.leaf_samples[0].n_pct, 2)}%, P={fmt(blockDet.leaf_samples[0].p_pct, 3)}%, K={fmt(blockDet.leaf_samples[0].k_pct, 2)}%, Mg={fmt(blockDet.leaf_samples[0].mg_pct, 2)}% · Limiting: <b>{blockDet.leaf_samples[0].most_limiting}</b> (NBI {blockDet.leaf_samples[0].dris_nbi})
-              </div>
-            )}
-          </div>
-        </Modal>
+      {/* BLOCK DETAIL MODAL: two dropdown sections */}
+      {detailBlockId && (
+        <BlockDetail row={data?.blocks.find((x) => x.block_id === detailBlockId) ?? null} det={blockDet} unit={data?.yield_unit ?? "t/Ha"}
+          coverage={data?.forecast_interval?.coverage ?? null} basis={data?.forecast_interval?.basis}
+          estateId={estateId} canLeaf={can("admin", "agronomist")}
+          onLeaf={(id) => { setDetailBlockId(null); setLForm((f) => ({ ...f, block_id: id })); setModal("leaf"); }}
+          onClose={() => setDetailBlockId(null)} />
       )}
 
       {/* LOG YIELD MODAL */}
@@ -781,5 +618,104 @@ export default function LearningDashboard() {
         </Modal>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- block detail (two dropdown sections)
+const NUTS: [key: string, label: string, field: "n_pct" | "p_pct" | "k_pct" | "ca_pct" | "mg_pct" | "b_ppm", d: number][] = [
+  ["N", "N %", "n_pct", 2], ["P", "P %", "p_pct", 3], ["K", "K %", "k_pct", 2], ["Ca", "Ca %", "ca_pct", 2], ["Mg", "Mg %", "mg_pct", 2], ["B", "B ppm", "b_ppm", 1],
+];
+
+function Section({ title, icon, open, onToggle, testid, children }: { title: string; icon: ReactNode; open: boolean; onToggle(): void; testid: string; children: ReactNode }) {
+  return (
+    <div className={`m2-acc${open ? " open" : ""}`} data-testid={testid}>
+      <button type="button" className="m2-acc-head" onClick={onToggle} aria-expanded={open}>
+        {icon}<b>{title}</b><ChevronDown size={16} className="chev" />
+      </button>
+      {open && <div className="m2-acc-body">{children}</div>}
+    </div>
+  );
+}
+
+function BlockDetail({ row, det, unit, coverage, basis, estateId, canLeaf, onLeaf, onClose }: {
+  row: BlockRow | null; det: any; unit: string; coverage: number | null; basis?: string; estateId: number | null;
+  canLeaf: boolean; onLeaf(id: number): void; onClose(): void;
+}) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState<{ yield: boolean; dris: boolean }>({ yield: false, dris: false });
+  const id = row?.block_id ?? det?.block?.id;
+  const code = row?.code ?? det?.block?.code ?? "";
+  const leaf = row?.leaf ?? null;
+  const soil = row?.soil_latest ?? null;
+  const history: any[] = det?.leaf_samples ?? [];
+  const annual: any[] = det?.cohort_annual ?? [];
+  const monthly: any[] = det?.yields ?? [];
+  return (
+    <Modal title={`Block ${code}`} onClose={onClose} wide>
+      <div className="grid" style={{ gap: 12 }} data-testid="m2-detail">
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="btn sm primary" onClick={() => navigate(`/simulator?block_id=${id}`)}><Lightbulb size={14} />Open in Solutions (M3)</button>
+          <button className="btn sm" onClick={() => navigate(`/inspection?block_id=${id}&tab=queue`)}><ScanSearch size={14} />Flag for Inspection (M4)</button>
+          {estateId && <Link className="btn sm ghost" to={`/pollination/observations?estate_id=${estateId}&block=${id}`}><Images size={14} />Captures (M1)</Link>}
+        </div>
+        <div className="small muted">
+          Planting year <b>{det?.block?.planting_year ?? row?.planting_year ?? "–"}</b> · Age <b>{row?.plant_age_years != null ? `${row.plant_age_years}y` : "–"}</b> · Area <b>{det?.block?.area_ha ?? row?.area_ha ?? "–"} Ha</b>
+        </div>
+
+        <Section title="Yield & Forecast" icon={<TrendingUp size={16} />} open={open.yield} onToggle={() => setOpen((o) => ({ ...o, yield: !o.yield }))} testid="acc-yield">
+          <div className="m2-facts">
+            <div><span>Latest yield</span><b>{row?.latest_yield_t_ha != null ? `${fmt(row.latest_yield_t_ha, 2)} ${unit}` : "–"}</b><small>{row?.latest_year_month ?? ""}</small></div>
+            <div><span>12-month avg</span><b>{row?.avg_12m_t_ha != null ? `${fmt(row.avg_12m_t_ha, 2)} ${unit}` : "–"}</b></div>
+            <div><span>vs age peers</span><b style={{ color: row?.vs_peer_pct == null ? undefined : row.vs_peer_pct < 0 ? "var(--bad)" : "var(--good)" }}>
+              {row?.vs_peer_pct != null ? `${row.vs_peer_pct > 0 ? "+" : ""}${row.vs_peer_pct}%` : "–"}</b></div>
+            <div title={basis}><span>Next forecast{row?.forecast_target ? ` (${row.forecast_target})` : ""}</span>
+              <b>{row?.forecast_next_t_ha != null ? `${fmt(row.forecast_next_t_ha, 2)} ${unit}` : "–"}</b>
+              <small>{row?.forecast_next_t_ha == null ? (row?.forecast_note ?? "") : row.forecast_low != null && row.forecast_high != null
+                ? `${fmt(row.forecast_low, 2)}–${fmt(row.forecast_high, 2)}${coverage != null ? ` (${Math.round(coverage * 100)}% range)` : ""}` : "Ridge model"}</small></div>
+          </div>
+          {!det ? <Spinner label="Loading history" /> : monthly.length > 0 ? (
+            <AreaChart label="Block monthly yield" unit=" t/Ha" height={180}
+              data={monthly.map((y) => ({ label: y.ym.slice(2), value: y.yield_t_ha, sub: y.plant_status ?? undefined }))} />
+          ) : annual.length > 0 ? (
+            <AreaChart label="Block annual yield" unit=" t/Ha/yr" height={180}
+              data={annual.map((a) => ({ label: String(a.year), value: a.yield_t_ha, sub: `ABW ${a.abw_kg ?? "–"} kg · ${a.bunch_no_per_palm ?? "–"} bunches/palm` }))} />
+          ) : <Empty title="No yield records for this block" />}
+        </Section>
+
+        <Section title="Leaf & DRIS Diagnostics" icon={<Leaf size={16} />} open={open.dris} onToggle={() => setOpen((o) => ({ ...o, dris: !o.dris }))} testid="acc-dris">
+          {!leaf ? (
+            <Empty title="No leaf lab recorded" icon={<Leaf size={22} />}>
+              {canLeaf && id ? <button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => onLeaf(id)}><Plus size={14} />Log leaf sample</button> : null}
+            </Empty>
+          ) : (<>
+            <div className="small muted">Latest foliar lab: <b>{leaf.sampling_year}</b> (sampled {fmtDate(leaf.sampled_on)})</div>
+            <div className="m2-nuts">
+              {NUTS.map(([k, label, f, d]) => {
+                const v = leaf[f]; const st = leaf.statuses[k];
+                return <div key={k}><span>{label}</span><b>{v != null ? fmt(v, d) : "–"}</b>{st && <span className={`badge ${NUT_TONE[st] ?? ""}`}>{st}</span>}</div>;
+              })}
+            </div>
+            <div className="m2-facts">
+              <div><span>DRIS NBI</span><b>{fmt(leaf.dris_nbi, 1)}</b><small>lower is more balanced</small></div>
+              <div><span>Most limiting</span><b>{leaf.most_limiting}</b><small>index {leaf.indices[leaf.most_limiting]}</small></div>
+              <div><span>Soil pH / CEC</span><b>{soil ? `${fmt(soil.ph_h2o, 2)} / ${fmt(soil.cec, 1)}` : "–"}</b><small>{soil ? `soil lab ${soil.sampling_year}` : "No soil lab"}</small></div>
+            </div>
+            {canLeaf && id && <div><button className="btn sm" onClick={() => onLeaf(id)}><Plus size={14} />Log leaf sample</button></div>}
+          </>)}
+          {history.length > 1 && (
+            <div className="table-wrap"><table className="t">
+              <thead><tr><th>Year</th><th>N %</th><th>P %</th><th>K %</th><th>Mg %</th><th>NBI</th><th>Limiting</th></tr></thead>
+              <tbody>{history.slice(0, 6).map((h) => (
+                <tr key={h.id}><td>{h.sampling_year}</td><td className="num">{fmt(h.n_pct, 2)}</td><td className="num">{fmt(h.p_pct, 3)}</td>
+                  <td className="num">{fmt(h.k_pct, 2)}</td><td className="num">{fmt(h.mg_pct, 2)}</td><td className="num">{fmt(h.dris_nbi, 1)}</td><td>{h.most_limiting}</td></tr>))}
+              </tbody>
+            </table></div>
+          )}
+          {det?.soil_samples?.some((x: any) => x.anomalies?.length) && (
+            <div className="badge warn">Audit note: a soil sample has a Base Saturation &gt; 100% anomaly (kept raw, not imputed)</div>
+          )}
+        </Section>
+      </div>
+    </Modal>
   );
 }
