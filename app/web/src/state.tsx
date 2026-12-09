@@ -5,7 +5,7 @@ import { api, clearBlobs, session, type Estate, type User } from "./api";
 
 // ---------- auth ----------
 interface AuthCtx {
-  user: User | null; ready: boolean; login(u: string, p: string): Promise<void>; logout(): void; can(...r: User["role"][]): boolean;
+  user: User | null; ready: boolean; login(u: string, p: string, portalRole?: User["role"]): Promise<void>; logout(): void; can(...r: User["role"][]): boolean;
   setupFirstAdmin(username: string, fullName: string, password: string): Promise<void>;
 }
 const Auth = createContext<AuthCtx>(null!);
@@ -20,8 +20,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!s) { setReady(true); return; }
     api<User>("/api/auth/me").then(setUser).catch(() => session.clear()).finally(() => setReady(true));
   }, []);
-  const login = useCallback(async (username: string, password: string) => {
-    const r = await api<{ token: string; user: User }>("/api/auth/login", { method: "POST", json: { username, password } });
+  const login = useCallback(async (username: string, password: string, portalRole?: User["role"]) => {
+    const r = await api<{ token: string; user: User }>("/api/auth/login",
+      { method: "POST", json: { username, password, ...(portalRole ? { portal_role: portalRole } : {}) } });
     session.save(r.token, r.user); setUser(r.user);
   }, []);
   const logout = useCallback(() => { api("/api/auth/logout", { method: "POST" }).catch(() => {}); session.clear(); clearBlobs(); setUser(null); }, []);

@@ -251,3 +251,31 @@ def test_sex_classifier_endpoints(tmp_path):
         ro = c.get(f"/api/feature1/observations/{obs['id']}/sex", headers=hdr)
         assert ro.status_code == 200 and ro.json()["observation_id"] == obs["id"] and ro.json()["sex"] == "female"
         assert c.get("/api/feature1/detections/999999/sex", headers=hdr).status_code == 404
+
+
+def test_login_enforces_selected_portal_role(env):
+    """The sign-in page sends the chosen portal; a mismatch is refused (403) without issuing a session."""
+    c, app, hdr, est, blk, _ = env
+    from agrinexa.models import AuditLog, SessionToken
+    with app.state.sessionmaker() as db:
+        before = db.query(SessionToken).count()
+    # matching portal (legacy stored "field" == Worker) and omitted portal both sign in
+    r = c.post("/api/auth/login", json={"username": "field1", "password": PW, "portal_role": "worker"})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "worker" and r.json()["token"]
+    assert c.post("/api/auth/login", json={"username": "agro1", "password": PW, "portal_role": "agronomist"}).status_code == 200
+    assert c.post("/api/auth/login", json={"username": "admin1", "password": PW}).status_code == 200
+    with app.state.sessionmaker() as db:
+        after_ok = db.query(SessionToken).count()
+    assert after_ok == before + 3
+    # a worker choosing the Admin portal is refused with a clear message and no token
+    r = c.post("/api/auth/login", json={"username": "field1", "password": PW, "portal_role": "admin"})
+    assert r.status_code == 403 and "token" not in r.json()
+    assert r.json()["detail"] == "This account is registered as Worker, not Admin. Select the Worker portal to sign in."
+    r = c.post("/api/auth/login", json={"username": "agro1", "password": PW, "portal_role": "manager"})
+    assert r.status_code == 403 and "registered as Agronomist, not Manager" in r.json()["detail"]
+    assert c.post("/api/auth/login", json={"username": "admin1", "password": PW, "portal_role": "boss"}).status_code == 403
+    # wrong password is still 401 (the portal check never reveals a role before the password is verified)
+    assert c.post("/api/auth/login", json={"username": "field1", "password": "wrong-password", "portal_role": "admin"}).status_code == 401
+    with app.state.sessionmaker() as db:
+        assert db.query(SessionToken).count() == after_ok
+        assert db.query(AuditLog).filter(AuditLog.action == "login_portal_mismatch").count() == 3

@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api")
 class LoginIn(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=256)
+    portal_role: str | None = Field(default=None, max_length=32)   # portal chosen on the sign-in page
 
 
 def user_out(u: User):
@@ -66,6 +67,12 @@ def login(body: LoginIn, request: Request, db=Depends(get_db)):
     if u is None or not u.active or not verify_password(body.password, u.password_hash):
         audit(db, None, "login_failed", "user", detail_username=body.username[:64]); db.commit()
         raise HTTPException(401, "wrong username or password")
+    if body.portal_role is not None:
+        wanted, actual = normalise_role(body.portal_role), normalise_role(u.role)
+        if wanted not in ROLES or wanted != actual:
+            audit(db, u, "login_portal_mismatch", "user", u.id, portal=body.portal_role[:32], role=actual); db.commit()
+            raise HTTPException(403, f"This account is registered as {ROLE_LABELS.get(actual, actual)}, not "
+                                     f"{ROLE_LABELS.get(wanted, wanted)}. Select the {ROLE_LABELS.get(actual, actual)} portal to sign in.")
     tok, h = new_token()
     db.add(SessionToken(token_hash=h, user_id=u.id,
                         expires_at=datetime.now(timezone.utc) + timedelta(hours=request.app.state.settings.session_hours)))
