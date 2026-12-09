@@ -622,7 +622,7 @@ def delete_scenario(db, user, scenario_id: int) -> None:
     s = db.get(ScenarioRun, scenario_id)
     if s is None:
         raise LookupError("scenario not found")
-    if s.created_by != user.id and user.role not in ("admin", "agronomist"):
-        raise PermissionError("only the scenario's author, an agronomist or an admin can delete it")
+    if s.created_by != user.id and user.role not in ("admin", "manager", "agronomist"):
+        raise PermissionError("only the scenario's author, a manager, an agronomist or an admin can delete it")
     db.delete(s)
     db.commit()

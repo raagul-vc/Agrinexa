@@ -19,7 +19,7 @@ export default function Dashboard() {
       <PageHead eyebrow={<><Flower2 size={14} />Pollination</>} title="Pollination dashboard"
         sub={<>{estate ? estate.name : "All estates"} {data?.data_classes.map((c) => <DataBadge key={c} c={c} />)}</>}
         actions={<>
-          {can("field", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>}
+          {can("worker", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>}
           {can("agronomist", "admin") && (k?.pending_reviews ?? 0) > 0 && <Link to="/pollination/review" className="btn"><BadgeCheck size={16} />Review ({k?.pending_reviews})</Link>}
           <Link to="/pollination/report" className="btn"><FileText size={16} />Reports</Link>
         </>} />

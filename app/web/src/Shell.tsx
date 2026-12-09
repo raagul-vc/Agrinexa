@@ -67,7 +67,7 @@ export default function Shell() {
   const inNetwork = loc.pathname.startsWith("/network");
   const inReport = loc.pathname === "/report";
   const globalPage = settings || inNetwork;
-  const worker = user?.role === "field";
+  const worker = user?.role === "worker";
   return (
     <div className="app">
       <header className="topnav">
@@ -149,7 +149,7 @@ export default function Shell() {
               <Tab to="/report" end icon={<LayoutDashboard size={15} />}>Executive dossier</Tab>
             </>}
             <div className="spacer" />
-            {can("field", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
+            {can("worker", "admin") && inPollination && <Link to="/pollination/capture" className="btn primary sm"><Camera size={15} />New capture</Link>}
           </nav>
         )}
       </header>

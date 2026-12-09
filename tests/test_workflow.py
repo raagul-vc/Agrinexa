@@ -139,12 +139,17 @@ def test_solution_rules():
 def test_roles_and_task_record_flow(tmp_path):
     app = _app(tmp_path, FakeDetector(), FakeSex())
     with TestClient(app) as c:
-        h = _login(c, app, [("adm", "admin"), ("mgr", "agronomist"), ("mgr2", "agronomist"), ("wk", "field")])
-        # product role names are accepted and stored as the existing values
-        r = c.post("/api/users", headers=h["adm"], json={"username": "newmgr", "full_name": "N", "password": "longpassword-1", "role": "manager"})
-        assert r.status_code in (200, 201), r.text
-        assert r.json()["role"] == "agronomist" and r.json()["role_label"] == "Manager"
-        assert c.get("/api/auth/me", headers=h["wk"]).json()["role_label"] == "Worker"
+        h = _login(c, app, [("adm", "admin"), ("mgr", "manager"), ("agr", "agronomist"), ("wk", "field")])
+        # four distinct roles; the legacy stored value "field" is read as worker
+        for role, label in (("manager", "Manager"), ("agronomist", "Agronomist"), ("worker", "Worker"), ("field", "Worker")):
+            r = c.post("/api/users", headers=h["adm"], json={"username": f"new-{role}", "full_name": "N", "password": "longpassword-1", "role": role})
+            assert r.status_code == 201, r.text
+            assert r.json()["role"] == ("worker" if role == "field" else role) and r.json()["role_label"] == label
+        assert c.post("/api/users", headers=h["adm"], json={"username": "bad", "password": "longpassword-1", "role": "boss"}).status_code == 422
+        assert {u["role"] for u in c.get("/api/users", headers=h["adm"]).json()} == {"admin", "manager", "agronomist", "worker"}
+        me = c.get("/api/auth/me", headers=h["wk"]).json()
+        assert me["role"] == "worker" and me["role_label"] == "Worker"
+        assert c.get("/api/auth/me", headers=h["agr"]).json()["role_label"] == "Agronomist"
         e, b = _estate(c, h["adm"])
         sol = c.get(f"/api/feature3/solutions?estate_id={e['id']}", headers=h["mgr"])
         assert sol.status_code == 200 and sol.json()["blocks"][0]["solutions"][0]["code"] == "capture_inspection"
@@ -153,6 +158,10 @@ def test_roles_and_task_record_flow(tmp_path):
         body = {"estate_id": e["id"], "block_id": b["id"], "assigned_to": wk_id, "instructions": "Check palms R10-R14",
                 "solution_code": "fertiliser", "solution_detail": "Apply MOP 1.5-2.5 kg/palm (nutrient: K)"}
         assert c.post("/api/feature4/tasks", headers=h["wk"], json=body).status_code == 403   # worker cannot assign
+        assert c.post("/api/feature4/tasks", headers=h["agr"], json=body).status_code == 403  # agronomist verifies, not assigns
+        who = c.get(f"/api/feature4/assignees?estate_id={e['id']}", headers=h["mgr"]).json()
+        assert len(who) == 3 and all(u["role"] == "worker" for u in who)   # wk + new-worker + new-field only
+        assert c.post("/api/feature4/tasks", headers=h["mgr"], json={**body, "assigned_to": c.get("/api/auth/me", headers=h["agr"]).json()["id"]}).status_code == 422
         assert c.post("/api/feature4/tasks", headers=h["mgr"], json={**body, "solution_code": "magic"}).status_code == 422
         t = c.post("/api/feature4/tasks", headers=h["mgr"], json=body)
         assert t.status_code == 201, t.text
@@ -167,10 +176,49 @@ def test_roles_and_task_record_flow(tmp_path):
         assert r.status_code == 200, r.text
         assert r.json()["solution_executed"] == "fertiliser" and r.json()["has_photo"] is True
         assert c.post(f"/api/feature4/tasks/{tid}/verify", headers=h["wk"], json={"decision": "accept"}).status_code == 403
-        v = c.post(f"/api/feature4/tasks/{tid}/verify", headers=h["mgr2"], json={"decision": "accept", "note": "checked"})
+        v = c.post(f"/api/feature4/tasks/{tid}/verify", headers=h["agr"], json={"decision": "accept", "note": "checked"})
         assert v.status_code == 200 and v.json()["status"] == "verified" and v.json()["treatment_id"]
         with app.state.sessionmaker() as db:
             tr = db.get(TreatmentLog, v.json()["treatment_id"])
             assert tr.category == "fertiliser" and tr.nutrient_focus == "K" and f"task #{tid}" in tr.notes
             fb = db.query(FieldFeedbackLog).filter_by(treatment_id=tr.id).one()
             assert fb.issue_category == "nutrient_imbalance" and fb.outcome_status == "pending"
+
+
+def test_four_role_access_matrix(tmp_path):
+    """Admin / Manager / Agronomist / Worker each get their own scope (403 outside it)."""
+    app = _app(tmp_path, FakeDetector(), FakeSex())
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin"), ("mgr", "manager"), ("agr", "agronomist"), ("wk", "worker")])
+        e, b = _estate(c, h["adm"])
+        # users / estates: admin only
+        for r in ("mgr", "agr", "wk"):
+            assert c.get("/api/users", headers=h[r]).status_code == 403
+        # M1 expert review queue: agronomist + admin, not manager / worker
+        assert c.get("/api/feature1/review-queue", headers=h["agr"]).status_code == 200
+        assert c.get("/api/feature1/review-queue", headers=h["adm"]).status_code == 200
+        for r in ("mgr", "wk"):
+            assert c.get("/api/feature1/review-queue", headers=h[r]).status_code == 403
+        # M1 capture upload: worker + admin
+        up = lambda who: _send(c, h[who], e, b)
+        assert up("wk").status_code == 202 and up("mgr").status_code == 403 and up("agr").status_code == 403
+        # M1 condition thresholds: agronomist + admin
+        th = {"weevils_watch": 10, "weevils_risk": 3, "fruit_set_watch": 70, "fruit_set_risk": 50, "source_note": "estate agronomist"}
+        assert c.put("/api/feature1/conditions/thresholds", headers=h["agr"], json=th).status_code == 200
+        for r in ("mgr", "wk"):
+            assert c.put("/api/feature1/conditions/thresholds", headers=h[r], json=th).status_code == 403
+        # M2 leaf / DRIS lab entry: agronomist + admin
+        leaf = {"block_id": b["id"], "sampled_on": date.today().isoformat(), "n_pct": 2.6, "p_pct": 0.16, "k_pct": 0.9,
+                "ca_pct": 0.6, "mg_pct": 0.25, "b_ppm": 15}
+        assert c.post("/api/feature2/leaf-samples", headers=h["wk"], json=leaf).status_code == 403
+        assert c.post("/api/feature2/leaf-samples", headers=h["mgr"], json=leaf).status_code == 403
+        assert c.post("/api/feature2/leaf-samples", headers=h["agr"], json=leaf).status_code == 201
+        # M2 treatments: every role can log one
+        tr = {"block_id": b["id"], "applied_on": date.today().isoformat(), "category": "fertiliser", "product_name": "MOP"}
+        for r in ("adm", "mgr", "agr", "wk"):
+            assert c.post("/api/feature2/treatments", headers=h[r], json=tr).status_code == 201
+        # M4 rules: manager + admin
+        rules = c.get("/api/feature4/rules", headers=h["wk"]).json()["rules"]
+        assert c.put("/api/feature4/rules", headers=h["mgr"], json={"rules": rules}).status_code == 200
+        for r in ("agr", "wk"):
+            assert c.put("/api/feature4/rules", headers=h[r], json={"rules": rules}).status_code == 403

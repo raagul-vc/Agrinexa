@@ -20,7 +20,7 @@ class LoginIn(BaseModel):
 
 
 def user_out(u: User):
-    return {"id": u.id, "username": u.username, "full_name": u.full_name, "role": u.role,
+    return {"id": u.id, "username": u.username, "full_name": u.full_name, "role": normalise_role(u.role),
             "role_label": ROLE_LABELS.get(u.role, u.role)}
 
 

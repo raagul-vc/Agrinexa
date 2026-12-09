@@ -13,11 +13,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 DATA_CLASSES = ("real", "demo", "test")
-ROLES = ("admin", "field", "agronomist")
-# Product role names. Stored values stay admin / agronomist / field so existing databases keep working;
-# "manager" and "worker" are accepted as aliases and normalised on write.
-ROLE_ALIASES = {"manager": "agronomist", "worker": "field"}
-ROLE_LABELS = {"admin": "Admin", "agronomist": "Manager", "field": "Worker"}
+# Four distinct roles. Admin: everything. Manager: plantation manager - reviews M1-M3 solutions, assigns
+# inspections to workers, verifies. Agronomist: plant & flower expert - M1 expert review, DRIS / leaf labs,
+# conditions thresholds, second-person verification. Worker: assigned tasks, captures, census, field record.
+# Older databases store workers as "field"; that value is still read and is normalised to "worker".
+ROLES = ("admin", "manager", "agronomist", "worker")
+ROLE_ALIASES = {"field": "worker"}
+ROLE_LABELS = {"admin": "Admin", "manager": "Manager", "agronomist": "Agronomist", "worker": "Worker", "field": "Worker"}
+WORKER_DB_ROLES = ("worker", "field")
 CAPTURE_SOURCES = ("upload", "camera", "meta_glasses")
 SEX_CLASSES = ("female", "male", "male_dead", "other")
 

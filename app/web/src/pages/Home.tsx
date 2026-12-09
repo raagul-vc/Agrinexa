@@ -106,7 +106,7 @@ export default function Home() {
             {[
               { done: estates.length > 0, title: "Add your estate", text: "Name, region and coordinates.", to: "/settings/estates" },
               { done: !!estate?.blocks.length, title: "Add blocks", text: "Field block codes.", to: "/settings/estates" },
-              { done: teamDone, title: "Add team", text: "Managers and workers.", to: "/settings/users" },
+              { done: teamDone, title: "Add team", text: "Managers, agronomists and workers.", to: "/settings/users" },
               { done: hasAnyData, title: "Add data", text: "A palm capture, or yield records in Self-Learning.", to: "/pollination/capture" },
             ].map((st, i) => (
               <Link key={st.title} to={st.to} className="wx-stat" style={{ color: "inherit", textDecoration: "none", display: "grid", gap: 4, opacity: st.done ? 0.65 : 1 }}>

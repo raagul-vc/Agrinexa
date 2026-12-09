@@ -289,7 +289,7 @@ export default function SimulatorDashboard() {
       <Card title="Saved scenarios" sub={`${scenarios.length} for this estate · tick up to 4 to compare`} icon={<Save size={16} />}
         right={<button className="btn sm" disabled={!scenarios.length} onClick={() => exportCsv(scenarios, c.estate.name)}><Download size={14} />Export CSV</button>}>
         <div className="grid" style={{ gap: 14 }}>
-          {can("admin", "agronomist", "field") && (
+          {can("admin", "manager", "agronomist", "worker") && (
             <div className="toolbar" style={{ marginBottom: 0 }}>
               <input className="input" style={{ maxWidth: 320 }} placeholder="Name this scenario, e.g. Dry Q1 + late harvest" value={name} maxLength={120}
                 onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} aria-label="Scenario name" />
@@ -313,7 +313,7 @@ export default function SimulatorDashboard() {
                   <td className="num" style={{ color: tone(s.summary.delta_ffb_t) }}>{s.summary.delta_ffb_t != null ? `${signed(s.summary.delta_ffb_t, 1)} t` : "–"}</td>
                   <td>{s.summary.ood_count ? <span className="badge warn">{s.summary.ood_count}</span> : <span className="muted small">–</span>}</td>
                   <td className="small muted">{fmtDate(s.created_at)}</td>
-                  <td>{(s.created_by === user?.id || can("admin", "agronomist")) && (
+                  <td>{(s.created_by === user?.id || can("admin", "manager", "agronomist")) && (
                     <button className="btn ghost sm" aria-label={`Delete ${s.name}`} onClick={() => remove(s)}><Trash2 size={14} /></button>)}</td>
                 </tr>))}</tbody>
             </table></div>

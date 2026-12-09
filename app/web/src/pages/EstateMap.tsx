@@ -134,7 +134,7 @@ export default function EstateMap() {
                 {(cur.pending_reviews ?? 0) > 0 && can("agronomist", "admin") && <Link to="/pollination/review" className="notice amber" style={{ textDecoration: "none" }}>
                   <Info size={16} /><span><b>{cur.pending_reviews}</b> detection{cur.pending_reviews === 1 ? "" : "s"} in this block await expert review</span></Link>}
                 <div className="actions">
-                  {can("field", "admin") && <Link to={`/pollination/capture?block=${cur.block_id}`} className="btn primary"><Camera size={15} />Capture here</Link>}
+                  {can("worker", "admin") && <Link to={`/pollination/capture?block=${cur.block_id}`} className="btn primary"><Camera size={15} />Capture here</Link>}
                   <Link to={`/pollination/observations?block=${cur.block_id}`} className="btn"><Images size={15} />Captures</Link>
                   <Link to={`/pollination/census?block=${cur.block_id}`} className="btn"><ClipboardList size={15} />Census</Link>
                 </div>

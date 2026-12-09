@@ -1,8 +1,15 @@
 // Typed API client. Token lives in sessionStorage (per-tab); every call sends it as a Bearer header.
-export type Role = "admin" | "field" | "agronomist";
+export type Role = "admin" | "manager" | "agronomist" | "worker";
 export interface User { id: number; username: string; full_name: string; role: Role; role_label?: string; active?: boolean }
-/** Product role names: stored roles stay admin / agronomist / field. */
-export const ROLE_LABEL: Record<string, string> = { admin: "Admin", agronomist: "Manager", field: "Worker" };
+/** Four roles. The server normalises the legacy stored value "field" to "worker". */
+export const ROLES: Role[] = ["admin", "manager", "agronomist", "worker"];
+export const ROLE_LABEL: Record<string, string> = { admin: "Admin", manager: "Manager", agronomist: "Agronomist", worker: "Worker", field: "Worker" };
+export const ROLE_SCOPE: Record<Role, string> = {
+  admin: "Users, estates & blocks, AI models, uploads and every module",
+  manager: "Reviews M1–M3 solutions, assigns inspections to workers, verifies results",
+  agronomist: "Plant & flower expert: AI flower review, leaf / DRIS nutrition, thresholds, verification",
+  worker: "My assigned inspections, camera / Meta-glasses capture, field census, field record",
+};
 export const roleLabel = (r?: string | null) => (r ? ROLE_LABEL[r] ?? r : "");
 export type CaptureSource = "upload" | "camera" | "meta_glasses";
 export const SOURCE_LABEL: Record<string, string> = { upload: "Upload", camera: "Field camera", meta_glasses: "Meta glasses" };

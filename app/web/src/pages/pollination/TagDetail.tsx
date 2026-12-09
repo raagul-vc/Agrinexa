@@ -17,7 +17,7 @@ export default function TagDetail() {
   const [b, setB] = useState({ date: today(), w: "", fe: "", pa: "", ab: "0", mn: "" });
   if (error) return <ErrorBox msg={error} />;
   if (!t) return <Spinner />;
-  const write = can("field", "agronomist", "admin");
+  const write = can("admin", "manager", "agronomist", "worker");
   const visits = t.visit_list ?? [];
   const last = visits.length ? visits[visits.length - 1].visit_date : t.first_seen;
   const send = async (path: string, method: string, json: unknown, ok: string, close: () => void) => {

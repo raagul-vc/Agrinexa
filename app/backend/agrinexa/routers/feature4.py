@@ -20,13 +20,14 @@ from sqlalchemy import func, select
 from .. import feature4_service as f4
 from ..deps import audit, current_user, get_db, require_roles
 from ..media import IMAGE_EXT, UploadError, save_upload
-from ..models import AppSetting, Block, Estate, Media, User
+from ..models import WORKER_DB_ROLES, AppSetting, Block, Estate, Media, User, normalise_role
 from ..models_f2 import FieldFeedbackLog, TreatmentLog
 from ..models_f4 import ACTIVE_TASK, CATEGORIES, EXECUTED, OUTCOMES, SEVERITIES, SOLUTIONS, FieldReport, InspectionTask
 
 router = APIRouter(prefix="/api/feature4")
-MANAGERS = ("agronomist", "admin")
-ALL_ROLES = ("field", "agronomist", "admin")
+MANAGERS = ("admin", "manager")                      # assign inspections, rules, dismiss / cancel
+VERIFIERS = ("admin", "manager", "agronomist")       # second-person verification, export
+ALL_ROLES = ("admin", "manager", "agronomist", "worker")
 MAX_PHOTO_MB = 25
 
 
@@ -222,11 +223,11 @@ def dismiss_report(report_id: int, body: DismissIn, user=Depends(require_roles(*
 @router.get("/assignees")
 def assignees(estate_id: int = Query(...), user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
     _estate(db, estate_id)
-    us = db.scalars(select(User).where(User.active == True, User.role.in_(("field", "agronomist")))  # noqa: E712
-                    .order_by(User.role, User.username)).all()
+    us = db.scalars(select(User).where(User.active == True, User.role.in_(WORKER_DB_ROLES))  # noqa: E712
+                    .order_by(User.username)).all()
     load = dict(db.execute(select(InspectionTask.assigned_to, func.count()).where(InspectionTask.status.in_(("open", "in_progress")))
                            .group_by(InspectionTask.assigned_to)).all())
-    return [{"id": u.id, "name": _name(u), "role": u.role, "open_tasks": load.get(u.id, 0)} for u in us]
+    return [{"id": u.id, "name": _name(u), "role": normalise_role(u.role), "open_tasks": load.get(u.id, 0)} for u in us]
 
 
 class TaskIn(BaseModel):
@@ -243,8 +244,8 @@ class TaskIn(BaseModel):
 def create_task(body: TaskIn, request: Request, user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
     est = _estate(db, body.estate_id); blk = _block_in(db, est, body.block_id)
     who = db.get(User, body.assigned_to)
-    if who is None or not who.active or who.role not in ("field", "agronomist"):
-        raise HTTPException(422, "assign the task to an active field or agronomist user")
+    if who is None or not who.active or who.role not in WORKER_DB_ROLES:
+        raise HTTPException(422, "inspection tasks can only be assigned to an active worker")
     if body.solution_code and body.solution_code not in SOLUTIONS:
         raise HTTPException(422, f"solution must be one of {', '.join(SOLUTIONS)}")
     if db.scalar(select(InspectionTask.id).where(InspectionTask.block_id == blk.id, InspectionTask.status.in_(ACTIVE_TASK))):
@@ -298,8 +299,8 @@ def task_photo(task_id: int, request: Request, user=Depends(current_user), db=De
 
 
 def _actor_ok(t: InspectionTask, user: User):
-    if user.id != t.assigned_to and user.role not in MANAGERS:
-        raise HTTPException(403, "only the assigned inspector or an agronomist / admin can do this")
+    if user.id != t.assigned_to and normalise_role(user.role) not in MANAGERS:
+        raise HTTPException(403, "only the assigned worker or a manager / admin can do this")
 
 
 @router.post("/tasks/{task_id}/start")
@@ -366,12 +367,12 @@ class VerifyIn(BaseModel):
 
 
 @router.post("/tasks/{task_id}/verify")
-def verify_task(task_id: int, body: VerifyIn, user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
+def verify_task(task_id: int, body: VerifyIn, user=Depends(require_roles(*VERIFIERS)), db=Depends(get_db)):
     t = _task(db, task_id)
     if t.status != "completed":
         raise HTTPException(409, f"only completed tasks can be verified (this one is {t.status})")
     if t.completed_by == user.id:
-        raise HTTPException(403, "you completed this inspection - a different agronomist or admin must verify it")
+        raise HTTPException(403, "you completed this inspection - a different manager, agronomist or admin must verify it")
     if body.decision not in ("accept", "reopen"):
         raise HTTPException(422, "decision must be accept or reopen")
     if body.decision == "reopen":
@@ -465,7 +466,7 @@ def summary(estate_id: int = Query(...), user=Depends(current_user), db=Depends(
 
 
 @router.get("/export.csv")
-def export_csv(estate_id: int = Query(...), user=Depends(require_roles(*MANAGERS)), db=Depends(get_db)):
+def export_csv(estate_id: int = Query(...), user=Depends(require_roles(*VERIFIERS)), db=Depends(get_db)):
     est = _estate(db, estate_id)
     buf = io.StringIO(); w = csv.writer(buf)
     w.writerow(["task_id", "block", "status", "priority_score", "priority_band", "evidence_keys", "assignee", "created_on",

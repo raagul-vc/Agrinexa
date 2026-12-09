@@ -34,7 +34,7 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
   const captureOnly = data.blocks.filter((b) => b.deficits.length && !withDef.includes(b));
   let list = showAll ? data.blocks.filter((b) => b.deficits.length) : withDef.slice(0, 8);
   if (focusBlock) list = [...data.blocks.filter((b) => b.block_id === focusBlock), ...list.filter((b) => b.block_id !== focusBlock)];
-  const manager = can("agronomist", "admin");
+  const manager = can("admin", "manager");
   return (
     <Card title="Block solutions" sub={`${data.summary.blocks_with_deficits} of ${data.summary.blocks} blocks have an active deficit`} icon={<Lightbulb size={16} />}>
       <div className="grid" style={{ gap: 14 }} data-testid="solutions">
@@ -84,16 +84,16 @@ function AssignModal({ estateId, b, s, onClose }: { estateId: number; b: BlockSo
       toast(`Task #${t.id} assigned for block ${b.code}`); onClose();
     } catch (err: any) { toast(err.message, true); } finally { setBusy(false); }
   };
-  const workers = (who.data ?? []).slice().sort((x, y) => (x.role === "field" ? 0 : 1) - (y.role === "field" ? 0 : 1));
+  const workers = who.data ?? [];   // the server returns active workers only
   return (
     <Modal title={`Assign · Block ${b.code}`} onClose={onClose}>
       <form onSubmit={submit} className="grid" style={{ gap: 12 }}>
         <div className="notice"><Lightbulb size={16} /><div className="small"><b>{s.title}</b><br />{s.detail}</div></div>
         <div className="form-grid">
-          <label className="field"><span>Worker</span>
+          <label className="field"><span>Assign to worker</span>
             <select className="input" required value={f.assigned_to || ""} onChange={(e) => setF({ ...f, assigned_to: Number(e.target.value) })} data-testid="assign-worker">
               <option value="" disabled>{who.loading ? "Loading…" : "Choose"}</option>
-              {workers.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.role === "field" ? "Worker" : "Manager"}, {u.open_tasks} open)</option>)}
+              {workers.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.open_tasks} open</option>)}
             </select></label>
           <label className="field"><span>Due date</span><input className="input" type="date" min={today()} value={f.due_on} onChange={(e) => setF({ ...f, due_on: e.target.value })} />
             <small>Empty: set from the block's inspection priority</small></label>

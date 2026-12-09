@@ -71,7 +71,7 @@ class ImportT1In(BaseModel):
 
 
 @router.post("/import-t1")
-def import_t1(body: ImportT1In, request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+def import_t1(body: ImportT1In, request: Request, user=Depends(require_roles("admin", "manager", "agronomist")), db=Depends(get_db)):
     try:
         res = f2.import_t1_estate(db, user, request.app.state.settings, estate_id=body.estate_id)
     except FileNotFoundError as exc:
@@ -84,7 +84,7 @@ def import_t1(body: ImportT1In, request: Request, user=Depends(require_roles("ad
 
 
 @router.post("/import-phc-yaligimba")
-def import_phc_yaligimba(request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+def import_phc_yaligimba(request: Request, user=Depends(require_roles("admin", "manager", "agronomist")), db=Depends(get_db)):
     try:
         res = f2.import_phc_yaligimba(db, user, request.app.state.settings)
     except FileNotFoundError as exc:
@@ -95,7 +95,7 @@ def import_phc_yaligimba(request: Request, user=Depends(require_roles("admin", "
 
 
 @router.post("/import-phc-lokutu")
-def import_phc_lokutu(request: Request, user=Depends(require_roles("admin", "agronomist")), db=Depends(get_db)):
+def import_phc_lokutu(request: Request, user=Depends(require_roles("admin", "manager", "agronomist")), db=Depends(get_db)):
     try:
         res = f2.import_phc_lokutu(db, user, request.app.state.settings)
     except FileNotFoundError as exc:
@@ -111,7 +111,7 @@ async def upload_csv(
     estate_id: int = Form(...),
     kind: str = Form(..., pattern="^(yields|leaf_samples|treatments)$"),
     file: UploadFile = File(...),
-    user=Depends(require_roles("admin", "agronomist")),
+    user=Depends(require_roles("admin", "manager", "agronomist")),
     db=Depends(get_db),
 ):
     if db.get(Estate, estate_id) is None:
@@ -262,7 +262,7 @@ class YieldIn(BaseModel):
 
 
 @router.post("/yields", status_code=201)
-def add_yield(body: YieldIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def add_yield(body: YieldIn, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     b = db.get(Block, body.block_id)
     if b is None:
         raise HTTPException(404, "block not found")
@@ -340,7 +340,7 @@ class TreatmentIn(BaseModel):
 
 
 @router.post("/treatments", status_code=201)
-def add_treatment(body: TreatmentIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def add_treatment(body: TreatmentIn, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     b = db.get(Block, body.block_id)
     if b is None:
         raise HTTPException(404, "block not found")
@@ -371,7 +371,7 @@ class FeedbackIn(BaseModel):
 
 
 @router.post("/feedback", status_code=201)
-def add_feedback(body: FeedbackIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def add_feedback(body: FeedbackIn, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     b = db.get(Block, body.block_id)
     if b is None:
         raise HTTPException(404, "block not found")
@@ -397,7 +397,7 @@ class FeedbackPatchIn(BaseModel):
 
 
 @router.patch("/feedback/{feedback_id}")
-def update_feedback(feedback_id: int, body: FeedbackPatchIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def update_feedback(feedback_id: int, body: FeedbackPatchIn, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     rec = db.get(FieldFeedbackLog, feedback_id)
     if rec is None:
         raise HTTPException(404, "feedback record not found")

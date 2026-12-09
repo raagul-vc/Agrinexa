@@ -130,7 +130,7 @@ export default function LearningDashboard() {
     if (!linkBlock || !data || data.estate.id !== estateId) return;
     if (sp.get("tab") === "treatments") {
       setTab("actions");
-      if (can("field", "agronomist", "admin")) { setTForm((f) => ({ ...f, block_id: linkBlock })); setModal("treatment"); }
+      if (can("admin", "manager", "agronomist", "worker")) { setTForm((f) => ({ ...f, block_id: linkBlock })); setModal("treatment"); }
       else setDetailBlockId(linkBlock);
     } else setDetailBlockId(linkBlock);
     setSp({}, { replace: true });
@@ -175,10 +175,10 @@ export default function LearningDashboard() {
         sub={<>{estate?.name ?? "Select an estate"} {estate && <DataBadge c={estate.data_class} />}</>}
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {can("agronomist", "admin") && (
+            {can("admin", "manager", "agronomist") && (
               <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
             )}
-            {can("field", "agronomist", "admin") && blocks.length > 0 && (
+            {can("admin", "manager", "agronomist", "worker") && blocks.length > 0 && (
               <>
                 <button className="btn sm" onClick={() => openModal("yield")}><Plus size={14} />Log yield</button>
                 <button className="btn sm" onClick={() => openModal("treatment")}><Plus size={14} />Log treatment</button>
@@ -219,7 +219,7 @@ export default function LearningDashboard() {
                     <Database size={14} />Open {e.name}
                   </button>
                 ))}
-                {can("admin", "agronomist") && (
+                {can("admin", "manager", "agronomist") && (
                   <>
                     <button className="btn sm" disabled={busyImport} onClick={() => openModal("csv")}><Upload size={14} />Upload CSV</button>
                     {!estates.some((e) => e.name === "Estate 1" || e.name === "Division A Historical Estate") && (
@@ -452,7 +452,7 @@ export default function LearningDashboard() {
             <Card
               title="Fertiliser & biological treatment log"
               sub={`${data.recent_treatments.length} recent`}
-              right={can("field", "agronomist", "admin") && blocks.length > 0 && (
+              right={can("admin", "manager", "agronomist", "worker") && blocks.length > 0 && (
                 <button className="btn sm" onClick={() => openModal("treatment")}><Plus size={14} />Add</button>
               )}
               pad={false}
@@ -478,7 +478,7 @@ export default function LearningDashboard() {
             <Card
               title="Verified field feedback (self-learning ground truth)"
               sub={`${data.kpis.feedback_verified} verified`}
-              right={can("field", "agronomist", "admin") && blocks.length > 0 && (
+              right={can("admin", "manager", "agronomist", "worker") && blocks.length > 0 && (
                 <button className="btn sm" onClick={() => openModal("feedback")}><Plus size={14} />Add</button>
               )}
               pad={false}
@@ -495,7 +495,7 @@ export default function LearningDashboard() {
                         <td><span className={`badge ${OUTCOME_TONE[fb.outcome_status] ?? ""}`}>{human(fb.outcome_status)}</span></td>
                         <td className="num">{fb.verified_yield_t_ha != null ? `${fmt(fb.verified_yield_t_ha, 2)} t/Ha` : "–"}</td>
                         <td>
-                          {can("field", "agronomist", "admin") && fb.outcome_status === "pending" && (
+                          {can("admin", "manager", "agronomist", "worker") && fb.outcome_status === "pending" && (
                             <button className="btn sm" onClick={() => {
                               setVfForm({ id: fb.id, block: fb.block, outcome_status: "improved", verified_yield_t_ha: fb.verified_yield_t_ha != null ? String(fb.verified_yield_t_ha) : "", notes: fb.notes });
                               setModal("verify_feedback");

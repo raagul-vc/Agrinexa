@@ -56,7 +56,7 @@ def scenarios(estate_id: int = Query(...), user=Depends(current_user), db=Depend
 
 
 @router.post("/scenarios", status_code=201)
-def save(body: ScenarioIn, request: Request, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def save(body: ScenarioIn, request: Request, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     res = _call(f3.save_scenario, db, user, body.model_dump(), request.app.state.settings)
     audit(db, user, "save_f3_scenario", "scenario", res["id"], name=res["name"])
     db.commit()
@@ -64,7 +64,7 @@ def save(body: ScenarioIn, request: Request, user=Depends(require_roles("admin",
 
 
 @router.delete("/scenarios/{scenario_id}", status_code=204)
-def delete(scenario_id: int, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def delete(scenario_id: int, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     _call(f3.delete_scenario, db, user, scenario_id)
     audit(db, user, "delete_f3_scenario", "scenario", scenario_id)
     db.commit()

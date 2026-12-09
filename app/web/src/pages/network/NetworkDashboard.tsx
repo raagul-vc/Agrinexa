@@ -283,7 +283,7 @@ function RoundResult({ r }: { r: Round }) {
 function Federated({ o }: { o: Overview }) {
   const { can } = useAuth();
   const toast = useToast();
-  const manager = can("agronomist", "admin");
+  const manager = can("admin", "manager", "agronomist");
   const admin = can("admin");
   const [sel, setSel] = useState<number[]>(o.pooling.compatible);
   const [alpha, setAlpha] = useState(10);
@@ -321,7 +321,7 @@ function Federated({ o }: { o: Overview }) {
             {manager ? <>
               <button className="btn primary" disabled={busy || !sel.length} onClick={() => run(false)}>Run preview</button>
               {admin && <button className="btn" disabled={busy || !sel.length} onClick={() => run(true)}><ShieldCheck size={15} />Save candidate model</button>}
-            </> : <span className="small muted">An agronomist or admin runs rounds; only an admin can save a candidate.</span>}
+            </> : <span className="small muted">A manager, agronomist or admin runs rounds; only an admin can save a candidate.</span>}
           </div>
         </div>
       </section>
@@ -382,7 +382,7 @@ function PackageCard({ p }: { p: Pkg }) {
 function Edge({ o, onChanged }: { o: Overview; onChanged(): void }) {
   const { can } = useAuth();
   const toast = useToast();
-  const manager = can("agronomist", "admin");
+  const manager = can("admin", "manager", "agronomist");
   const pk = useLoad(() => api<Packages>("/api/feature5/edge/packages"), []);
   const nodes = useLoad(() => api<Node[]>("/api/feature5/nodes"), []);
   const [modal, setModal] = useState<{ kind: "register" } | { kind: "assign" | "heartbeat"; node: Node } | null>(null);
@@ -407,7 +407,7 @@ function Edge({ o, onChanged }: { o: Overview; onChanged(): void }) {
           <div className="card-head" style={{ flexWrap: "wrap", gap: 8 }}><h3><Cpu size={16} />CPU benchmark (Ridge packages)</h3>
             {manager && <button className="btn sm primary" disabled={busy} onClick={bench}>{busy ? "Running…" : "Run CPU benchmark"}</button>}</div>
           <div className="card-body">
-            {!b ? <Empty title="No benchmark recorded yet">{manager ? "Run one to time the Ridge models with NumPy on this server." : "An agronomist or admin can run one."}</Empty> : <div className="grid" style={{ gap: 10 }}>
+            {!b ? <Empty title="No benchmark recorded yet">{manager ? "Run one to time the Ridge models with NumPy on this server." : "A manager, agronomist or admin can run one."}</Empty> : <div className="grid" style={{ gap: 10 }}>
               <div className="small muted">{b.scope}. {b.host.processor} · {b.host.system} · Python {b.host.python} · NumPy {b.host.numpy} · by {b.by} on {fmtDate(b.measured_at)}</div>
               <div className="table-wrap"><table className="t">
                 <thead><tr><th>Package</th><th className="num">Features</th><th className="num">Median / forecast</th><th className="num">p95</th><th className="num">1,000 forecasts</th></tr></thead>

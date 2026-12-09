@@ -21,7 +21,7 @@ export default function Census() {
   return (
     <div className="grid" style={{ gap: 18 }}>
       <PageHead eyebrow={<><ClipboardList size={14} />Pollination</>} title="Field census"
-        actions={can("field", "agronomist", "admin") && block && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />Tag inflorescence</button>} />
+        actions={can("admin", "manager", "agronomist", "worker") && block && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />Tag inflorescence</button>} />
       <div className="toolbar">
         <select className="select" style={{ width: 190 }} value={block} onChange={(e) => setBlock(Number(e.target.value))} aria-label="Block">
           {estate?.blocks.length ? estate.blocks.map((b) => <option key={b.id} value={b.id}>Block {b.code}</option>) : <option value="">No blocks</option>}

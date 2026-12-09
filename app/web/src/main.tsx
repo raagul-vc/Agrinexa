@@ -29,8 +29,9 @@ import Users from "./pages/settings/Users";
 import Models from "./pages/settings/Models";
 import MyTasks from "./pages/MyTasks";
 import { ENABLE_MODULE_5 } from "./features";
+import type { Role } from "./api";
 
-function Guard({ children, roles }: { children: React.ReactNode; roles?: ("admin" | "field" | "agronomist")[] }) {
+function Guard({ children, roles }: { children: React.ReactNode; roles?: Role[] }) {
   const { user, ready, can } = useAuth();
   if (!ready) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
@@ -38,12 +39,12 @@ function Guard({ children, roles }: { children: React.ReactNode; roles?: ("admin
   return <>{children}</>;
 }
 
-const MGR = ["agronomist", "admin"] as ("admin" | "field" | "agronomist")[];
+const MGR: Role[] = ["admin", "manager", "agronomist"];
 
 /** Workers land on their task list; managers and admins on the overview. */
 function HomeOrTasks() {
   const { user } = useAuth();
-  return user?.role === "field" ? <Navigate to="/tasks" replace /> : <Home />;
+  return user?.role === "worker" ? <Navigate to="/tasks" replace /> : <Home />;
 }
 
 function App() {
@@ -56,7 +57,7 @@ function App() {
         <Route path="map" element={<Guard roles={MGR}><EstateMap /></Guard>} />
         <Route path="modules" element={<Guard roles={MGR}><Overview /></Guard>} />
         <Route path="pollination" element={<Guard roles={MGR}><Dashboard /></Guard>} />
-        <Route path="pollination/capture" element={<Guard roles={["field", "admin"]}><Capture /></Guard>} />
+        <Route path="pollination/capture" element={<Guard roles={["worker", "admin"]}><Capture /></Guard>} />
         <Route path="pollination/observations" element={<Observations />} />
         <Route path="pollination/observations/:id" element={<ObservationDetail />} />
         <Route path="pollination/census" element={<Census />} />

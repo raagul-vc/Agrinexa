@@ -21,7 +21,9 @@ from agrinexa.models import AuditLog, User  # noqa: E402
 from agrinexa.security import hash_password  # noqa: E402
 
 PW = "correct-horse-1"
-USERS = (("admin1", "admin"), ("field1", "field"), ("field2", "field"), ("agro1", "agronomist"), ("agro2", "agronomist"))
+# field1 keeps the legacy stored value "field" (normalised to worker); field2 uses the new "worker" value.
+USERS = (("admin1", "admin"), ("mgr1", "manager"), ("field1", "field"), ("field2", "worker"), ("agro1", "agronomist"),
+         ("agro2", "agronomist"))
 TODAY = date.today()
 
 
@@ -83,13 +85,14 @@ def test_full_lifecycle_with_segregated_verification(env):
     # only managers raise tasks; snapshot reasons are computed on the server
     body = {"estate_id": est["id"], "block_id": a01["id"], "assigned_to": ids["field1"]}
     assert c.post("/api/feature4/tasks", json=body, headers=hdr["field1"]).status_code == 403
-    t = c.post("/api/feature4/tasks", json=body, headers=hdr["agro1"])
+    assert c.post("/api/feature4/tasks", json=body, headers=hdr["agro1"]).status_code == 403   # agronomists verify, not assign
+    t = c.post("/api/feature4/tasks", json=body, headers=hdr["mgr1"])
     assert t.status_code == 201, t.text
     t = t.json()
     assert t["priority_score"] == 40 and t["reasons"][0]["key"] == "report_high"
     assert t["due_on"] == (TODAY + timedelta(days=7)).isoformat()  # medium band default
     assert [x["id"] for x in t["reports"]] == [rep["id"]] and t["reports"][0]["status"] == "linked"
-    assert c.post("/api/feature4/tasks", json=body, headers=hdr["agro1"]).status_code == 409  # one active task per block
+    assert c.post("/api/feature4/tasks", json=body, headers=hdr["mgr1"]).status_code == 409  # one active task per block
 
     # a new report on the block joins the active task
     r2 = _report(c, hdr["field2"], est, a01, severity="low", category="pest").json()
@@ -130,18 +133,19 @@ def test_full_lifecycle_with_segregated_verification(env):
 
 def test_completer_cannot_verify_and_reopen_requires_reason(env):
     c, app, hdr, ids, est, blocks = env
-    t = c.post("/api/feature4/tasks", json={"estate_id": est["id"], "block_id": blocks[1]["id"], "assigned_to": ids["agro1"],
+    t = c.post("/api/feature4/tasks", json={"estate_id": est["id"], "block_id": blocks[1]["id"], "assigned_to": ids["field1"],
                                            "instructions": "routine walk"}, headers=hdr["admin1"]).json()
     assert t["priority_band"] == "none" and t["due_on"] == (TODAY + timedelta(days=14)).isoformat()
-    c.post(f"/api/feature4/tasks/{t['id']}/complete", headers=hdr["agro1"],
+    # a manager may record the finding on the worker's behalf, but then cannot verify it
+    c.post(f"/api/feature4/tasks/{t['id']}/complete", headers=hdr["mgr1"],
            data={"outcome": "no_issue", "finding_notes": "walked all rows, nothing seen"})
-    r = c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "accept"}, headers=hdr["agro1"])
+    r = c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "accept"}, headers=hdr["mgr1"])
     assert r.status_code == 403 and "different" in r.json()["detail"]
     assert c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "reopen", "note": ""}, headers=hdr["agro2"]).status_code == 422
     r = c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "reopen", "note": "check row 14 again"}, headers=hdr["agro2"])
     assert r.json()["status"] == "in_progress" and r.json()["reopen_count"] == 1 and r.json()["outcome"] is None
     # after a reopen the same verifier may accept the re-done work, which someone else completed
-    c.post(f"/api/feature4/tasks/{t['id']}/complete", headers=hdr["agro1"], data={"outcome": "no_issue", "finding_notes": "rechecked row 14"})
+    c.post(f"/api/feature4/tasks/{t['id']}/complete", headers=hdr["field1"], data={"outcome": "no_issue", "finding_notes": "rechecked row 14"})
     assert c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "accept"}, headers=hdr["agro2"]).json()["status"] == "verified"
     hr = c.get(f"/api/feature4/summary?estate_id={est['id']}", headers=hdr["agro1"]).json()["hit_rate"]
     assert hr["judged"] == 1 and hr["confirmed"] == 0 and hr["by_signal"] == []  # no evidence raised this task
@@ -168,13 +172,17 @@ def test_input_validation_and_role_controls(env):
     rep = _report(c, f, est, blocks[0]).json()
     assert c.post(f"/api/feature4/reports/{rep['id']}/dismiss", json={"reason": "duplicate"}, headers=f).status_code == 403
     body = {"estate_id": est["id"], "block_id": blocks[0]["id"], "assigned_to": ids["field1"]}
-    assert c.post("/api/feature4/tasks", json=body | {"due_on": (TODAY - timedelta(days=1)).isoformat()}, headers=hdr["agro1"]).status_code == 422
-    assert c.post("/api/feature4/tasks", json=body | {"assigned_to": ids["admin1"]}, headers=hdr["agro1"]).status_code == 422
+    m = hdr["mgr1"]
+    assert c.post("/api/feature4/tasks", json=body | {"due_on": (TODAY - timedelta(days=1)).isoformat()}, headers=m).status_code == 422
+    for not_worker in ("admin1", "mgr1", "agro1"):   # inspections go to workers only
+        r = c.post("/api/feature4/tasks", json=body | {"assigned_to": ids[not_worker]}, headers=m)
+        assert r.status_code == 422 and "worker" in r.json()["detail"]
     assert c.get(f"/api/feature4/assignees?estate_id={est['id']}", headers=f).status_code == 403
-    names = [u["name"] for u in c.get(f"/api/feature4/assignees?estate_id={est['id']}", headers=hdr["agro1"]).json()]
-    assert "admin1" not in names and {"field1", "agro1"} <= set(names)
+    assert c.get(f"/api/feature4/assignees?estate_id={est['id']}", headers=hdr["agro1"]).status_code == 403
+    who = c.get(f"/api/feature4/assignees?estate_id={est['id']}", headers=m).json()
+    assert {u["name"] for u in who} == {"field1", "field2"} and {u["role"] for u in who} == {"worker"}
 
-    t = c.post("/api/feature4/tasks", json=body, headers=hdr["agro1"]).json()
+    t = c.post("/api/feature4/tasks", json=body, headers=m).json()
     url = f"/api/feature4/tasks/{t['id']}"
     assert c.post(url + "/verify", json={"decision": "accept"}, headers=hdr["agro2"]).status_code == 409  # not completed
     assert c.post(url + "/complete", headers=f, data={"outcome": "issue_confirmed", "finding_notes": "seen"}).status_code == 422
@@ -183,11 +191,12 @@ def test_input_validation_and_role_controls(env):
                                                        "palms_affected": "5"}).status_code == 422
     # cancelling needs a manager and a reason, and returns linked reports to the queue
     assert c.post(url + "/cancel", json={"reason": "rain"}, headers=f).status_code == 403
-    cx = c.post(url + "/cancel", json={"reason": "flooded access road"}, headers=hdr["agro1"]).json()
+    assert c.post(url + "/cancel", json={"reason": "flooded access road"}, headers=hdr["agro1"]).status_code == 403
+    cx = c.post(url + "/cancel", json={"reason": "flooded access road"}, headers=m).json()
     assert cx["status"] == "cancelled" and cx["reports"] == []
     assert c.get(f"/api/feature4/reports?estate_id={est['id']}&status=open", headers=f).json()[0]["id"] == rep["id"]
     assert c.post(url + "/start", headers=f).status_code == 409
-    d = c.post(f"/api/feature4/reports/{rep['id']}/dismiss", json={"reason": "duplicate of earlier report"}, headers=hdr["agro1"])
+    d = c.post(f"/api/feature4/reports/{rep['id']}/dismiss", json={"reason": "duplicate of earlier report"}, headers=m)
     assert d.json()["status"] == "dismissed"
     assert c.get("/api/feature4/priorities?estate_id=99999", headers=f).status_code == 404
     assert c.get(f"/api/feature4/export.csv?estate_id={est['id']}", headers=f).status_code == 403
@@ -201,15 +210,16 @@ def test_rules_are_validated_audited_and_change_the_queue(env):
     assert _prio(c, hdr["field1"], est)["blocks"][0]["band"] == "medium"  # 25 points
     rules = c.get("/api/feature4/rules", headers=hdr["field1"]).json()["rules"]
     assert c.put("/api/feature4/rules", json={"rules": rules}, headers=hdr["field1"]).status_code == 403
+    assert c.put("/api/feature4/rules", json={"rules": rules}, headers=hdr["agro1"]).status_code == 403
     bad = rules | {"bands": {"high": 10, "medium": 20}}
-    assert c.put("/api/feature4/rules", json={"rules": bad}, headers=hdr["agro1"]).status_code == 422
+    assert c.put("/api/feature4/rules", json={"rules": bad}, headers=hdr["mgr1"]).status_code == 422
     assert c.put("/api/feature4/rules", json={"rules": rules | {"points": rules["points"] | {"leaf_low": 500}}},
-                 headers=hdr["agro1"]).status_code == 422
+                 headers=hdr["mgr1"]).status_code == 422
     new = rules | {"points": rules["points"] | {"report_medium": 60}}
-    r = c.put("/api/feature4/rules", json={"rules": new}, headers=hdr["agro1"])
-    assert r.status_code == 200 and r.json()["meta"]["customised"] and r.json()["meta"]["updated_by"] == "agro1"
+    r = c.put("/api/feature4/rules", json={"rules": new}, headers=hdr["mgr1"])
+    assert r.status_code == 200 and r.json()["meta"]["customised"] and r.json()["meta"]["updated_by"] == "mgr1"
     assert _prio(c, hdr["field1"], est)["blocks"][0]["band"] == "high"
-    assert c.delete("/api/feature4/rules", headers=hdr["agro1"]).json()["meta"]["customised"] is False
+    assert c.delete("/api/feature4/rules", headers=hdr["mgr1"]).json()["meta"]["customised"] is False
     with app.state.sessionmaker() as db:
         assert {x.action for x in db.query(AuditLog).filter(AuditLog.entity == "m4_rules")} == {"update", "reset"}
 
@@ -242,7 +252,7 @@ def test_cooldown_suppresses_data_signals_after_a_verified_inspection(env):
     c.post("/api/feature2/treatments", headers=hdr["agro1"], json={
         "block_id": b["id"], "applied_on": (TODAY - timedelta(days=90)).isoformat(), "category": "fertiliser", "product_name": "Urea"})
     t = c.post("/api/feature4/tasks", json={"estate_id": est["id"], "block_id": b["id"], "assigned_to": ids["field1"]},
-               headers=hdr["agro1"]).json()
+               headers=hdr["mgr1"]).json()
     assert t["priority_score"] == 15
     c.post(f"/api/feature4/tasks/{t['id']}/complete", headers=hdr["field1"], data={"outcome": "no_issue", "finding_notes": "palms look fine"})
     c.post(f"/api/feature4/tasks/{t['id']}/verify", json={"decision": "accept"}, headers=hdr["agro1"])

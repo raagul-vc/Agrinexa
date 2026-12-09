@@ -80,7 +80,7 @@ def test_health_and_auth(env):
     assert c.post("/api/auth/login", json={"username": "admin1", "password": "wrong-password"}).status_code == 401
     assert c.get("/api/estates").status_code == 401
     assert c.get("/api/estates", headers={"Authorization": "Bearer nonsense"}).status_code == 401
-    assert c.get("/api/auth/me", headers=hdr["field1"]).json()["role"] == "field"
+    assert c.get("/api/auth/me", headers=hdr["field1"]).json()["role"] == "worker"
     assert c.post("/api/auth/logout", headers=hdr["agro1"]).status_code == 200
     assert c.get("/api/auth/me", headers=hdr["agro1"]).status_code == 401
 

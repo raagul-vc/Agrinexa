@@ -16,7 +16,7 @@ from ..deps import audit, current_user, get_db, require_roles
 from ..models_f5 import EdgeNode, FederatedSyncRound
 
 router = APIRouter(prefix="/api/feature5")
-MANAGERS = ("admin", "agronomist")
+MANAGERS = ("admin", "manager", "agronomist")
 
 
 def _call(fn, *a, **kw):
@@ -114,7 +114,7 @@ class HeartbeatIn(BaseModel):
 
 
 @router.post("/nodes/{node_id}/heartbeat")
-def heartbeat(node_id: int, body: HeartbeatIn, user=Depends(require_roles("admin", "agronomist", "field")), db=Depends(get_db)):
+def heartbeat(node_id: int, body: HeartbeatIn, user=Depends(require_roles("admin", "manager", "agronomist", "worker")), db=Depends(get_db)):
     n = _node(db, node_id)
     _call(f5.record_heartbeat, db, user, n, body.latency_ms, body.fps, body.offline_queue_count, body.model_sha256)
     audit(db, user, "heartbeat", "m5_edge_node", n.id, latency_ms=body.latency_ms, fps=body.fps,

@@ -79,7 +79,7 @@ def create_observation(request: Request, file: UploadFile = File(...), estate_id
                        observed_on: date = Form(...), palm_tag: str = Form(default="", max_length=64),
                        notes: str = Form(default="", max_length=2000), source: str = Form(default="upload"),
                        device_id: str = Form(default="", max_length=64),
-                       user=Depends(require_roles("field", "admin")), db=Depends(get_db)):
+                       user=Depends(require_roles("worker", "admin")), db=Depends(get_db)):
     return _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, source, device_id, user, db)
 
 
@@ -88,7 +88,7 @@ def ingest_camera(request: Request, file: UploadFile = File(...), estate_id: int
                   source: str = Form(...), device_id: str = Form(default="", max_length=64),
                   observed_on: date | None = Form(default=None), palm_tag: str = Form(default="", max_length=64),
                   notes: str = Form(default="", max_length=2000),
-                  user=Depends(require_roles("field", "admin")), db=Depends(get_db)):
+                  user=Depends(require_roles("worker", "admin")), db=Depends(get_db)):
     """Field camera / Meta smart-glasses ingestion: same pipeline as an upload (Stage-1 detector -> Stage-2 sex)."""
     if source not in ("camera", "meta_glasses"):
         raise HTTPException(422, "source must be camera or meta_glasses")

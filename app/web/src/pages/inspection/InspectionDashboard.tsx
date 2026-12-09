@@ -80,7 +80,7 @@ export default function InspectionDashboard() {
   const [taskId, setTaskId] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const refresh = () => { prio.reload(); sum.reload(); setTick((t) => t + 1); };
-  const manager = can("agronomist", "admin");
+  const manager = can("admin", "manager");
 
   if (!estateId) return <Empty title="No estate selected">Add an estate in Settings first.</Empty>;
   const s = sum.data; const p = prio.data;
@@ -106,7 +106,7 @@ export default function InspectionDashboard() {
           hint={s ? (s.hit_rate.judged ? `${s.hit_rate.confirmed} of ${s.hit_rate.judged} verified inspections` : "No verified inspections yet") : undefined} />
       </div>
 
-      <div className="notice"><Info size={16} /><div>{p?.method ?? "Rule-based triage from recorded evidence."} Each point value is shown next to its evidence, and an agronomist can change the weights under <b>Rules &amp; hit rate</b>.</div></div>
+      <div className="notice"><Info size={16} /><div>{p?.method ?? "Rule-based triage from recorded evidence."} Each point value is shown next to its evidence, and a manager can change the weights under <b>Rules &amp; hit rate</b>.</div></div>
       {p?.m2_error && <div className="notice amber"><AlertTriangle size={16} /><div>{p.m2_error}. The queue uses field reports only until Module 2 can compute.</div></div>}
 
       <div className="seg" role="tablist" style={{ flexWrap: "wrap", alignSelf: "start" }}>
@@ -238,7 +238,7 @@ function Tasks({ estateId, tick, onOpen }: { estateId: number; tick: number; onO
       </div>
       {error ? <ErrorBox msg={error} /> : !data ? <Spinner /> : !data.length ? <Empty title="No inspections here">Raise one from the priority queue.</Empty> :
         <div className="table-wrap"><table className="t">
-          <thead><tr><th>#</th><th>Block</th><th>Priority</th><th>Status</th><th>Inspector</th><th>Due</th><th>Outcome</th></tr></thead>
+          <thead><tr><th>#</th><th>Block</th><th>Priority</th><th>Status</th><th>Worker</th><th>Due</th><th>Outcome</th></tr></thead>
           <tbody>{data.map((t) => (
             <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => onOpen(t.id)}>
               <td className="num muted">{t.id}</td><td><b>{t.block}</b> <DataBadge c={t.data_class} /></td>
@@ -261,7 +261,7 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
   const [mode, setMode] = useState<"view" | "complete" | "reopen" | "cancel">("view");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const manager = can("agronomist", "admin");
+  const manager = can("admin", "manager");
   const act = async (fn: () => Promise<Task>, msg: string) => {
     setBusy(true);
     try { const r = await fn(); setData(r); setMode("view"); setNote(""); toast(msg); onChanged(); }
@@ -271,7 +271,8 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
   if (!t) return <Modal title="Inspection" onClose={onClose}><Spinner /></Modal>;
   const mine = user?.id === t.assigned_to;
   const canWork = (mine || manager) && (t.status === "open" || t.status === "in_progress");
-  const canVerify = manager && t.status === "completed" && t.completed_by_id !== user?.id;
+  const verifier = can("admin", "manager", "agronomist");
+  const canVerify = verifier && t.status === "completed" && t.completed_by_id !== user?.id;
   const confirmed = t.outcome === "issue_confirmed";
   const post = (path: string, json: unknown) => api<Task>(`/api/feature4/tasks/${t.id}/${path}`, { method: "POST", json });
 
@@ -338,9 +339,9 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
               <button className="btn primary" disabled={busy} onClick={() => act(() => post("verify", { decision: "accept", note: "" }), "Inspection verified")}><ShieldCheck size={15} />Verify</button>
               <button className="btn" onClick={() => setMode("reopen")}><RotateCcw size={15} />Send back</button>
             </>}
-            {manager && t.status === "completed" && t.completed_by_id === user?.id && <span className="small muted">You recorded this finding, so a different agronomist or admin must verify it.</span>}
+            {verifier && t.status === "completed" && t.completed_by_id === user?.id && <span className="small muted">You recorded this finding, so a different manager, agronomist or admin must verify it.</span>}
             {manager && (t.status === "open" || t.status === "in_progress") && <button className="btn ghost" onClick={() => setMode("cancel")}><XCircle size={15} />Cancel</button>}
-            {!canWork && !manager && t.status !== "verified" && t.status !== "cancelled" && <span className="small muted">Only the assigned inspector can record this finding.</span>}
+            {!canWork && !manager && !canVerify && t.status !== "verified" && t.status !== "cancelled" && <span className="small muted">Only the assigned worker can record this finding.</span>}
           </div>)}
       </div>
     </Modal>
@@ -418,15 +419,15 @@ function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules
         {block.reasons.length ? <div style={{ display: "grid", gap: 8 }}>{block.reasons.map((r, k) => <Evidence key={k} r={r} />)}</div>
           : <div className="small muted">No recorded evidence: this will be a routine inspection.</div>}
         <div className="form-grid">
-          <label className="field"><span>Inspector</span>
+          <label className="field"><span>Assign to worker</span>
             <select className="input" required value={form.assigned_to || ""} onChange={(e) => setForm({ ...form, assigned_to: Number(e.target.value) })}>
               <option value="" disabled>{who.loading ? "Loading…" : "Choose"}</option>
-              {who.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.role}, {u.open_tasks} open)</option>)}
+              {who.data?.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.open_tasks} open</option>)}
             </select></label>
           <label className="field"><span>Due date</span><input className="input" type="date" min={today()} value={form.due_on} onChange={(e) => setForm({ ...form, due_on: e.target.value })} />
             <small>Empty: {rules.due_days[block.band]} days ({block.band === "none" ? "routine" : block.band} priority)</small></label>
         </div>
-        {who.data && !who.data.length && <div className="notice amber"><AlertTriangle size={16} /><div>No active field or agronomist users. Add one under Settings → Users.</div></div>}
+        {who.data && !who.data.length && <div className="notice amber"><AlertTriangle size={16} /><div>No active workers. Add one (role Worker) under Settings → Users.</div></div>}
         <div className="form-grid">
           <label className="field"><span>Solution to apply (optional)</span>
             <select className="input" value={form.solution_code} onChange={(e) => setForm({ ...form, solution_code: e.target.value })}>
@@ -478,7 +479,7 @@ function Reports({ estateId, tick, manager, onChanged }: { estateId: number; tic
         <div className="seg" style={{ flexWrap: "wrap" }}>{["open", "linked", "resolved", "dismissed", "all"].map((k) =>
           <button key={k} className={f === k ? "on" : ""} onClick={() => setF(k)}>{k === "linked" ? "In inspection" : human(k)[0].toUpperCase() + human(k).slice(1)}</button>)}</div>
       </div>
-      {error ? <ErrorBox msg={error} /> : !data ? <Spinner /> : !data.length ? <Empty title="No reports here">Field staff file them with “Report an issue”.</Empty> :
+      {error ? <ErrorBox msg={error} /> : !data ? <Spinner /> : !data.length ? <Empty title="No reports here">Workers file them with “Report an issue”.</Empty> :
         <div>{data.map((r) => (
           <div key={r.id} className="list-row" style={{ display: "block" }}>
             <ReportLine r={r} action={manager && r.status === "open" ? <button className="btn sm ghost" onClick={() => dismiss(r)}>Dismiss</button> : undefined} />
@@ -579,7 +580,7 @@ function RulesTab({ manager, hit, onSaved }: { manager: boolean; hit: HitRate | 
         <div className="card-head" style={{ flexWrap: "wrap", gap: 8 }}><h3><Settings2 size={16} />Priority rules</h3>
           <span className="sub">{data.meta.customised ? `customised by ${data.meta.updated_by ?? "–"} on ${fmtDate(data.meta.updated_at)}` : "defaults"}</span></div>
         <div className="card-body grid" style={{ gap: 16 }}>
-          {!manager && <div className="notice"><Info size={16} /><div>Only an agronomist or admin can change these. Every change is recorded in the audit log.</div></div>}
+          {!manager && <div className="notice"><Info size={16} /><div>Only a manager or admin can change these. Every change is recorded in the audit log.</div></div>}
           <div className="form-grid">
             {Object.entries(data.signals).map(([k, sg]) => (
               <NumField disabled={!manager} key={k} label={`${sg.label} (M${sg.module})`} value={r.points[k] ?? 0} hint={`default ${data.defaults.points[k]}`}

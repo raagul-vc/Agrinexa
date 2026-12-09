@@ -13,7 +13,7 @@ from ..models import Block, Estate, Observation, Palm
 from ..models_census import SEXES, TAG_STATUS, VISIT_STAGES, BunchAnalysis, InflorescenceTag, InflorescenceVisit
 
 router = APIRouter(prefix="/api/feature1/census")
-WRITERS = ("field", "agronomist", "admin")
+WRITERS = ("worker", "manager", "agronomist", "admin")
 
 
 def _not_future(d: date, what: str):

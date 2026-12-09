@@ -1,4 +1,6 @@
-# AgriNexa – User Guide (Modules 1–5)
+# AgriNexa – User Guide (Modules 1–4)
+
+The platform runs as one 4-module flow: **M1 Field Vision** (capture → detect → AI female/male) → **M2 Field Environment & Nutrition** (per-block deficits) → **M3 Solutions & Impact Simulator** (block solutions + what-if) → **M4 Inspection & Field Record** (assign → worker executes and records → second person verifies → logged back to M2). Module 5 (Plantation Network) is hidden by default; set `AGRINEXA_ENABLE_MODULE_5=1` (server) and `VITE_ENABLE_MODULE_5=1` (web build) to bring it back.
 
 The app holds two estates: **Estate 1** (monthly yield history, Modules 1–5) and **Estate 2** (annual cohorts,
 Modules 2–5). Pick the estate in the selector at the top left; it is hidden on the Network, Modules and Settings
@@ -17,15 +19,24 @@ D1 media marked `demo`: they show how Module 1 works and are never used to train
    (10+ characters). This screen never appears again.
 2. **Settings → Estates & blocks** (avatar menu, top right): add your estate, its location
    (latitude/longitude – needed for weather), and its blocks.
-3. **Settings → Users:** add field staff (role *Field*) and agronomists (role *Agronomist*).
+3. **Settings → Users:** add workers (*Worker*), plantation managers (*Manager*) and agronomy experts (*Agronomist*).
 
-## 3. Roles
+## 3. Roles (four portals)
+The sign-in page shows the four portals: **Admin · Manager · Agronomist · Worker**. Pick yours to see what it opens;
+the account's own role decides what appears after sign-in. Older databases that stored workers as `field` keep working –
+the server reads `field` as `worker`.
+
+**Worker sign-in is deliberately small:** it opens **My tasks** ("My assigned inspections & tasks"), with only
+*My tasks · My captures · Field census* and a **New capture** button. Other pages redirect back to My tasks.
+
 | Role | Can do |
 |---|---|
-| Field | New captures, field census, yields / treatments / feedback (M2), save scenarios (M3), report issues and record own inspection findings (M4), edge heartbeats (M5), view everything |
-| Agronomist | All of Field, plus expert review (M1), leaf labs and imports (M2), delete any scenario (M3), raise / verify / cancel inspections and edit the rules (M4), register nodes, benchmark and FedRidge preview (M5) |
-| Admin | Everything, plus estates, blocks, users, retraining and model activation (M1, M2), saving FedRidge candidates and deleting nodes (M5) |
+| Worker | My assigned inspections & tasks, new captures (camera / Meta glasses / upload), field census, post-inspection field record (action + outcome + photo), treatments / feedback (M2), save scenarios (M3), report issues (M4) |
+| Agronomist (plant & flower expert) | Expert review of AI flower crops (M1), condition thresholds (M1), leaf / soil DRIS lab entry and CSV imports (M2), treatments / feedback, scenarios, **second-person verification** of inspections (M4), view all modules |
+| Manager (plantation manager) | Reviews M1–M3 block solutions, **assigns inspections to workers** (M4), edits inspection rules, dismisses reports, cancels and verifies inspections, CSV imports, treatments / scenarios, view all modules |
+| Admin | Everything: users, estates & blocks, AI models & retraining, uploads / cameras, all modules |
 
+Inspection tasks can only be assigned to **workers** (the *Assign to worker* list never shows admins, managers or agronomists).
 Two-person rule (M4): the person who recorded an inspection finding can never verify it.
 
 ## 4. Daily use
@@ -40,9 +51,25 @@ Two-person rule (M4): the person who recorded an inspection finding can never ve
 | Reports | **Reports** | Choose the period → **Print / Save PDF** for managers, or **Blocks (Excel)** / **Captures (Excel)** downloads. |
 | Improve the AI (admin) | Avatar menu → **AI models** → *Learn from expert reviews* | Shows how many expert-verified photos are usable (50 needed). **Start retraining** builds a *candidate* model (1–2 h). Compare it with the live model on the same tests, then **Review & activate**. You can roll back to an earlier version the same way. |
 
-## 4a. Male / female check (Beta, Module 1)
-- **Capture page → "Male / female check":** upload a close-up photo of ONE inflorescence. You get Female / Male (live) / Male (dead) / Bunch with probabilities. The photo is **not saved**.
-- **Observation page:** under each detected inflorescence crop there is a chip, for example "AI β: Female 70%". Hover over it to see all probabilities.
+## 4-0. Worker: My assigned inspections & tasks (`/tasks`)
+Each card shows the block, due date, the **solution to apply** (for example *Fertiliser: MOP (nutrient: K)*) and the manager's instructions.
+1. **Start** when you begin the work.
+2. **Upload photo / capture** opens New capture with the block filled in (optional, but it gives Module 1 evidence).
+3. **Fill field record**: what you did (*Pollen spray / Fertiliser / Moisture & pruning / Pest control / No action*), the result
+   (*Issue confirmed / Solution applied OK / Needs follow-up / No issue / Could not access*), palms checked and affected, a photo and notes.
+   *Solution applied OK* needs an action other than *No action*.
+4. A manager or admin (never you) verifies it. When it is accepted, the action is written to Module 2 → Treatments & Feedback
+   automatically (treatment + pending feedback) and to the audit log.
+
+## 4a. Male / female AI (Module 1)
+- **Automatic:** every new capture runs the Stage-2 classifier on each detected inflorescence and saves the label + probability
+  with the detection; the capture also stores its female / male / male-dead counts. Shown as "AI: Female 91%".
+- **Close-up photo with no box:** if the detector finds nothing but the whole photo is classified female / male / male-dead with
+  probability ≥ 70%, one whole-photo result is saved (shown as "· whole photo"). Bunches / unclear photos are not counted.
+- **Capture source:** the capture form asks *Captured with* (Upload / Field camera / Meta glasses) and an optional device ID;
+  the source is shown as a badge on captures. Devices can post directly to `POST /api/feature1/ingest/camera`
+  (`source` = `camera` or `meta_glasses`, `block_id`, `file`, optional `palm_tag`, `device_id`, `observed_on`).
+- Accuracy and limits are under **Settings → AI models**.
 - **This is a suggestion only.** The model was trained on public Roboflow photos (Sawit Deteksi 2 v5 + hunch v1, CC BY 4.0).
   - **Measured accuracy:** 93.2% overall and 96.5% male vs female, on a held-out set of those public photos.
   - It has not yet been validated on this estate's images. Do not rely on it for blurry or distant frames. The agronomist's review label remains the record.
@@ -62,6 +89,19 @@ Two-person rule (M4): the person who recorded an inspection finding can never ve
 A photo is used only when every detection on it was reviewed as *clear* with a definite label, and the expert check on
 the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/demo estates are never used.
 
+## 4b-2. Module 3 – Block solutions (`/simulator`)
+The **Block solutions** card lists each block's active deficits (from Module 1 and Module 2) and the matching solution:
+| Deficit | Solution |
+|---|---|
+| Female share > 85 % (field census tags, else AI; needs ≥ 5 sexed inflorescences) or measured fruit set < 65 % | Assisted pollination |
+| Female share < 60 %, or rainfall < 100 mm/month | Moisture conservation + MOP (mulching / frond stacking) |
+| No capture in 90 days | Capture inspection |
+| Leaf DRIS: N, P, K, Mg or B most limiting | Fertiliser prescription (Urea, CIRP, MOP, Kieserite, Borate; indicative dose range, agronomist confirms) |
+| Yield more than 10 % below age peers (and no other solution) | Yield-gap inspection |
+
+**Assign inspection & solution (M4)** (manager / admin) picks the worker and due date and creates the Module 4 task with
+the solution attached. Rules are thresholds, not predictions; every deficit shows the measured value behind it.
+
 ## 4c. Module 4 – Inspection Agent (`/inspection`)
 - **Report an issue** (everyone): block, optional palm tag, kind of issue, how serious, date seen, what you saw, optional photo. **Dictate** (next to "What did you see?") types what you say, using the browser's own speech recognition (Chrome / Edge; allow the microphone). Press it again to stop. If the browser cannot do speech recognition, the button is greyed out — type the note instead. A report on a block that already has an active inspection joins that inspection.
 - **Priority queue**: blocks ranked by points for recorded evidence. Each badge shows its source module and points; click a row for details. This is rule-based triage, not a prediction.
@@ -70,7 +110,7 @@ the photo says **0 missed inflorescences**. Videos, "not sure" labels and test/d
 - **Verify or send back** (agronomist / admin, never the person who recorded the finding). Verifying resolves the linked field reports. A verified, confirmed finding shows **Log Treatment (M2)** (opens Self-Learning with the treatment form filled in for that block) and **Test Yield Impact (M3)** (opens the simulator on that block).
 - **Rules & hit rate**: agronomists can change the points (audited). The hit rate shows how often each kind of evidence led to a confirmed issue; it needs at least 10 verified inspections before it means much.
 
-## 4d. Module 5 – Plantation Network (`/network`)
+## 4d. Module 5 – Plantation Network (`/network`, hidden unless enabled)
 - **Cross-Estate Matrix**: one table row per estate (Estate 1 and Estate 2): yield baseline in its own unit (`t/Ha/mo` or `t/Ha/yr`, never compared directly), non-zero agronomy counts, live activity, FedRidge readiness, and *Open* buttons only for the modules that estate has data for, plus **Dossier**. Below it, the DRIS card compares which nutrient is most often limiting.
 - **Federated Learning**: tick the pool-ready estates, set alpha, **Run preview** (agronomist / admin). The result shows held-out metrics, each estate's own local model for comparison, and the weight difference against a pooled fit (should be close to 0). **Save candidate model** (admin) adds it to Module 2 → Self-Learning Models as a candidate; activate it there only after review.
 - **Edge Nodes & Deployment**: model file sizes and SHA-256, supported device tiers, **Edge manifest (JSON)** download, **Run CPU benchmark** (agronomist / admin; times this server, not a device), **Register node** (agronomist / admin), **Assign** a packaged model (checksum, device tier and estate schema are checked), **Heartbeat** (anyone; enter only what the device reports), delete (admin).
