@@ -5,7 +5,8 @@ import { api, blobUrl, type Observation } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, human, pct } from "../../ui";
 import { WeatherCard } from "../../Weather";
-import { ObservationSexFallback, SexChip } from "./SexCheck";
+import { ObservationSexFallback, SexBadge, SexChip } from "./SexCheck";
+import { SOURCE_LABEL } from "../../api";
 
 function Viewer({ o }: { o: Observation }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -45,7 +46,8 @@ export default function ObservationDetail() {
   return (
     <div className="grid" style={{ gap: 20 }}>
       <PageHead eyebrow={<Link to="/pollination/observations" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><ArrowLeft size={14} />Observations</Link>}
-        title={<span style={{ display: "inline-flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>Observation #{o.id} <StatusBadge s={o.status} /> <DataBadge c={o.data_class} /></span>}
+        title={<span style={{ display: "inline-flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>Observation #{o.id} <StatusBadge s={o.status} /> <DataBadge c={o.data_class} />
+          {o.source && <span className="badge info" data-testid="source-badge">{SOURCE_LABEL[o.source] ?? o.source}{o.device_id ? ` · ${o.device_id}` : ""}</span>}</span>}
         sub={<span style={{ display: "inline-flex", gap: 16, flexWrap: "wrap" }}>
           <span><MapPin size={13} /> {o.estate} · Block {o.block}{o.palm ? ` · Palm ${o.palm}` : ""}</span>
           <span><CalendarDays size={13} /> {fmtDate(o.observed_on)}</span><span><User size={13} /> {o.uploaded_by}</span></span>}
@@ -65,6 +67,13 @@ export default function ObservationDetail() {
                   <div><div style={{ fontSize: 46, lineHeight: 1 }} className="num serif">{o.flower_count}</div>
                     <div className="muted">inflorescence{o.flower_count === 1 ? "" : "s"} detected {o.media_kind === "video" ? "on this palm" : "in this photo"}</div></div>
                 </div>}
+            {o.status === "done" && o.female_count != null && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }} data-testid="sex-counts">
+                <span className="badge good">Female {o.female_count}</span>
+                <span className="badge info">Male {o.male_count ?? 0}</span>
+                <span className="badge outline">Dead male {o.male_dead_count ?? 0}</span>
+                {o.sex_ratio_female_pct != null && <span className="badge brand">{o.sex_ratio_female_pct}% female</span>}
+              </div>)}
             {o.status === "done" && <div className="muted small" style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}>
               <Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s</div>}
             {o.notes && <><div className="divider" /><div className="small"><b>Notes</b><div className="muted">{o.notes}</div></div></>}
@@ -77,7 +86,7 @@ export default function ObservationDetail() {
         {o.status !== "done" ? <Empty title="Results appear after analysis" /> : !dets.length ? (
           <>
             <Empty title="No inflorescences detected" />
-            {o.media_kind === "image" && <ObservationSexFallback obsId={o.id} />}
+            {o.media_kind === "image" && o.sex_model == null && <ObservationSexFallback obsId={o.id} />}
           </>
         ) : (
           <div className="gallery">{dets.map((d, i) => (
@@ -86,7 +95,8 @@ export default function ObservationDetail() {
               <div className="meta"><b>#{i + 1}</b><span className="muted">{pct(d.score)} confidence</span></div>
               <div style={{ padding: "0 10px 10px" }}>{d.reviews.length ? d.reviews.map((r, j) => <span key={j} className="badge good" style={{ marginRight: 4 }}>{human(r.label)}</span>)
                 : <span className="badge outline">Not reviewed</span>}</div>
-              <div style={{ padding: "0 10px 10px" }}><SexChip detId={d.id} /></div>
+              <div style={{ padding: "0 10px 10px" }}>{d.predicted_sex
+                ? <SexBadge sex={d.predicted_sex} prob={d.predicted_sex_prob} wholeFrame={d.whole_frame} /> : <SexChip detId={d.id} />}</div>
             </div>))}</div>
         )}
       </Card>

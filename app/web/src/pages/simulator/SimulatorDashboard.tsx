@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { api } from "../../api";
 import { useAuth, useDeepLinkBlock, useEstate, useLoad, useToast } from "../../state";
+import Solutions from "./Solutions";
 import { Card, DataBadge, Empty, ErrorBox, Kpi, PageHead, Spinner, fmt, fmtDate } from "../../ui";
 
 // ---------------------------------------------------------------- API types
@@ -135,9 +136,9 @@ export default function SimulatorDashboard() {
   const realEstates = estates.filter((e) => e.id !== estateId && e.data_class === "real");
   const head = (
     <PageHead
-      eyebrow={<><FlaskConical size={14} />Scenario Simulator</>}
+      eyebrow={<><FlaskConical size={14} />Module 3 · Solutions &amp; Impact Simulator</>}
       title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{estate?.name ?? c.estate.name} <DataBadge c={c.estate.data_class} /></span>}
-      sub="What-if yield scenarios on the evaluated Module 2 models, with uncertainty bands and out-of-range warnings."
+      sub="What to do in each block (from Module 1 + 2 deficits), and what-if yield impact on the evaluated Module 2 models."
       actions={<span className={`badge ${c.mode === "empty" ? "outline" : "brand"}`}>{c.mode === "monthly" ? "Monthly block data" : c.mode === "annual" ? "Annual cohort data" : "No yield data"}</span>}
     />
   );
@@ -146,6 +147,7 @@ export default function SimulatorDashboard() {
     return (
       <div className="grid" style={{ gap: 22 }}>
         {head}
+        <Solutions estateId={estateId} focusBlock={linkBlock} />
         <Card>
           <Empty title={c.mode === "empty" ? "This estate has no yield history yet" : "No trained yield model on this server"} icon={<Database size={22} />}>
             {c.mode === "empty" ? "The simulator re-scores the Module 2 yield models, so it needs monthly block yields or annual cohort records." : "Module 2 model artifacts were not found."}
@@ -169,6 +171,7 @@ export default function SimulatorDashboard() {
   return (
     <div className="grid" style={{ gap: 22 }}>
       {head}
+      <Solutions estateId={estateId} focusBlock={linkBlock} />
 
       {/* -------- controls */}
       <Card title="Scenario" icon={<Layers size={16} />} right={running ? <span className="small muted">Simulating…</span> : null}>

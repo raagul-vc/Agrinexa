@@ -32,7 +32,7 @@ interface Dossier {
     hit_rate_detail: { note: string } };
   m5: { pooling: { compatible: boolean; reason?: string }; edge_nodes: number; node_status: Record<string, number>; nodes_with_model: number;
     fed_rounds: number; last_round: { round_name: string; status: string; created_at: string; total_samples: number; max_diff_vs_pooled: number | null } | null;
-    network_real_estates: number };
+    network_real_estates: number } | null;
 }
 
 const poolShort = (r?: string) => (!r ? "–" : r.startsWith("annual") ? "Annual schema" : r.startsWith("no monthly") ? "No yield data"
@@ -143,7 +143,7 @@ export default function ExecutiveReport() {
           <p className="small muted" style={{ margin: "6px 0 0" }}>{fmt(m4.verified_inspections)} verified inspections (two-person rule). {m4.hit_rate_detail.note}</p>
         </Sec>
 
-        <Sec n={5} icon={<Network size={16} />} title="Plantation Network & Edge" to="/network">
+        {m5 && <Sec n={5} icon={<Network size={16} />} title="Plantation Network & Edge" to="/network">
           <Facts items={[["FedRidge pooling", m5.pooling.compatible ? "Pool-ready" : poolShort(m5.pooling.reason)], ["Federated rounds incl. this estate", fmt(m5.fed_rounds)],
             ["Edge nodes registered", fmt(m5.edge_nodes)], ["Nodes with a model assigned", fmt(m5.nodes_with_model)]]} />
           <p className="small" style={{ margin: "8px 0 0" }}>
@@ -151,7 +151,7 @@ export default function ExecutiveReport() {
             {Object.keys(m5.node_status).length > 0 && <> Node status: {Object.entries(m5.node_status).map(([k, v]) => `${human(k)} ${v}`).join(" · ")}.</>}
             {m5.last_round && <> Last round <b>{m5.last_round.round_name}</b> ({human(m5.last_round.status)}, {fmt(m5.last_round.total_samples)} samples, {fmtDate(m5.last_round.created_at)}).</>}
           </p>
-        </Sec>
+        </Sec>}
 
         {d.notes.length > 0 && <section className="dossier-sec"><div className="dossier-h"><Info size={16} /><h3>Data notes</h3></div>
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></section>}

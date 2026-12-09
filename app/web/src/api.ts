@@ -1,12 +1,19 @@
 // Typed API client. Token lives in sessionStorage (per-tab); every call sends it as a Bearer header.
 export type Role = "admin" | "field" | "agronomist";
-export interface User { id: number; username: string; full_name: string; role: Role; active?: boolean }
+export interface User { id: number; username: string; full_name: string; role: Role; role_label?: string; active?: boolean }
+/** Product role names: stored roles stay admin / agronomist / field. */
+export const ROLE_LABEL: Record<string, string> = { admin: "Admin", agronomist: "Manager", field: "Worker" };
+export const roleLabel = (r?: string | null) => (r ? ROLE_LABEL[r] ?? r : "");
+export type CaptureSource = "upload" | "camera" | "meta_glasses";
+export const SOURCE_LABEL: Record<string, string> = { upload: "Upload", camera: "Field camera", meta_glasses: "Meta glasses" };
+export type SexClass = "female" | "male" | "male_dead" | "other";
 export interface Block { id: number; code: string; planting_year: number | null; area_ha: number | null }
 export interface Estate { id: number; name: string; region: string; country: string; latitude: number | null; longitude: number | null; data_class: string; blocks: Block[] }
 export interface Detection {
   id: number; frame_index: number; box: [number, number, number, number]; score: number; track_hits: number | null;
   review_count: number; reviews: { reviewer: string; label: string; stage: string | null; image_clear: boolean; notes: string }[];
   my_review: { label: string; stage: string | null; image_clear: boolean; notes: string } | null;
+  predicted_sex?: SexClass | null; predicted_sex_prob?: number | null; whole_frame?: boolean;
 }
 export interface Observation {
   id: number; status: "queued" | "processing" | "done" | "failed"; error: string | null; observed_on: string;
@@ -14,6 +21,8 @@ export interface Observation {
   media_name: string; flower_count: number | null; data_class: string; uploaded_by: string; created_at: string;
   model: string | null; model_status: string | null; processing_seconds: number | null; notes: string;
   detections_total: number; detections_reviewed: number;
+  source?: CaptureSource; device_id?: string; female_count?: number | null; male_count?: number | null; male_dead_count?: number | null;
+  sex_ratio_female_pct?: number | null; sex_model?: string | null;
   media?: { width: number; height: number; duration_s: number | null; frames: number | null; sha256: string };
   detections?: Detection[];
   observation_reviews?: { reviewer_id: number; missed_inflorescences: number; verified_count: number | null; comment: string }[];

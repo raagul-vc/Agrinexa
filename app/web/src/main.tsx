@@ -27,6 +27,8 @@ import Report from "./pages/pollination/Report";
 import Estates from "./pages/settings/Estates";
 import Users from "./pages/settings/Users";
 import Models from "./pages/settings/Models";
+import MyTasks from "./pages/MyTasks";
+import { ENABLE_MODULE_5 } from "./features";
 
 function Guard({ children, roles }: { children: React.ReactNode; roles?: ("admin" | "field" | "agronomist")[] }) {
   const { user, ready, can } = useAuth();
@@ -36,31 +38,40 @@ function Guard({ children, roles }: { children: React.ReactNode; roles?: ("admin
   return <>{children}</>;
 }
 
+const MGR = ["agronomist", "admin"] as ("admin" | "field" | "agronomist")[];
+
+/** Workers land on their task list; managers and admins on the overview. */
+function HomeOrTasks() {
+  const { user } = useAuth();
+  return user?.role === "field" ? <Navigate to="/tasks" replace /> : <Home />;
+}
+
 function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<Guard><EstateProvider><Shell /></EstateProvider></Guard>}>
-        <Route index element={<Home />} />
-        <Route path="map" element={<EstateMap />} />
-        <Route path="modules" element={<Overview />} />
-        <Route path="pollination" element={<Dashboard />} />
+        <Route index element={<HomeOrTasks />} />
+        <Route path="tasks" element={<MyTasks />} />
+        <Route path="map" element={<Guard roles={MGR}><EstateMap /></Guard>} />
+        <Route path="modules" element={<Guard roles={MGR}><Overview /></Guard>} />
+        <Route path="pollination" element={<Guard roles={MGR}><Dashboard /></Guard>} />
         <Route path="pollination/capture" element={<Guard roles={["field", "admin"]}><Capture /></Guard>} />
         <Route path="pollination/observations" element={<Observations />} />
         <Route path="pollination/observations/:id" element={<ObservationDetail />} />
         <Route path="pollination/census" element={<Census />} />
         <Route path="pollination/census/:id" element={<TagDetail />} />
         <Route path="pollination/review" element={<Guard roles={["agronomist", "admin"]}><Review /></Guard>} />
-        <Route path="pollination/conditions" element={<Conditions />} />
-        <Route path="pollination/report" element={<Report />} />
-        <Route path="settings/estates" element={<Estates />} />
+        <Route path="pollination/conditions" element={<Guard roles={MGR}><Conditions /></Guard>} />
+        <Route path="pollination/report" element={<Guard roles={MGR}><Report /></Guard>} />
+        <Route path="settings/estates" element={<Guard roles={MGR}><Estates /></Guard>} />
         <Route path="settings/users" element={<Guard roles={["admin"]}><Users /></Guard>} />
-        <Route path="settings/models" element={<Models />} />
-        <Route path="learning" element={<LearningDashboard />} />
-        <Route path="simulator" element={<SimulatorDashboard />} />
-        <Route path="inspection" element={<InspectionDashboard />} />
-        <Route path="network" element={<NetworkDashboard />} />
-        <Route path="report" element={<ExecutiveReport />} />
+        <Route path="settings/models" element={<Guard roles={MGR}><Models /></Guard>} />
+        <Route path="learning" element={<Guard roles={MGR}><LearningDashboard /></Guard>} />
+        <Route path="simulator" element={<Guard roles={MGR}><SimulatorDashboard /></Guard>} />
+        <Route path="inspection" element={<Guard roles={MGR}><InspectionDashboard /></Guard>} />
+        {ENABLE_MODULE_5 && <Route path="network" element={<Guard roles={MGR}><NetworkDashboard /></Guard>} />}
+        <Route path="report" element={<Guard roles={MGR}><ExecutiveReport /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

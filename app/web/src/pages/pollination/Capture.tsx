@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Camera, FileVideo, ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react";
-import { api } from "../../api";
+import { SOURCE_LABEL, api, type CaptureSource } from "../../api";
 import { useEstate, useToast } from "../../state";
 import { Card, Empty, PageHead } from "../../ui";
-import SexCheckCard from "./SexCheck";
 
 const MAX_MB = 200;
 
@@ -13,6 +12,7 @@ export default function Capture() {
   const toast = useToast(); const nav = useNavigate();
   const [blockId, setBlockId] = useState<number | "">("");
   const [palm, setPalm] = useState(""); const [notes, setNotes] = useState("");
+  const [source, setSource] = useState<CaptureSource>("upload"); const [device, setDevice] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false); const [busy, setBusy] = useState(false);
@@ -41,6 +41,7 @@ export default function Capture() {
     const fd = new FormData();
     fd.append("file", file); fd.append("estate_id", String(estateId)); fd.append("block_id", String(blockId));
     fd.append("observed_on", date); fd.append("palm_tag", palm.trim()); fd.append("notes", notes.trim());
+    fd.append("source", source); fd.append("device_id", device.trim());
     setBusy(true);
     try { const r = await api<{ id: number }>("/api/feature1/observations", { method: "POST", body: fd }); toast("Uploaded – analysis started"); nav(`/pollination/observations/${r.id}`); }
     catch (e: any) { toast(e.message, true); setBusy(false); }
@@ -67,6 +68,11 @@ export default function Capture() {
               </select></label>
             <label className="field"><span>Palm tag</span><input className="input" value={palm} onChange={(e) => setPalm(e.target.value)} maxLength={64} placeholder="e.g. R12-P07" /></label>
             <label className="field"><span>Date</span><input className="input" type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} /></label>
+            <label className="field"><span>Captured with</span>
+              <select className="select" value={source} onChange={(e) => setSource(e.target.value as CaptureSource)} data-testid="capture-source">
+                {Object.entries(SOURCE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select></label>
+            {source !== "upload" && <label className="field"><span>Device ID (optional)</span><input className="input" value={device} onChange={(e) => setDevice(e.target.value)} maxLength={64} placeholder={source === "meta_glasses" ? "e.g. glasses-07" : "e.g. cam-B12"} /></label>}
           </div>
         </Card>
         <Card title="Media">
@@ -97,7 +103,6 @@ export default function Capture() {
         <div className="actions"><button className="btn primary lg" disabled={!file || !blockId || busy} onClick={submit}>
           {busy ? <Loader2 size={17} className="spin" /> : <UploadCloud size={17} />}{busy ? "Uploading…" : "Upload and analyse"}</button></div>
       </div>
-      <SexCheckCard />
     </div>
   );
 }

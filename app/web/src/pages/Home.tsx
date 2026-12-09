@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Map as MapIcon, Network, Rocket, ScanSearch } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
+import { ENABLE_MODULE_5 } from "../features";
 import { useAuth, useEstate, useLoad } from "../state";
 import { DataBadge, fmt } from "../ui";
 import { WeatherCard } from "../Weather";
@@ -22,7 +23,7 @@ export default function Home() {
   const m2 = useLoad(() => (estateId ? api<F2Summary>(`/api/feature2/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const m3 = useLoad(() => (estateId ? api<unknown[]>(`/api/feature3/scenarios?estate_id=${estateId}`) : Promise.resolve([])), [estateId]);
   const m4 = useLoad(() => (estateId ? api<M4Summary>(`/api/feature4/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
-  const m5 = useLoad(() => api<M5Overview>("/api/feature5/overview"), [estateId]);
+  const m5 = useLoad(() => (ENABLE_MODULE_5 ? api<M5Overview>("/api/feature5/overview") : Promise.resolve(null)), [estateId]);
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -38,13 +39,13 @@ export default function Home() {
 
   const flow = [
     {
-      key: "pollination", n: 1, name: "Pollination Intelligence", icon: Flower2, to: "/pollination",
-      does: "Detects inflorescences in palm photos and videos (with Beta male/female classification), and records male/female sex ratio and measured fruit set.",
+      key: "pollination", n: 1, name: "Field Vision (Cameras & Meta Glasses)", icon: Flower2, to: "/pollination",
+      does: "Field cameras, Meta smart-glasses and phone uploads are analysed automatically: flowers are detected and each one is classified female / male / dead male, plus census fruit set.",
       facts: [`${fmt(data?.kpis.observations)} captures analysed`, `${fmt(tags)} tagged inflorescences`],
-      feeds: "Per-block pollination signals appear in the Module 2 block table.",
+      feeds: "Flower counts, the male / female ratio and capture gaps become block deficits for Module 3.",
     },
     {
-      key: "learning", n: 2, name: "Self-Learning Intelligence", icon: Brain, to: "/learning",
+      key: "learning", n: 2, name: "Field Environment & Nutrition", icon: Brain, to: "/learning",
       does: s?.yield_mode === "annual"
         ? "Benchmarks cohorts against age peers and forecasts next-year yield with the evaluated annual Ridge model."
         : "Benchmarks blocks against age peers, forecasts next-month yield with the evaluated Ridge model, and scores leaf nutrients with DRIS.",
@@ -52,25 +53,25 @@ export default function Home() {
         s.yield_mode ? `${fmt(yieldRows)} ${s.yield_mode === "annual" ? "cohort-years" : "block-months"}${years ? ` (${years})` : ""}` : "No yield history yet",
         `${fmt(labs)} leaf / soil labs`, `${fmt(s.treatments)} treatments`,
       ] : [],
-      feeds: "Its trained models are what the Scenario Simulator re-scores; its leaf, yield and treatment signals rank Module 4 inspections.",
+      feeds: "Rainfall, leaf DRIS deficiencies and yield gaps become block deficits for Module 3; its Ridge models drive the impact simulator.",
     },
     {
-      key: "simulator", n: 3, name: "Scenario Simulator", icon: FlaskConical, to: "/simulator",
-      does: "Asks what-if questions (drought, fertiliser, harvest recovery) of the Module 2 models, with uncertainty bands and out-of-range warnings.",
+      key: "simulator", n: 3, name: "Solutions & Impact Simulator", icon: FlaskConical, to: "/simulator",
+      does: "Turns Module 1 + 2 deficits into concrete block solutions (assisted pollination, fertiliser, moisture conservation, capture) and tests their yield impact with what-if scenarios.",
       facts: [s?.yield_mode ? `${s.yield_mode === "annual" ? "Annual" : "Monthly"} model · ${fmt(s.blocks_with_yield)} blocks` : "Needs Module 2 yield data", `${fmt(m3.data?.length)} saved scenarios`],
-      feeds: "Confirmed inspection findings link back here to test their yield impact.",
+      feeds: "A manager assigns any solution to a worker as a Module 4 task in one click.",
     },
     {
-      key: "inspection", n: 4, name: "Inspection Agent", icon: ScanSearch, to: "/inspection",
-      does: "Ranks blocks for inspection from worker field reports plus Module 1 fruit set and Module 2 leaf, yield and treatment evidence; findings are verified by a second person.",
+      key: "inspection", n: 4, name: "Inspection Assignment & Field Record", icon: ScanSearch, to: "/inspection",
+      does: "Managers assign block inspections with the solution to apply; workers record what they did and the result with photo evidence; a second person verifies it.",
       facts: m4.data ? [
         `${fmt(m4.data.reports.open)} open field reports`,
         `${fmt(m4.data.tasks.open + m4.data.tasks.in_progress + m4.data.tasks.completed)} active inspections${m4.data.overdue ? ` (${m4.data.overdue} overdue)` : ""}`,
         `${fmt(m4.data.tasks.verified)} verified`,
       ] : [],
-      feeds: "Its open reports and verified hit rate per estate feed the cross-estate view; edge devices queue field reports offline and sync them back.",
+      feeds: "Verified field actions are logged back to Module 2 as treatments and feedback.",
     },
-    {
+    ...(!ENABLE_MODULE_5 ? [] : [{
       key: "network", n: 5, name: "Plantation Network", icon: Network, to: "/network",
       does: "Compares real estates without mixing units or demo data, learns one monthly Ridge across estates from aggregates only (FedRidge), and packages models for field devices.",
       facts: m5.data ? [
@@ -79,7 +80,7 @@ export default function Home() {
         `${fmt([...m5.data.real, ...m5.data.non_real].reduce((a, e) => a + e.m5.edge_nodes, 0))} edge nodes`,
       ] : [],
       feeds: null,
-    },
+    }]),
   ];
 
   return (
@@ -95,7 +96,7 @@ export default function Home() {
           <div><b className="num">{fmt(labs)}</b><span>Leaf &amp; soil labs</span></div>
         </div>
         {estate && <div style={{ marginTop: 14, position: "relative" }}>
-          <Link to="/report" className="btn primary sm"><FileText size={14} />Executive estate dossier (M1–M5)</Link></div>}
+          <Link to="/report" className="btn primary sm"><FileText size={14} />Executive estate dossier</Link></div>}
       </section>
 
       {(!estates.length || (estate && !estate.blocks.length) || (s && data && !hasAnyData)) && (
@@ -105,7 +106,7 @@ export default function Home() {
             {[
               { done: estates.length > 0, title: "Add your estate", text: "Name, region and coordinates.", to: "/settings/estates" },
               { done: !!estate?.blocks.length, title: "Add blocks", text: "Field block codes.", to: "/settings/estates" },
-              { done: teamDone, title: "Add team", text: "Field staff and agronomists.", to: "/settings/users" },
+              { done: teamDone, title: "Add team", text: "Managers and workers.", to: "/settings/users" },
               { done: hasAnyData, title: "Add data", text: "A palm capture, or yield records in Self-Learning.", to: "/pollination/capture" },
             ].map((st, i) => (
               <Link key={st.title} to={st.to} className="wx-stat" style={{ color: "inherit", textDecoration: "none", display: "grid", gap: 4, opacity: st.done ? 0.65 : 1 }}>

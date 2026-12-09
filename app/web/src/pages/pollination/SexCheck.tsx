@@ -5,7 +5,7 @@ import { Card } from "../../ui";
 
 export type SexResult = { top: string; top_prob: number; sex: "male" | "female" | "other"; probs: Record<string, number>;
   male_prob: number; female_prob: number | null; model: string; status: string };
-type SexModel = { name: string; status: string; classes: string[]; limitations: string[];
+export type SexModel = { name: string; status: string; classes: string[]; limitations: string[];
   metrics: { source: string; test_n: number; accuracy: number; macro_f1: number; sex_level_accuracy: number | null;
     per_class_f1: Record<string, number> } };
 
@@ -22,7 +22,14 @@ export function SexChip({ detId }: { detId: number }) {
   if (!r) return <span className="badge outline small"><Loader2 size={11} className="spin" /> AI sex…</span>;
   return <span className={`badge ${tone(r.sex)}`} data-testid="sex-chip" style={{ whiteSpace: "normal" }}
     title={`Beta suggestion from ${r.model} - not validated on estate images. ${Object.entries(r.probs).map(([k, v]) => `${LABEL[k] ?? k}: ${pc(v)}`).join(" · ")}`}>
-    AI β: {SHORT[r.top] ?? r.top} {pc(r.top_prob)}</span>;
+    AI: {SHORT[r.top] ?? r.top} {pc(r.top_prob)}</span>;
+}
+
+/** Male / female result saved by the analysis pipeline (Stage-2 classifier) for one detection. */
+export function SexBadge({ sex, prob, wholeFrame }: { sex: string; prob?: number | null; wholeFrame?: boolean }) {
+  return <span className={`badge ${tone(sex === "male_dead" ? "male" : sex)}`} data-testid="sex-chip" style={{ whiteSpace: "normal" }}
+    title={wholeFrame ? "Close-up: the whole photo was classified because the detector drew no box" : "AI male / female classification of this crop"}>
+    AI: {SHORT[sex] ?? sex}{prob != null ? ` ${pc(prob)}` : ""}{wholeFrame ? " · whole photo" : ""}</span>;
 }
 
 /** Close-up whole-photo Beta fallback shown on ObservationDetail when Stage-1 detector returns 0 boxes. */

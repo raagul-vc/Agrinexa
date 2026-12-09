@@ -28,12 +28,13 @@ export default function Login() {
         <div>
           <h2>Plantation intelligence for <em>oil palm estates.</em></h2>
           <ul>
-            <li><CheckCircle2 size={18} />Inflorescence detection from photos and videos</li>
-            <li><CheckCircle2 size={18} />Field census: male / female sex ratio and fruit-set</li>
-            <li><CheckCircle2 size={18} />Expert review and model retraining</li>
+            <li><CheckCircle2 size={18} />1. Field Vision: cameras &amp; Meta glasses detect female / male flowers</li>
+            <li><CheckCircle2 size={18} />2. Field Environment &amp; Nutrition: rain, leaf DRIS, soil, yield</li>
+            <li><CheckCircle2 size={18} />3. Solutions &amp; Impact Simulator: what to do in each block</li>
+            <li><CheckCircle2 size={18} />4. Inspection Assignment &amp; Final Field Record</li>
           </ul>
         </div>
-        <span className="muted small">Pollination Intelligence</span>
+        <span className="muted small">Admin · Manager · Worker</span>
       </div>
       <div className="login-form">
         {setup === null ? <Loader2 className="spin" /> : (

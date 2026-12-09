@@ -3,6 +3,18 @@ import { CheckCircle2, ChevronDown, Cpu, Download, GitBranch, Loader2, RefreshCw
 import { api, download, type ModelInfo } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { Card, ErrorBox, Modal, PageHead, Spinner, fmt, fmtDate, pct } from "../../ui";
+import { SexModelFacts, type SexModel } from "../pollination/SexCheck";
+
+/** Stage-2 female / male classifier that runs automatically on every capture. Accuracy and limits shown here. */
+function SexModelCard() {
+  const { data, error } = useLoad(() => api<SexModel>("/api/feature1/sex-model"), []);
+  return (
+    <Card title={<span>Stage-2 female / male classifier {data && <span className="muted small">· {data.name}</span>}</span>} icon={<Cpu size={16} />}>
+      {error ? <div className="muted small">Not installed on this server ({error}). Captures are still counted; no female / male split is saved.</div>
+        : !data ? <Spinner /> : <div data-testid="sex-model-facts"><SexModelFacts m={data} /></div>}
+    </Card>
+  );
+}
 
 type MV = { id: number; name: string; lifecycle: string; live: boolean; metrics: Record<string, any>; notes: string; created_at: string; activated_at: string | null; has_files: boolean };
 type Job = { id: number; status: string; stage: string; run_name: string; data_summary: any; recipe: any; error: string | null; created_at: string; finished_at: string | null; model_version_id: number | null };
@@ -28,6 +40,7 @@ export default function Models() {
   return (
     <div className="grid" style={{ gap: 18 }}>
       <PageHead eyebrow={<><Cpu size={14} />Settings</>} title="AI models" />
+      <SexModelCard />
       <section className="card">
         <div className="card-head"><h3><Cpu size={16} />{m.name}</h3><span className="badge good"><span className="dot" />Live</span></div>
         <div className="card-body grid" style={{ gap: 18 }}>

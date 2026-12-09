@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Plus, Users as UsersIcon } from "lucide-react";
-import { api, type User } from "../../api";
+import { api, type User, roleLabel } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { Card, ErrorBox, Modal, PageHead, Spinner, initials } from "../../ui";
 
 const ROLE: Record<string, [string, string]> = {
-  admin: ["brand", "Full access"], field: ["info", "Captures & census"], agronomist: ["warn", "Review & census"],
+  admin: ["brand", "Full access: settings, users, models, all modules"], field: ["info", "Worker: assigned tasks, captures, field record"],
+  agronomist: ["warn", "Manager: insights, solutions, assigns & verifies"],
 };
 
 export default function Users() {
@@ -28,7 +29,7 @@ export default function Users() {
         <div className="table-wrap"><table className="t"><thead><tr><th>User</th><th>Role</th><th>Access</th><th>Status</th><th /></tr></thead>
           <tbody>{data.map((u) => (
             <tr key={u.id}><td><div className="cell-main"><div className="avatar">{initials(u.full_name || u.username)}</div><div><b>{u.full_name || u.username}</b><span>{u.username}</span></div></div></td>
-              <td><span className={`badge ${ROLE[u.role]?.[0]}`} style={{ textTransform: "capitalize" }}>{u.role}</span></td>
+              <td><span className={`badge ${ROLE[u.role]?.[0]}`} >{roleLabel(u.role)}</span></td>
               <td className="muted">{ROLE[u.role]?.[1]}</td>
               <td>{u.active ? <span className="badge good"><span className="dot" />Active</span> : <span className="badge">Disabled</span>}</td>
               <td>{me?.id !== u.id && <button className="btn ghost sm" onClick={() => toggleActive(u)}>{u.active ? "Disable" : "Enable"}</button>}</td></tr>))}</tbody></table></div>
@@ -42,7 +43,7 @@ export default function Users() {
             <label className="field"><span>Full name</span><input className="input" value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
             <label className="field"><span>Password</span><input className="input" type="password" minLength={10} required autoComplete="new-password" value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} /><small>Min 10 characters</small></label>
             <label className="field"><span>Role</span><select className="select" value={f.r} onChange={(e) => setF({ ...f, r: e.target.value })}>
-              <option value="field">Field staff</option><option value="agronomist">Agronomist</option><option value="admin">Administrator</option></select></label>
+              <option value="field">Worker</option><option value="agronomist">Manager</option><option value="admin">Admin</option></select></label>
           </div>
           <div className="actions"><button className="btn primary">Create user</button></div>
         </form></Modal>}

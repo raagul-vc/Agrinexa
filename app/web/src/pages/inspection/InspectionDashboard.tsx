@@ -26,20 +26,33 @@ interface Report {
   id: number; block_id: number; block: string; palm_tag: string; category: string; severity: "low" | "medium" | "high"; description: string;
   observed_on: string; has_photo: boolean; status: string; task_id: number | null; dismiss_reason: string; data_class: string; reported_by: string; created_at: string;
 }
-interface Task {
-  id: number; block_id: number; block: string; status: string; priority_score: number; priority_band: Band; due_on: string; overdue: boolean;
+export interface Task {
+  id: number; estate_id: number; block_id: number; block: string; status: string; priority_score: number; priority_band: Band; due_on: string; overdue: boolean;
   assigned_to: number; assignee: string; created_by: string; created_at: string; outcome: string | null; completed_by_id: number | null;
   completed_by: string | null; completed_at: string | null; verified_by: string | null; verified_at: string | null; reopen_count: number;
   data_class: string; reason_count: number;
   reasons?: Reason[]; instructions?: string; found_categories?: string[]; palms_checked?: number | null; palms_affected?: number | null;
   finding_notes?: string; recommended_action?: string; has_photo?: boolean; verify_note?: string; cancel_reason?: string; started_at?: string | null;
   reports?: Report[];
+  solution_code?: string; solution_detail?: string; solution_executed?: string | null; treatment_id?: number | null;
 }
 interface HitRate { verified_tasks: number; judged: number; confirmed: number; could_not_access: number; rate: number | null; note: string;
   by_signal: { key: string; module: number; label: string; n: number; confirmed: number; rate: number | null }[] }
 interface Summary { tasks: Record<string, number>; overdue: number; mine_active: number; reports: Record<string, number>; median_days_to_verify: number | null; hit_rate: HitRate }
 interface Assignee { id: number; name: string; role: string; open_tasks: number }
 
+export const SOLUTION_LABEL: Record<string, string> = {
+  assisted_pollination: "Assisted pollination (pollen spray)", fertiliser: "Fertiliser application",
+  moisture_conservation: "Moisture conservation (mulch / silt pits)", pest_control: "Pest / disease control",
+  capture_inspection: "Camera / Meta-glasses capture", general_inspection: "General inspection",
+};
+const EXECUTED_LABEL: Record<string, string> = {
+  pollen_spray: "Pollen spray / assisted pollination", fertiliser: "Fertiliser applied", moisture_pruning: "Moisture conservation / pruning",
+  pest_control: "Pest / disease control", no_action: "No action taken",
+};
+const SOLUTION_TO_EXECUTED: Record<string, string> = {
+  assisted_pollination: "pollen_spray", fertiliser: "fertiliser", moisture_conservation: "moisture_pruning", pest_control: "pest_control",
+};
 const CATEGORIES = ["pest", "disease", "nutrient", "pollination", "water_drainage", "harvest_quality", "palm_damage", "other"];
 const BAND_TONE: Record<Band, string> = { high: "bad", medium: "warn", low: "info", none: "" };
 const STATUS_TONE: Record<string, string> = { open: "info", in_progress: "brand", completed: "warn", verified: "good", cancelled: "", linked: "brand", resolved: "good", dismissed: "" };
@@ -240,7 +253,7 @@ function Tasks({ estateId, tick, onOpen }: { estateId: number; tick: number; onO
   );
 }
 
-function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; onChanged(): void }) {
+export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; onChanged(): void }) {
   const { user, can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -269,6 +282,9 @@ function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; on
           <StateBadge s={t.status} /><BandBadge b={t.priority_band} /><DataBadge c={t.data_class} />
           <span className="small muted">Inspector <b>{t.assignee}</b> · due {fmtDate(t.due_on)}{t.overdue && <span style={{ color: "var(--bad)" }}> (overdue)</span>} · raised by {t.created_by}</span>
         </div>
+        {t.solution_code && <div className="notice" data-testid="task-solution"><Sprout size={16} /><div>
+          <b>Solution to apply: {SOLUTION_LABEL[t.solution_code] ?? human(t.solution_code)}</b>
+          {t.solution_detail && <div className="small">{t.solution_detail}</div>}</div></div>}
         {t.instructions && <div className="small"><b>Instructions:</b> {t.instructions}</div>}
         <div>
           <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Why this inspection was raised (snapshot, score {fmt(t.priority_score)})</div>
@@ -283,6 +299,8 @@ function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; on
         {t.outcome && (
           <div className="card card-pad" style={{ display: "grid", gap: 6, background: "var(--surface-2)" }}>
             <b>Finding: {human(t.outcome)}{t.found_categories?.length ? ` · ${t.found_categories.map(human).join(", ")}` : ""}</b>
+            {t.solution_executed && <span className="small"><b>Action taken:</b> {EXECUTED_LABEL[t.solution_executed] ?? human(t.solution_executed)}</span>}
+            {t.treatment_id && <span className="small"><b>Logged to Module 2</b> as treatment #{t.treatment_id} (after verification)</span>}
             {(t.palms_checked != null || t.palms_affected != null) && <span className="small">Palms checked {fmt(t.palms_checked)} · affected {fmt(t.palms_affected)}</span>}
             <span className="small">{t.finding_notes}</span>
             {t.recommended_action && <span className="small"><b>Recommended action:</b> {t.recommended_action}</span>}
@@ -300,7 +318,7 @@ function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; on
               {t.found_categories?.includes("pollination") && <Link className="btn sm ghost" to="/pollination/census">Field census (M1)</Link>}
             </span></div></div>)}
 
-        {mode === "complete" && <CompleteForm taskId={t.id} onCancel={() => setMode("view")}
+        {mode === "complete" && <CompleteForm taskId={t.id} solution={t.solution_code} onCancel={() => setMode("view")}
           onDone={(r) => { setData(r); setMode("view"); toast("Inspection submitted for verification"); onChanged(); }} />}
         {(mode === "reopen" || mode === "cancel") && (
           <form className="grid" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault();
@@ -329,15 +347,18 @@ function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): void; on
   );
 }
 
-function CompleteForm({ taskId, onCancel, onDone }: { taskId: number; onCancel(): void; onDone(t: Task): void }) {
+function CompleteForm({ taskId, solution, onCancel, onDone }: { taskId: number; solution?: string; onCancel(): void; onDone(t: Task): void }) {
   const toast = useToast();
-  const [outcome, setOutcome] = useState("issue_confirmed");
+  const prescribed = solution ? SOLUTION_TO_EXECUTED[solution] : undefined;
+  const [outcome, setOutcome] = useState(prescribed ? "solution_applied_ok" : "issue_confirmed");
+  const [executed, setExecuted] = useState(prescribed ?? "no_action");
   const [cats, setCats] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     fd.set("outcome", outcome); fd.set("found_categories", outcome === "issue_confirmed" ? cats.join(",") : "");
+    fd.set("solution_executed", executed);
     for (const k of ["palms_checked", "palms_affected"]) if (!fd.get(k)) fd.delete(k);
     const ph = fd.get("photo"); if (ph instanceof File && !ph.name) fd.delete("photo");
     setBusy(true);
@@ -347,9 +368,15 @@ function CompleteForm({ taskId, onCancel, onDone }: { taskId: number; onCancel()
   return (
     <form onSubmit={submit} className="grid" style={{ gap: 12, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
       <div className="seg" style={{ flexWrap: "wrap" }}>
-        {[["issue_confirmed", "Issue confirmed"], ["no_issue", "No issue found"], ["could_not_access", "Could not access"]].map(([k, l]) =>
+        {[["solution_applied_ok", "Solution applied OK"], ["issue_confirmed", "Issue confirmed"], ["needs_followup", "Needs follow-up"],
+          ["no_issue", "No issue found"], ["could_not_access", "Could not access"]].map(([k, l]) =>
           <button type="button" key={k} className={outcome === k ? "on" : ""} onClick={() => setOutcome(k)}>{l}</button>)}
       </div>
+      <label className="field"><span>Action you carried out</span>
+        <select className="input" value={executed} onChange={(e) => setExecuted(e.target.value)} data-testid="executed">
+          {Object.entries(EXECUTED_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        {outcome === "solution_applied_ok" && executed === "no_action" && <small style={{ color: "var(--bad)" }}>Choose the solution you applied.</small>}</label>
       {outcome === "issue_confirmed" && (
         <div className="field"><span>What was found (one or more)</span>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -364,7 +391,7 @@ function CompleteForm({ taskId, onCancel, onDone }: { taskId: number; onCancel()
       <label className="field"><span>Recommended action</span><input className="input" name="recommended_action" maxLength={2000} /></label>
       <label className="field"><span>Photo (optional, JPG / PNG)</span><input className="input" name="photo" type="file" accept="image/jpeg,image/png" capture="environment" style={{ paddingTop: 7 }} /></label>
       <div className="actions"><button type="button" className="btn" onClick={onCancel}>Back</button>
-        <button className="btn primary" disabled={busy || (outcome === "issue_confirmed" && !cats.length)}>Submit for verification</button></div>
+        <button className="btn primary" disabled={busy || (outcome === "issue_confirmed" && !cats.length) || (outcome === "solution_applied_ok" && executed === "no_action")}>Submit for verification</button></div>
     </form>
   );
 }
@@ -373,13 +400,14 @@ function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules
   const { estateId } = useEstate();
   const toast = useToast();
   const who = useLoad(() => api<Assignee[]>(`/api/feature4/assignees?estate_id=${estateId}`), [estateId]);
-  const [form, setForm] = useState({ assigned_to: 0, due_on: "", instructions: "" });
+  const [form, setForm] = useState({ assigned_to: 0, due_on: "", instructions: "", solution_code: "", solution_detail: "" });
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
       const t = await api<Task>("/api/feature4/tasks", { method: "POST", json: { estate_id: estateId, block_id: block.block_id,
-        assigned_to: form.assigned_to, due_on: form.due_on || null, instructions: form.instructions } });
+        assigned_to: form.assigned_to, due_on: form.due_on || null, instructions: form.instructions,
+        solution_code: form.solution_code, solution_detail: form.solution_detail } });
       toast(`Inspection #${t.id} raised for ${block.code}`); onDone(t.id);
     } catch (err: any) { toast(err.message, true); } finally { setBusy(false); }
   };
@@ -399,6 +427,14 @@ function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules
             <small>Empty: {rules.due_days[block.band]} days ({block.band === "none" ? "routine" : block.band} priority)</small></label>
         </div>
         {who.data && !who.data.length && <div className="notice amber"><AlertTriangle size={16} /><div>No active field or agronomist users. Add one under Settings → Users.</div></div>}
+        <div className="form-grid">
+          <label className="field"><span>Solution to apply (optional)</span>
+            <select className="input" value={form.solution_code} onChange={(e) => setForm({ ...form, solution_code: e.target.value })}>
+              <option value="">Inspection only</option>
+              {Object.entries(SOLUTION_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select></label>
+          <label className="field"><span>Solution details</span><input className="input" maxLength={2000} value={form.solution_detail} placeholder="Product, dose, rounds…" onChange={(e) => setForm({ ...form, solution_detail: e.target.value })} /></label>
+        </div>
         <label className="field"><span>Instructions (optional)</span><textarea className="input" maxLength={2000} style={{ height: 70, paddingTop: 8 }} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} /></label>
         <div className="actions"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !form.assigned_to}>Raise inspection</button></div>
       </form>
