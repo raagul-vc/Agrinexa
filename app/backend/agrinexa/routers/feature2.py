@@ -477,3 +477,94 @@ def deficits(request: Request, estate_id: int = Query(...), user=Depends(current
         raise HTTPException(404, "estate not found") from exc
     return {"estate": res["estate"], "rules": res["rules"], "rain": res["rain"],
             "blocks": [{"block_id": b["block_id"], "code": b["code"], "deficits": b["deficits"]} for b in res["blocks"]]}
+
+
+# ------------------------------------------------------------------ sensor / IoT ingest (weather stations, soil probes)
+INGEST_ROLES = ("admin", "manager", "agronomist")
+
+
+class WeatherIngestIn(BaseModel):
+    estate_id: int
+    year: int = Field(ge=1990, le=2100)
+    month: int = Field(ge=1, le=12)
+    rain_mm_month: float = Field(ge=0.0, le=3000.0)
+    temp_c: float | None = Field(default=None, ge=-10.0, le=50.0)
+    rh_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    solar_mj_m2_day: float | None = Field(default=None, ge=0.0, le=45.0)
+    wind_ms: float | None = Field(default=None, ge=0.0, le=60.0)
+    source: str = Field(default="sensor", min_length=1, max_length=40)
+
+
+@router.post("/ingest/weather")
+def ingest_weather(body: WeatherIngestIn, user=Depends(require_roles(*INGEST_ROLES)), db=Depends(get_db)):
+    """Upsert one estate-month of weather from a weather station or other feed."""
+    est = db.get(Estate, body.estate_id)
+    if est is None:
+        raise HTTPException(404, "estate not found")
+    if date(body.year, body.month, 1) > date.today():
+        raise HTTPException(422, "month is in the future")
+    row = db.scalar(select(EstateWeatherMonthly).where(EstateWeatherMonthly.estate_id == est.id,
+                                                       EstateWeatherMonthly.year == body.year,
+                                                       EstateWeatherMonthly.month == body.month))
+    created = row is None
+    if created:
+        if body.temp_c is None or body.solar_mj_m2_day is None:
+            raise HTTPException(422, "temp_c and solar_mj_m2_day are required when a month is recorded for the first time")
+        row = EstateWeatherMonthly(estate_id=est.id, year=body.year, month=body.month, rain_mm_month=body.rain_mm_month,
+                                   temp_c=body.temp_c, solar_mj_m2_day=body.solar_mj_m2_day)
+        db.add(row)
+    row.rain_mm_month = body.rain_mm_month
+    for k in ("temp_c", "rh_pct", "solar_mj_m2_day", "wind_ms"):
+        v = getattr(body, k)
+        if v is not None:
+            setattr(row, k, v)
+    row.source = body.source
+    db.flush()
+    audit(db, user, "ingest_weather", "m2_weather_month", row.id, estate=est.name, ym=f"{body.year}-{body.month:02d}",
+          rain_mm=body.rain_mm_month, source=body.source, created=created)
+    db.commit()
+    return {"id": row.id, "estate_id": est.id, "year": row.year, "month": row.month, "rain_mm_month": row.rain_mm_month,
+            "temp_c": row.temp_c, "rh_pct": row.rh_pct, "source": row.source, "created": created}
+
+
+class SoilIngestIn(BaseModel):
+    block_id: int
+    sampled_on: date
+    ph_h2o: float | None = Field(default=None, ge=2.0, le=10.0)
+    c_org_pct: float | None = Field(default=None, ge=0.0, le=60.0)
+    n_total_pct: float | None = Field(default=None, ge=0.0, le=10.0)
+    p_avail_ppm: float | None = Field(default=None, ge=0.0, le=2000.0)
+    k_exch: float | None = Field(default=None, ge=0.0, le=50.0)
+    ca_exch: float | None = Field(default=None, ge=0.0, le=100.0)
+    mg_exch: float | None = Field(default=None, ge=0.0, le=50.0)
+    cec: float | None = Field(default=None, ge=0.0, le=200.0)
+    base_sat_pct: float | None = Field(default=None, ge=0.0, le=150.0)
+    source: str = Field(default="manual", min_length=1, max_length=40)
+    notes: str = Field(default="", max_length=500)
+
+
+SOIL_FIELDS = ("ph_h2o", "c_org_pct", "n_total_pct", "p_avail_ppm", "k_exch", "ca_exch", "mg_exch", "cec", "base_sat_pct")
+
+
+@router.post("/ingest/soil", status_code=201)
+def ingest_soil(body: SoilIngestIn, user=Depends(require_roles(*INGEST_ROLES)), db=Depends(get_db)):
+    """Record one soil sample / soil-probe reading for a block."""
+    b = db.get(Block, body.block_id)
+    if b is None:
+        raise HTTPException(404, "block not found")
+    if body.sampled_on > date.today():
+        raise HTTPException(422, "sampled_on is in the future")
+    vals = {k: getattr(body, k) for k in SOIL_FIELDS}
+    if all(v is None for v in vals.values()):
+        raise HTTPException(422, "give at least one soil measurement (e.g. ph_h2o or cec)")
+    anomalies = ["base_sat_pct > 100"] if (body.base_sat_pct or 0) > 100 else []
+    rec = SoilSampleRecord(estate_id=b.estate_id, block_id=b.id, sampled_on=body.sampled_on,
+                           sampling_year=body.sampled_on.year, event_code=f"{body.source.upper()}_{b.code}_{body.sampled_on.isoformat()}"[:64],
+                           anomalies=anomalies, notes=body.notes, **vals)
+    db.add(rec)
+    db.flush()
+    audit(db, user, "ingest_soil", "m2_soil_sample", rec.id, block=b.code, source=body.source,
+          **{k: v for k, v in vals.items() if v is not None})
+    db.commit()
+    return {"id": rec.id, "block_id": b.id, "block": b.code, "sampling_year": rec.sampling_year, "anomalies": anomalies,
+            **{k: v for k, v in vals.items() if v is not None}}

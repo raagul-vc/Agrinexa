@@ -436,3 +436,47 @@ def test_treatment_only_block_is_not_reported_on_track(f2_env):
     row = c.get(f"/api/feature2/overview?estate_id={est['id']}", headers=hdr["field1"]).json()["blocks"][0]
     assert row["treatments_count"] == 1
     assert (row["signal_status"], row["signal_label"]) == ("no_data", "Treatments logged; no yield or lab data")
+
+
+def test_ingest_weather_upserts_month_with_roles_and_audit(f2_env):
+    from agrinexa.models import AuditLog
+    from agrinexa.models_f2 import EstateWeatherMonthly
+    c, app, hdr, est, blk = f2_env
+    body = {"estate_id": est["id"], "year": 2024, "month": 11, "rain_mm_month": 410.5, "temp_c": 26.4,
+            "rh_pct": 88.0, "solar_mj_m2_day": 16.2, "source": "station-07"}
+    assert c.post("/api/feature2/ingest/weather", json=body).status_code == 401
+    assert c.post("/api/feature2/ingest/weather", json=body, headers=hdr["field1"]).status_code == 403
+    r = c.post("/api/feature2/ingest/weather", json=body, headers=hdr["agro1"])
+    assert r.status_code == 200, r.text
+    assert r.json()["created"] is True and r.json()["rain_mm_month"] == 410.5
+    # same month again = update, not a duplicate row; omitted fields are kept
+    r2 = c.post("/api/feature2/ingest/weather", json={"estate_id": est["id"], "year": 2024, "month": 11, "rain_mm_month": 95.0},
+                headers=hdr["admin1"]).json()
+    assert r2["created"] is False and r2["id"] == r.json()["id"] and r2["rain_mm_month"] == 95.0 and r2["temp_c"] == 26.4
+    # a new month needs temperature + solar (no invented values)
+    assert c.post("/api/feature2/ingest/weather", json={"estate_id": est["id"], "year": 2024, "month": 10, "rain_mm_month": 50},
+                  headers=hdr["admin1"]).status_code == 422
+    assert c.post("/api/feature2/ingest/weather", json=body | {"rain_mm_month": -1}, headers=hdr["admin1"]).status_code == 422
+    assert c.post("/api/feature2/ingest/weather", json=body | {"year": 2099}, headers=hdr["admin1"]).status_code == 422
+    assert c.post("/api/feature2/ingest/weather", json=body | {"estate_id": 99999}, headers=hdr["admin1"]).status_code == 404
+    with app.state.sessionmaker() as db:
+        assert db.query(EstateWeatherMonthly).filter_by(estate_id=est["id"]).count() == 1
+        assert db.query(AuditLog).filter_by(action="ingest_weather").count() == 2
+
+
+def test_ingest_soil_records_sample_and_feeds_overview(f2_env):
+    from agrinexa.models import AuditLog
+    c, app, hdr, est, blk = f2_env
+    body = {"block_id": blk["id"], "sampled_on": "2024-06-01", "ph_h2o": 4.2, "cec": 9.5, "source": "probe"}
+    assert c.post("/api/feature2/ingest/soil", json=body, headers=hdr["field1"]).status_code == 403
+    r = c.post("/api/feature2/ingest/soil", json=body, headers=hdr["agro1"])
+    assert r.status_code == 201, r.text
+    assert r.json()["ph_h2o"] == 4.2 and r.json()["block"] == "BLK-01"
+    assert c.post("/api/feature2/ingest/soil", json={"block_id": blk["id"], "sampled_on": "2024-06-01"},
+                  headers=hdr["agro1"]).status_code == 422  # no measurement at all
+    assert c.post("/api/feature2/ingest/soil", json=body | {"ph_h2o": 14}, headers=hdr["agro1"]).status_code == 422
+    assert c.post("/api/feature2/ingest/soil", json=body | {"block_id": 99999}, headers=hdr["agro1"]).status_code == 404
+    det = c.get(f"/api/feature2/blocks/{blk['id']}", headers=hdr["field1"]).json()
+    assert det["soil_samples"][0]["ph_h2o"] == 4.2
+    with app.state.sessionmaker() as db:
+        assert db.query(AuditLog).filter_by(action="ingest_soil").count() == 1

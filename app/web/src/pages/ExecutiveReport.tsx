@@ -99,7 +99,7 @@ export default function ExecutiveReport() {
           {Object.keys(m1.captures_by_data_class).length > 0 && <p className="small muted" style={{ margin: "4px 0 0" }}>Captures by data class: {Object.entries(m1.captures_by_data_class).map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
         </Sec>
 
-        <Sec n={2} icon={<Brain size={16} />} title="Self-Learning Intelligence" to="/learning">
+        <Sec n={2} icon={<Brain size={16} />} title="Field Conditions & Nutrition" to="/learning">
           {m2.error ? <div className="notice amber"><Info size={16} /><div>{m2.error}</div></div> : <>
             <Facts items={[[`Median yield ${m2.median_period ? `(${m2.median_period})` : ""}`, m2.median_yield == null ? "–" : `${fmt(m2.median_yield, 2)} ${unit}`],
               [`Next forecast${m2.forecast?.target ? ` (${m2.forecast.target})` : ""}`, m2.forecast?.mean_t_ha == null ? "–" : `${fmt(m2.forecast.mean_t_ha, 2)} ${unit}`],
@@ -113,8 +113,8 @@ export default function ExecutiveReport() {
                     <tbody>{m2.below_peer.map((b) => <tr key={b.block_id}><td className="strong">{b.code}</td><td className="num">{b.vs_peer_pct}%</td><td className="num">{fmt(b.avg_12m_t_ha, 2)}</td></tr>)}</tbody></table></div>}
               </div>
               <div>
-                <div className="small strong" style={{ marginBottom: 4 }}>Top limiting nutrients (DRIS, latest leaf lab per block)</div>
-                {!m2.limiting_nutrients?.length ? <div className="small muted">No leaf DRIS labs for this estate.</div> :
+                <div className="small strong" style={{ marginBottom: 4 }}>Most limiting nutrients (latest leaf test per block)</div>
+                {!m2.limiting_nutrients?.length ? <div className="small muted">No leaf tests for this estate.</div> :
                   <div className="table-wrap"><table className="t"><thead><tr><th>Nutrient</th><th>Most limiting in</th><th>Rated low</th></tr></thead>
                     <tbody>{m2.limiting_nutrients.slice(0, 5).map((x) => <tr key={x.nutrient}><td className="strong">{x.nutrient}</td><td className="num">{x.blocks} blocks</td><td className="num">{x.low}</td></tr>)}</tbody></table></div>}
               </div>

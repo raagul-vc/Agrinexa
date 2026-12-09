@@ -311,3 +311,27 @@ def test_worker_teams_filter_assignees_and_tasks(env):
     from agrinexa.models_f2 import TreatmentLog
     with app.state.sessionmaker() as db:
         assert db.get(TreatmentLog, v["treatment_id"]).nutrient_focus == "N+K"
+
+
+def test_priority_band_agrees_with_block_solutions_high_risk(env):
+    c, app, hdr, ids, est, blocks = env
+    b = blocks[1]
+    # several nutrients low in one leaf test -> Module 3 rates the block high risk
+    r = c.post("/api/feature2/leaf-samples", headers=hdr["agro1"], json={
+        "block_id": b["id"], "sampled_on": (TODAY - timedelta(days=30)).isoformat(),
+        "n_pct": 1.9, "p_pct": 0.12, "k_pct": 0.6, "ca_pct": 0.5, "mg_pct": 0.15, "b_ppm": 8.0})
+    assert r.status_code == 201, r.text
+    sol = c.get(f"/api/feature3/solutions?estate_id={est['id']}", headers=hdr["mgr1"]).json()
+    m3 = next(x for x in sol["blocks"] if x["code"] == "A02")
+    assert m3["severity"] == "high"
+    p = _prio(c, hdr["field1"], est)
+    row = next(x for x in p["blocks"] if x["code"] == "A02")
+    assert row["band"] == "high" and row["score"] >= p["rules"]["bands"]["high"]
+    keys = [x["key"] for x in row["reasons"]]
+    assert "leaf_low" in keys and "m3_high" in keys
+    lift = next(x for x in row["reasons"] if x["key"] == "m3_high")
+    assert lift["module"] == 3 and "Low leaf" in lift["evidence"]
+    # blocks Module 3 does not rate high keep their plain rule score
+    assert next(x for x in p["blocks"] if x["code"] == "A03")["band"] == "none"
+    # the rules screen only lists editable point weights
+    assert "m3_high" not in c.get("/api/feature4/rules", headers=hdr["mgr1"]).json()["signals"]

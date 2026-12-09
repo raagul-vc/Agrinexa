@@ -56,9 +56,9 @@ const SOLUTION_TO_EXECUTED: Record<string, string> = {
   crop_health: "moisture_pruning",
 };
 const CATEGORIES = ["pest", "disease", "nutrient", "pollination", "water_drainage", "harvest_quality", "palm_damage", "other"];
-const BAND_TONE: Record<Band, string> = { high: "bad", medium: "warn", low: "info", none: "" };
+const BAND_TONE: Record<Band, string> = { high: "bad", medium: "warn", low: "good", none: "" };
 const STATUS_TONE: Record<string, string> = { open: "info", in_progress: "brand", completed: "warn", verified: "good", cancelled: "", linked: "brand", resolved: "good", dismissed: "" };
-const MODULE_NAME: Record<number, string> = { 1: "M1 Pollination", 2: "M2 Self-Learning", 4: "M4 Field report" };
+const MODULE_NAME: Record<number, string> = { 1: "M1 Pollination", 2: "M2 Field conditions", 3: "M3 Block Solutions", 4: "M4 Field report" };
 const today = () => new Date().toISOString().slice(0, 10);
 
 function BandBadge({ b }: { b: Band }) { return <span className={`badge ${BAND_TONE[b]}`}>{b === "none" ? "No evidence" : `${b[0].toUpperCase()}${b.slice(1)}`}</span>; }
@@ -108,7 +108,6 @@ export default function InspectionDashboard() {
           hint={s ? (s.hit_rate.judged ? `${s.hit_rate.confirmed} of ${s.hit_rate.judged} verified inspections` : "No verified inspections yet") : undefined} />
       </div>
 
-      <div className="notice"><Info size={16} /><div>{p?.method ?? "Rule-based triage from recorded evidence."} Each point value is shown next to its evidence, and a manager can change the weights under <b>Rules &amp; hit rate</b>.</div></div>
       {p?.m2_error && <div className="notice amber"><AlertTriangle size={16} /><div>{p.m2_error}. The queue uses field reports only until Module 2 can compute.</div></div>}
 
       <div className="seg" role="tablist" style={{ flexWrap: "wrap", alignSelf: "start" }}>
@@ -122,7 +121,7 @@ export default function InspectionDashboard() {
         return (
           <div className="notice" data-testid="flagged-block"><Target size={16} />
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
-              <span>Block <b>{fb.code}</b> was flagged for inspection from another module · priority <BandBadge b={fb.band} /> score {fmt(fb.score)}</span>
+              <span>Block <b>{fb.code}</b> was flagged for inspection from another module · priority <BandBadge b={fb.band} /></span>
               <span style={{ display: "flex", gap: 8, marginLeft: "auto", flexWrap: "wrap" }}>
                 {fb.active_task ? <button className="btn sm" onClick={() => setTaskId(fb.active_task!.id)}>Open inspection #{fb.active_task.id}</button>
                   : manager && <button className="btn sm primary" onClick={() => setRaiseFor(fb)}>Raise inspection</button>}
@@ -154,7 +153,6 @@ function Evidence({ r }: { r: Reason }) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
         <span className="badge outline">{MODULE_NAME[r.module] ?? `M${r.module}`}</span>
         <b style={{ fontSize: 13 }}>{r.label}</b>
-        <span className="small muted num">{r.suppressed ? `+0 (rule ${r.rule_points})` : `+${fmt(r.points)}`}</span>
       </div>
       <div className="small muted">{r.evidence}{r.suppressed ? ` · not counted: ${r.suppressed}` : ""}</div>
     </div>
@@ -188,18 +186,18 @@ function Queue({ p, manager, focus, onRaise, onOpenTask }: { p: Priorities; mana
                 <td className="num muted">{b.score > 0 ? i + 1 : "–"}</td>
                 <td><b>{b.code}</b>{b.planting_year && <div className="small muted">planted {b.planting_year}</div>}</td>
                 <td style={{ minWidth: 120 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}><BandBadge b={b.band} /><span className="num small">{fmt(b.score)}</span></div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}><BandBadge b={b.band} /></div>
                   <div style={{ height: 5, borderRadius: 3, background: "var(--surface-3)", marginTop: 6 }}>
-                    <div style={{ width: `${(b.score / max) * 100}%`, height: "100%", borderRadius: 3, background: b.band === "high" ? "var(--bad)" : b.band === "medium" ? "var(--warn)" : "var(--brand)" }} />
+                    <div style={{ width: `${(b.score / max) * 100}%`, height: "100%", borderRadius: 3, background: b.band === "high" ? "var(--bad)" : b.band === "medium" ? "var(--warn)" : "var(--good)" }} />
                   </div>
                 </td>
                 <td style={{ minWidth: 260 }}>
                   {!b.reasons.length ? <span className="small muted">No recorded evidence</span> : open === b.block_id
                     ? <div style={{ display: "grid", gap: 10 }}>{b.reasons.map((r, k) => <Evidence key={k} r={r} />)}
                         <div className="small" style={{ display: "flex", gap: 12, flexWrap: "wrap" }} onClick={(e) => e.stopPropagation()}>
-                          {b.reasons.some((r) => r.module === 2) && <Link to={`/learning?block_id=${b.block_id}`}>Open in Self-Learning</Link>}
+                          <Link to={`/learning?block_id=${b.block_id}`}>Field Conditions &amp; Nutrition (M2)</Link>
                           {b.reasons.some((r) => r.module === 1) && <Link to="/pollination/census">Open field census</Link>}
-                          {b.has_m2_data && <Link to={`/simulator?block_id=${b.block_id}`}><FlaskConical size={12} /> Test a scenario</Link>}
+                          <Link to={`/simulator?block_id=${b.block_id}`}><FlaskConical size={12} /> Block Solutions (M3)</Link>
                         </div></div>
                     : <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         {b.reasons.map((r, k) => <span key={k} className={`badge ${r.suppressed ? "" : r.module === 4 ? "warn" : "brand"}`} title={r.evidence}>{r.label}</span>)}
@@ -244,7 +242,7 @@ function Tasks({ estateId, tick, onOpen }: { estateId: number; tick: number; onO
           <tbody>{data.map((t) => (
             <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => onOpen(t.id)}>
               <td className="num muted">{t.id}</td><td><b>{t.block}</b> <DataBadge c={t.data_class} /></td>
-              <td><BandBadge b={t.priority_band} /> <span className="small num muted">{fmt(t.priority_score)}</span></td>
+              <td><BandBadge b={t.priority_band} /></td>
               <td><StateBadge s={t.status} />{t.reopen_count > 0 && <span className="small muted"> · reopened {t.reopen_count}×</span>}</td>
               <td>{t.assignee}</td>
               <td style={{ color: t.overdue ? "var(--bad)" : undefined }}>{fmtDate(t.due_on)}{t.overdue && " · overdue"}</td>
@@ -290,7 +288,7 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
           {t.solution_detail && <div className="small">{t.solution_detail}</div>}</div></div>}
         {t.instructions && <div className="small"><b>Instructions:</b> {t.instructions}</div>}
         <div>
-          <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Why this inspection was raised (snapshot, score {fmt(t.priority_score)})</div>
+          <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Why this inspection was raised</div>
           {t.reasons?.length ? <div style={{ display: "grid", gap: 8 }}>{t.reasons.map((r, k) => <Evidence key={k} r={r} />)}</div>
             : <div className="small muted">No recorded evidence: a routine inspection.</div>}
         </div>
@@ -317,7 +315,7 @@ export function TaskModal({ id, onClose, onChanged }: { id: number; onClose(): v
             <span>Issue confirmed and verified. Next steps in the other modules:</span>
             <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="btn sm primary" onClick={() => { onClose(); navigate(`/learning?block_id=${t.block_id}&tab=treatments`); }}><Sprout size={14} />Log Treatment (M2)</button>
-              <button className="btn sm" onClick={() => { onClose(); navigate(`/simulator?block_id=${t.block_id}`); }}><SlidersHorizontal size={14} />Test Yield Impact (M3)</button>
+              <button className="btn sm" onClick={() => { onClose(); navigate(`/simulator?block_id=${t.block_id}`); }}><SlidersHorizontal size={14} />Block Solutions (M3)</button>
               {t.found_categories?.includes("pollination") && <Link className="btn sm ghost" to="/pollination/census">Field census (M1)</Link>}
             </span></div></div>)}
 
@@ -417,7 +415,7 @@ function RaiseModal({ block, rules, onClose, onDone }: { block: PrioBlock; rules
   return (
     <Modal title={`Raise inspection · Block ${block.code}`} onClose={onClose}>
       <form onSubmit={submit} className="grid" style={{ gap: 12 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}><BandBadge b={block.band} /><span className="small muted">score {fmt(block.score)} · the evidence below is saved with the task</span></div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}><BandBadge b={block.band} /><span className="small muted">the evidence below is saved with the task</span></div>
         {block.reasons.length ? <div style={{ display: "grid", gap: 8 }}>{block.reasons.map((r, k) => <Evidence key={k} r={r} />)}</div>
           : <div className="small muted">No recorded evidence: this will be a routine inspection.</div>}
         <div className="form-grid">

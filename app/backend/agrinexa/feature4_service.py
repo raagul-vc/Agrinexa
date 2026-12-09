@@ -42,12 +42,13 @@ SIGNALS = {  # key -> (source module, human label)
     "report_high": (4, "Field report · high severity"),
     "report_medium": (4, "Field report · medium severity"),
     "report_low": (4, "Field report · low severity"),
-    "leaf_low": (2, "Leaf nutrient low (DRIS)"),
-    "below_peer": (2, "Yield below age peers"),
-    "low_fruit_set": (1, "Low measured fruit set"),
-    "treatment_followup": (2, "Treatment outcome not verified"),
+    "leaf_low": (2, "Leaf nutrients low"),
+    "below_peer": (2, "Harvest below similar-age blocks"),
+    "low_fruit_set": (1, "Low fruit set"),
+    "treatment_followup": (2, "Treatment result not checked yet"),
+    "m3_high": (3, "High risk in Block Solutions"),
 }
-DATA_SIGNALS = ("leaf_low", "below_peer", "low_fruit_set", "treatment_followup")
+DATA_SIGNALS = ("leaf_low", "below_peer", "low_fruit_set", "treatment_followup", "m3_high")
 METHOD_NOTE = ("Rule-based triage: points for evidence already recorded in Modules 1, 2 and 4. The weights are "
                "agronomist-set defaults, not a trained or validated model. Equal scores are ordered by more open field "
                "reports, then the larger age-peer gap, then the larger DRIS imbalance (NBI).")
@@ -101,15 +102,28 @@ def band_for(score: float, rules: dict) -> str:
     return "low" if score > 0 else "none"
 
 
-def _m2_rows(db, estate_id: int, settings) -> tuple[dict[int, dict], str | None, str | None]:
+def _m2_rows(db, estate_id: int, settings) -> tuple[dict[int, dict], str | None, str | None, dict | None]:
     """Module 2 block rows keyed by block id. Module 4 must keep working if Module 2 cannot compute."""
     from .feature2_service import compute_estate_analytics
     try:
         a = compute_estate_analytics(db, estate_id, settings)
     except Exception as exc:  # noqa: BLE001 - degrade to Module 4/1 evidence only, and say so
         log.exception("module 2 analytics unavailable for estate %s", estate_id)
-        return {}, None, f"Module 2 signals unavailable ({type(exc).__name__})"
-    return {r["block_id"]: r for r in a.get("blocks", [])}, a.get("yield_mode"), None
+        return {}, None, f"Module 2 signals unavailable ({type(exc).__name__})", None
+    return {r["block_id"]: r for r in a.get("blocks", [])}, a.get("yield_mode"), None, a
+
+
+def _m3_high(row: dict, rain, today: date) -> list[str]:
+    """Module 3 (Block Solutions) high-risk causes from measured Module 1 + 2 data for one block.
+
+    Field reports are scored by Module 4's own report points, so they are not counted twice here."""
+    from .solutions_service import block_severity, block_solutions
+    if not row:
+        return []
+    deficits, _ = block_solutions(row, rain, today, None, None)
+    if block_severity(deficits) != "high":
+        return []
+    return [d["label"] for d in deficits if d["code"] != "no_recent_capture"]
 
 
 def _reason(key: str, evidence: str, points: float, suppressed: str | None = None, **extra) -> dict:
@@ -126,7 +140,9 @@ def compute_priorities(db, estate_id: int, settings, today: date | None = None) 
     rules, rules_meta = load_rules(db)
     pts = rules["points"]
     blocks = db.scalars(select(Block).where(Block.estate_id == estate_id).order_by(Block.code)).all()
-    m2, mode, m2_error = _m2_rows(db, estate_id, settings)
+    m2, mode, m2_error, analytics = _m2_rows(db, estate_id, settings)
+    from .solutions_service import _rain_signal
+    rain = _rain_signal(analytics) if analytics else None
     unit = "t/Ha/yr" if mode == "annual" else "t/Ha/mo"
 
     reports = defaultdict(list)
@@ -176,11 +192,11 @@ def compute_priorities(db, estate_id: int, settings, today: date | None = None) 
             lows = [n for n, v in leaf["statuses"].items() if v == "low"]
             age_note = (f" ({today.year - leaf['sampling_year']} years old)" if leaf.get("sampling_year") and today.year - leaf["sampling_year"] >= 2 else "")
             reasons.append(_reason("leaf_low", f"{', '.join(lows)} low in {leaf.get('sampling_year')} leaf sample{age_note}; "
-                                               f"most limiting {leaf.get('most_limiting')}, NBI {leaf.get('dris_nbi')}",
+                                               f"most limiting {leaf.get('most_limiting')}",
                                    pts["leaf_low"], cooldown))
         vp = row.get("vs_peer_pct")
         if vp is not None and vp < -10.0:
-            reasons.append(_reason("below_peer", f"{vp}% vs age-peer median {row.get('peer_median_t_ha')} {unit} "
+            reasons.append(_reason("below_peer", f"{vp}% vs blocks of the same age (median {row.get('peer_median_t_ha')} {unit}) "
                                                  f"(block {row.get('avg_12m_t_ha')} {unit})", pts["below_peer"], cooldown))
         f1p = row.get("f1_pollination") or {}
         fs = f1p.get("fruit_set_pct")
@@ -198,6 +214,15 @@ def compute_priorities(db, estate_id: int, settings, today: date | None = None) 
                                    f"old without a verified outcome (latest {t0.product_name}, {t0.applied_on.isoformat()})",
                                    pts["treatment_followup"], cooldown))
 
+        # Keep Module 4 in step with Module 3: a block that Block Solutions rates high risk from its measured
+        # Module 1 + 2 data (e.g. 3+ low nutrients, strong nutrient imbalance, low fruit set, yield well below
+        # peers) is lifted to the high band here too.
+        causes = _m3_high(row, rain, today)
+        if causes:
+            base = sum(r["points"] for r in reasons)
+            lift = max(rules["bands"]["high"] - base, 0)
+            reasons.append(_reason("m3_high", "; ".join(causes[:4]) + (f" (+{len(causes) - 4} more)" if len(causes) > 4 else ""),
+                                   lift, cooldown))
         score = round(sum(r["points"] for r in reasons), 1)
         at = active.get(b.id)
         rows.append({

@@ -12,8 +12,8 @@ import { initials } from "./ui";
 const ALL_MODULES = [
   { n: 1, key: "pollination", name: "Field Vision", icon: Flower2, live: true,
     desc: "Field cameras, Meta glasses and uploads: flower detection with automatic female / male classification, census and weather." },
-  { n: 2, key: "learning", name: "Field Environment & Nutrition", icon: Brain, live: true,
-    desc: "Rainfall, leaf & soil DRIS nutrition, yield vs age peers and next-period forecast." },
+  { n: 2, key: "learning", name: "Field Conditions & Nutrition", icon: Brain, live: true,
+    desc: "Rainfall, soil health, leaf nutrients and monthly harvest by block." },
   { n: 3, key: "simulator", name: "Block Solutions", icon: FlaskConical, live: true,
     desc: "Every block rated by risk, with one bundled solution per worker team." },
   { n: 4, key: "inspection", name: "Inspection & Field Record", icon: ScanSearch, live: true,
@@ -128,8 +128,8 @@ export default function Shell() {
               <Tab to="/pollination/census" icon={<ClipboardList size={15} />}>Field census</Tab>
             </>}
             {inLearning && <>
-              <span className="tab-module" style={{ marginLeft: 8 }}><Brain size={15} />Environment &amp; Nutrition</span>
-              <Tab to="/learning" end icon={<LayoutDashboard size={15} />}>Rain, DRIS &amp; yield</Tab>
+              <span className="tab-module" style={{ marginLeft: 8 }}><Brain size={15} />Field Conditions</span>
+              <Tab to="/learning" end icon={<LayoutDashboard size={15} />}>Field overview</Tab>
             </>}
             {inSimulator && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><FlaskConical size={15} />Solutions</span>

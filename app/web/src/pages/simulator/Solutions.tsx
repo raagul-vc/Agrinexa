@@ -62,8 +62,8 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
           </div>
         </div>
         <details className="sol-rules"><summary><Info size={14} />How blocks are rated</summary><div>
-          <b>High</b>: low fruit set (&lt; {r.fruit_set_low_pct}%), few male flowers (female &gt; {r.female_ratio_high_pct}%), yield &lt; {r.below_peer_pct}% vs age peers,
-          DRIS NBI ≥ {r.dris_nbi_high}, an open pest / disease report, or 3+ active deficits. <b>Medium</b>: 1–2 active deficits. <b>Low</b>: none, or only a stale capture.
+          <b>High</b>: low fruit set (&lt; {r.fruit_set_low_pct}%), few male flowers (female &gt; {r.female_ratio_high_pct}%), harvest yield &lt; {r.below_peer_pct}% vs age peers,lt; {r.below_peer_pct}% vs similar-age blocks,
+          a strong nutrient imbalance in the leaf test, an open pest / disease report, or 3+ active deficits. <b>Medium</b>: 1–2 active deficits. <b>Low</b>: none, or only a stale capture.
           Other rules: female ratio &lt; {r.female_ratio_low_pct}%, rain &lt; {r.rain_low_mm_month} or &gt; {r.rain_high_mm_month} mm/month (with humidity ≥ {r.rh_high_pct}%),
           soil pH &lt; {r.soil_ph_low}, low leaf nutrients. Fertiliser doses are indicative; the agronomist confirms them.
           {data.rain && <> Estate rain: <b>{data.rain.mean_mm_month} mm/month</b> (last 3 months), <b>{data.rain.latest_mm} mm</b> in {data.rain.latest_ym}.</>}

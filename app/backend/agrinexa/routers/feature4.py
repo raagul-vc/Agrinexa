@@ -115,7 +115,7 @@ def priorities(request: Request, estate_id: int = Query(...), user=Depends(curre
 @router.get("/rules")
 def get_rules(user=Depends(current_user), db=Depends(get_db)):
     rules, meta = f4.load_rules(db)
-    return {"rules": rules, "defaults": f4.DEFAULT_RULES, "meta": meta, "signals": {k: {"module": m, "label": l} for k, (m, l) in f4.SIGNALS.items()},
+    return {"rules": rules, "defaults": f4.DEFAULT_RULES, "meta": meta, "signals": {k: {"module": m, "label": l} for k, (m, l) in f4.SIGNALS.items() if k in f4.DEFAULT_RULES["points"]},
             "method": f4.METHOD_NOTE}
 
 

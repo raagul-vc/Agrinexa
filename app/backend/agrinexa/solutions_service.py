@@ -123,7 +123,7 @@ def block_solutions(row: dict, rain: dict | None, today: date, wx: dict | None =
             code = f"low_leaf_{short.lower()}"
             deficits.append(_deficit(code, "M2", "nutrition", f"Low leaf {NUTRIENT_NAME[k]} (sampled {leaf.get('sampled_on')})",
                                      leaf.get(f"{short.lower()}_{'ppm' if k == 'B_ppm' else 'pct'}"),
-                                     f"leaf analysis {leaf.get('sampling_year')} (DRIS NBI {leaf.get('dris_nbi')})"))
+                                     f"leaf test {leaf.get('sampling_year')}"))
             nut_codes.append(code); focus.append(short)
             items.append({"nutrient": short, "name": NUTRIENT_NAME[k], "product": prod, "dose_kg_per_palm_range": dose, "how": how})
             nut_steps.append(f"{NUTRIENT_NAME[k]}: {prod}, {dose} kg/palm/yr, {how}.")
@@ -169,12 +169,12 @@ def block_solutions(row: dict, rain: dict | None, today: date, wx: dict | None =
                        "bunch rot; expect pollen wash-out, so time any assisted pollination between rains.")
     vp = row.get("vs_peer_pct")
     if vp is not None and vp < RULES["below_peer_pct"]:
-        deficits.append(_deficit("below_peer_yield", "M2", "health", f"Yield {vp}% vs age peers", vp,
+        deficits.append(_deficit("below_peer_yield", "M2", "health", f"Harvest {vp}% vs similar-age blocks", vp,
                                  f"12-month yield {row.get('avg_12m_t_ha')} t/Ha"))
         h_codes.append("below_peer_yield")
     nbi = leaf.get("dris_nbi")
     if nbi is not None and nbi >= RULES["dris_nbi_high"]:
-        deficits.append(_deficit("dris_imbalance", "M2", "health", f"Nutrient imbalance: DRIS NBI {round(nbi, 1)}", nbi,
+        deficits.append(_deficit("dris_imbalance", "M2", "health", "Leaf nutrients out of balance", nbi,
                                  f"leaf analysis {leaf.get('sampling_year')}"))
         h_codes.append("dris_imbalance")
     reps = [r for r in (reports or []) if r.get("category") in HEALTH_REPORT_CATEGORIES]
@@ -225,7 +225,7 @@ def primary_issue(deficits: list[dict]) -> str:
     if "low_soil_ph" in codes:
         return "Acidic soil (lime)"
     if "below_peer_yield" in codes:
-        return "Yield below age peers"
+        return "Harvest below similar-age blocks"
     if any(c in codes for c in ("water_deficit", "wet_stress", "low_female_ratio", "dris_imbalance")) :
         return "Moisture & leaf health"
     return next(d["label"] for d in deficits if d["code"] != "no_recent_capture")

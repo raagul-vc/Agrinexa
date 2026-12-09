@@ -43,15 +43,15 @@ export default function Home() {
       feeds: "Flower counts, the male / female ratio and capture gaps become block deficits for Module 3.",
     },
     {
-      key: "learning", n: 2, name: "Field Environment & Nutrition", icon: Brain, to: "/learning",
+      key: "learning", n: 2, name: "Field Conditions & Nutrition", icon: Brain, to: "/learning",
       does: s?.yield_mode === "annual"
-        ? "Benchmarks cohorts against age peers and forecasts next-year yield with the evaluated annual Ridge model."
-        : "Benchmarks blocks against age peers, forecasts next-month yield with the evaluated Ridge model, and scores leaf nutrients with DRIS.",
+        ? "Shows yearly harvest, leaf nutrients and soil health for every block, and the expected harvest next year."
+        : "Shows rainfall, soil health, leaf nutrients and monthly harvest for every block, and the expected harvest next month.",
       facts: s ? [
         s.yield_mode ? `${fmt(yieldRows)} ${s.yield_mode === "annual" ? "cohort-years" : "block-months"}${years ? ` (${years})` : ""}` : "No yield history yet",
         `${fmt(labs)} leaf / soil labs`, `${fmt(s.treatments)} treatments`,
       ] : [],
-      feeds: "Rainfall, leaf DRIS deficiencies and yield gaps become block deficits for Module 3; every block gets a risk level and team-bundled solutions.",
+      feeds: "Dry or wet months, low leaf nutrients, acidic soil and low harvest become block problems for Module 3; every block gets a risk level and team-bundled solutions.",
     },
     {
       key: "simulator", n: 3, name: "Block Solutions", icon: FlaskConical, to: "/simulator",
@@ -105,7 +105,7 @@ export default function Home() {
               { done: estates.length > 0, title: "Add your estate", text: "Name, region and coordinates.", to: "/settings/estates" },
               { done: !!estate?.blocks.length, title: "Add blocks", text: "Field block codes.", to: "/settings/estates" },
               { done: teamDone, title: "Add team", text: "Managers, agronomists and workers.", to: "/settings/users" },
-              { done: hasAnyData, title: "Add data", text: "A palm capture, or yield records in Self-Learning.", to: "/pollination/capture" },
+              { done: hasAnyData, title: "Add data", text: "A palm capture, or harvest records in Field Conditions.", to: "/pollination/capture" },
             ].map((st, i) => (
               <Link key={st.title} to={st.to} className="wx-stat" style={{ color: "inherit", textDecoration: "none", display: "grid", gap: 4, opacity: st.done ? 0.65 : 1 }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, color: "var(--ink)" }}>
