@@ -3,8 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, CalendarDays, Clock, Flower2, Loader2, MapPin, RefreshCw, TriangleAlert, User } from "lucide-react";
 import { api, blobUrl, type Observation } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
-import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, human, pct } from "../../ui";
-import { WeatherCard } from "../../Weather";
+import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, pct } from "../../ui";
 import { ObservationSexFallback, SexBadge, SexChip } from "./SexCheck";
 import { SOURCE_LABEL } from "../../api";
 
@@ -51,7 +50,7 @@ export default function ObservationDetail() {
         sub={<span style={{ display: "inline-flex", gap: 16, flexWrap: "wrap" }}>
           <span><MapPin size={13} /> {o.estate} · Block {o.block}{o.palm ? ` · Palm ${o.palm}` : ""}</span>
           <span><CalendarDays size={13} /> {fmtDate(o.observed_on)}</span><span><User size={13} /> {o.uploaded_by}</span></span>}
-        actions={can("agronomist", "admin") && dets.length > 0 && <Link to="/pollination/review" className="btn"><BadgeCheck size={16} />Review detections</Link>} />
+ />
 
       <div className="grid g-side">
         <Card pad={false}><div style={{ padding: 14 }}><Viewer o={o} /></div></Card>
@@ -78,7 +77,6 @@ export default function ObservationDetail() {
               <Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s</div>}
             {o.notes && <><div className="divider" /><div className="small"><b>Notes</b><div className="muted">{o.notes}</div></div></>}
           </section>
-          <WeatherCard estateId={o.estate_id} end={o.observed_on} title="Weather before capture" />
         </div>
       </div>
 
@@ -93,8 +91,6 @@ export default function ObservationDetail() {
             <div key={d.id} className="gtile">
               <AuthImg src={`/api/feature1/detections/${d.id}/crop`} alt={`Detection ${i + 1}`} />
               <div className="meta"><b>#{i + 1}</b><span className="muted">{pct(d.score)} confidence</span></div>
-              <div style={{ padding: "0 10px 10px" }}>{d.reviews.length ? d.reviews.map((r, j) => <span key={j} className="badge good" style={{ marginRight: 4 }}>{human(r.label)}</span>)
-                : <span className="badge outline">Not reviewed</span>}</div>
               <div style={{ padding: "0 10px 10px" }}>{d.predicted_sex
                 ? <SexBadge sex={d.predicted_sex} prob={d.predicted_sex_prob} wholeFrame={d.whole_frame} /> : <SexChip detId={d.id} />}</div>
             </div>))}</div>

@@ -1,17 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
-import { BadgeCheck, Bug, Camera, FileText, Flower2, Grid3x3, Images, TrendingUp } from "lucide-react";
+import { Bug, Camera, FileText, Flower2, Grid3x3, Images, Percent, TrendingUp } from "lucide-react";
 import { api, type Dashboard as D } from "../../api";
 import { AreaChart, BarChart } from "../../charts";
 import { useAuth, useEstate, useLoad } from "../../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, Kpi, PageHead, Spinner, StatusBadge, fmt, fmtDate } from "../../ui";
-import { WeatherCard } from "../../Weather";
 
 export default function Dashboard() {
   const { estateId, estate } = useEstate();
   const { can } = useAuth();
   const nav = useNavigate();
   const { data, loading, error } = useLoad(() => api<D>(`/api/feature1/dashboard?weeks=12${estateId ? `&estate_id=${estateId}` : ""}`), [estateId]);
-  const today = new Date().toISOString().slice(0, 10);
   if (error) return <ErrorBox msg={error} />;
   const k = data?.kpis;
   return (
@@ -20,7 +18,6 @@ export default function Dashboard() {
         sub={<>{estate ? estate.name : "All estates"} {data?.data_classes.map((c) => <DataBadge key={c} c={c} />)}</>}
         actions={<>
           {can("worker", "admin") && <Link to="/pollination/capture" className="btn primary"><Camera size={16} />New capture</Link>}
-          {can("agronomist", "admin") && (k?.pending_reviews ?? 0) > 0 && <Link to="/pollination/review" className="btn"><BadgeCheck size={16} />Review ({k?.pending_reviews})</Link>}
           <Link to="/pollination/report" className="btn"><FileText size={16} />Reports</Link>
         </>} />
 
@@ -29,17 +26,18 @@ export default function Dashboard() {
         <Kpi icon={<Flower2 size={19} />} label="Inflorescences detected" value={fmt(k?.flowering_structures)}
           hint={k && k.observations ? `${fmt(k.flowering_structures / k.observations, 1)} per observation` : " "} />
         <Kpi tone="blue" icon={<Grid3x3 size={19} />} label="Palms / blocks covered" value={k ? `${fmt(k.palms_observed)} / ${fmt(k.blocks_covered)}` : "–"} />
-        <Kpi tone="amber" icon={<BadgeCheck size={19} />} label="Awaiting expert review" value={fmt(k?.pending_reviews)} hint={k ? `${fmt(k.reviewed_detections)} reviewed` : " "} />
+        <Kpi tone="amber" icon={<Percent size={19} />} label="Female sex ratio"
+          value={data?.census.sex_ratio_female_pct == null ? "–" : `${fmt(data.census.sex_ratio_female_pct, 1)}%`}
+          hint={data ? `${data.census.male_tags} male / ${data.census.female_tags} female tags · target 65–85%` : " "} />
       </div>
 
-      <div className="grid g-main">
+      <div className="grid">
         <Card title="Inflorescences detected per week" icon={<TrendingUp size={16} />} sub="last 12 weeks">
           {loading ? <Spinner /> : !data || !data.weekly.some((w) => w.observations) ? <Empty title="No observations yet">Upload a photo or video to start.</Empty> :
             <AreaChart label="Inflorescences detected per week" data={data.weekly.map((w) => ({
               label: new Date(w.week_start + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }),
               value: w.flowering_structures, sub: `${w.observations} observation${w.observations === 1 ? "" : "s"}` }))} />}
         </Card>
-        <WeatherCard estateId={estateId} end={today} />
       </div>
 
       <div className="grid g-main">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Brain, Building2, Camera, ChevronDown, ClipboardCheck, ClipboardList, Cpu, FileText, FlaskConical, Flower2,
+  Brain, Building2, Camera, ChevronDown, ClipboardCheck, ClipboardList, FileText, FlaskConical, Flower2,
   Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
 } from "lucide-react";
 import { roleLabel } from "./api";
@@ -103,7 +103,6 @@ export default function Shell() {
               <div className="dd-sep" />
               {!worker && <Link to="/settings/estates" className="dd-item" onClick={close}><span className="ic"><Building2 size={16} /></span><span><b>Estates & blocks</b></span></Link>}
               {can("admin") && <Link to="/settings/users" className="dd-item" onClick={close}><span className="ic"><Users size={16} /></span><span><b>Users</b></span></Link>}
-              {!worker && <Link to="/settings/models" className="dd-item" onClick={close}><span className="ic"><Cpu size={16} /></span><span><b>AI models</b></span></Link>}
               <div className="dd-sep" />
               <button className="dd-item" onClick={() => { close(); logout(); nav("/login"); }}><span className="ic"><LogOut size={16} /></span><span><b>Sign out</b></span></button>
             </>}

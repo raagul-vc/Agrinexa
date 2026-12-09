@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloudRain, Gauge, Settings2 } from "lucide-react";
+import { Gauge, Settings2 } from "lucide-react";
 import { api } from "../../api";
 import { useAuth, useEstate, useLoad, useToast } from "../../state";
 import { Card, DataBadge, Empty, ErrorBox, Modal, PageHead, Spinner, fmt, fmtDate } from "../../ui";
@@ -49,13 +49,7 @@ export default function Conditions() {
         sub={<>{estate?.name ?? "Estate"} <DataBadge c={estate?.data_class ?? "real"} /></>}
         actions={can("agronomist", "admin") && <button className="btn" onClick={() => setEdit(true)}><Settings2 size={16} />Thresholds</button>} />
       {!data || loading ? <Spinner /> : (<>
-        <div className="grid g-3">
-          <Card title="Rain, last 7 days" icon={<CloudRain size={16} />}>
-            {data.rain_7d.available ? <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{ fontSize: 28, fontWeight: 700 }} className="num">{fmt(data.rain_7d.value, 1)} mm</div><Badge s={data.rain_7d.status} />
-              <span className="muted small">{data.rain_7d.rainy_days} rainy days</span></div>
-              : <p className="muted small" style={{ margin: 0 }}>{data.rain_7d.reason}</p>}
-          </Card>
+        <div className="grid g-2">
           <Card title="Period">
             <div className="small">Census & captures: <b>{fmtDate(data.window.start)} – {fmtDate(data.window.end)}</b> ({data.window.days} days)</div>
             <div className="small muted">Fruit set: last {data.window.fruit_set_days} days</div>
@@ -87,7 +81,6 @@ export default function Conditions() {
           <div className="form-grid">
             {field("male_watch", "Male at anthesis – watch below")}{field("male_risk", "Male at anthesis – risk below")}
             {field("fruit_set_watch", "Fruit set % – watch below", "0.1")}{field("fruit_set_risk", "Fruit set % – risk below", "0.1")}
-            {field("rain_watch_mm", "Rain 7 days mm – watch above", "0.1")}{field("rain_risk_mm", "Rain 7 days mm – risk above", "0.1")}
             {field("window_days", "Census period (days)")}{field("fruit_set_days", "Fruit-set period (days)")}</div>
           <label className="field"><span>Source of these values</span><input className="input" maxLength={1000} value={t.source_note ?? ""} onChange={(e) => setT({ ...t, source_note: e.target.value })}
             placeholder="e.g. estate agronomist, MPOB advisory 2026" /></label>

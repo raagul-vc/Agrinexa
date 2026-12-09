@@ -4,7 +4,6 @@ import { ArrowLeft, Bug, Plus, Scale } from "lucide-react";
 import { api, type Tag } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { Card, Empty, ErrorBox, Modal, PageHead, Ring, Spinner, StatusBadge, fmtDate, human } from "../../ui";
-import { WeatherCard } from "../../Weather";
 
 const STAGES = ["pre_anthesis", "anthesis", "post_anthesis", "developing_bunch", "ripe_bunch", "rotten_or_aborted"];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -19,7 +18,6 @@ export default function TagDetail() {
   if (!t) return <Spinner />;
   const write = can("admin", "manager", "agronomist", "worker");
   const visits = t.visit_list ?? [];
-  const last = visits.length ? visits[visits.length - 1].visit_date : t.first_seen;
   const send = async (path: string, method: string, json: unknown, ok: string, close: () => void) => {
     try { await api(path, { method, json }); toast(ok); close(); reload(); } catch (x: any) { toast(x.message, true); }
   };
@@ -57,7 +55,6 @@ export default function TagDetail() {
                     <dt>Aborted</dt><dd className="num">{t.bunch.aborted_fruits}</dd><dt>By</dt><dd>{t.bunch.analysed_by}</dd></dl>
                 </div>)}
           </Card>
-          <WeatherCard estateId={t.estate_id} end={last} title="Weather before latest visit" />
           {write && <Card title="Status"><div className="seg" style={{ flexWrap: "wrap" }}>{["active", "harvested", "aborted", "lost"].map((s) =>
             <button key={s} className={t.status === s ? "on" : ""} style={{ textTransform: "capitalize" }} onClick={() => send(`/api/feature1/census/tags/${t.id}`, "PATCH", { status: s }, "Status updated", () => {})}>{s}</button>)}</div></Card>}
         </div>

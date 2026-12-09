@@ -155,8 +155,7 @@ export default function Home() {
       <div className="grid g-main">
         <WeatherCard estateId={estateId} end={today} title={estate ? `Estate weather · ${estate.name} (7 days)` : "Estate weather (7 days)"} />
         <section className="card card-pad" style={{ display: "grid", gap: 12, alignContent: "start" }}>
-          <h3 style={{ fontSize: 15 }}>Pollination review queue</h3>
-          <div className="list-row" style={{ padding: "10px 0" }}><span className="badge brand">{fmt(data?.kpis.pending_reviews)}</span><span>Detections awaiting review</span></div>
+          <h3 style={{ fontSize: 15 }}>Pollination uploads</h3>
           <div className="list-row" style={{ padding: "10px 0" }}><span className="badge info">{fmt(data?.kpis.in_progress)}</span><span>Uploads processing</span></div>
           <div className="list-row" style={{ padding: "10px 0" }}><span className={`badge ${data?.kpis.failed ? "bad" : ""}`}>{fmt(data?.kpis.failed)}</span><span>Failed analyses</span></div>
           <div className="actions">

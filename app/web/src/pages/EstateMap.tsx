@@ -4,7 +4,6 @@ import { ArrowRight, Camera, ClipboardList, Images, Info, MapPinned, MousePointe
 import { api } from "../api";
 import { useAuth, useEstate, useLoad } from "../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, Spinner, fmt, fmtDate } from "../ui";
-import { WeatherCard } from "../Weather";
 
 type Row = {
   block_id: number; code: string; planting_year: number | null; area_ha: number | null; observations: number; inflorescences: number | null;
@@ -18,7 +17,6 @@ const LAYERS = [
   { key: "per_observation", label: "Inflorescences / capture", unit: "", d: 1, sub: (r: Row) => `${r.observations} capture${r.observations === 1 ? "" : "s"}` },
   { key: "inflorescences", label: "Inflorescences", unit: "", d: 0, sub: (r: Row) => `${r.observations} capture${r.observations === 1 ? "" : "s"}` },
   { key: "observations", label: "Captures", unit: "", d: 0, sub: (r: Row) => (r.last_observed ? `last ${fmtDate(r.last_observed)}` : "none yet") },
-  { key: "pending_reviews", label: "Awaiting review", unit: "", d: 0, sub: () => "detections" },
   { key: "sex_ratio_female_pct", label: "Female sex ratio", unit: "%", d: 1, sub: (r: Row) => `${r.male_tags}M / ${r.female_tags}F` },
   { key: "fruit_set_pct", label: "Fruit set", unit: "%", d: 1, sub: (r: Row) => `${r.bunch_analyses} bunch${r.bunch_analyses === 1 ? "" : "es"}` },
 ] as const;
@@ -40,9 +38,8 @@ export default function EstateMap() {
   const blocks = data?.blocks ?? [];
   const cols = blocks.length <= 4 ? Math.max(1, blocks.length) : Math.min(8, Math.ceil(Math.sqrt(blocks.length * 1.6)));
   const cur = blocks.find((b) => b.block_id === sel) ?? null;
-  const today = new Date().toISOString().slice(0, 10);
-  const totals = blocks.reduce((a, r) => ({ c: a.c + r.observations, i: a.i + (r.inflorescences ?? 0), p: a.p + (r.pending_reviews ?? 0),
-    t: a.t + r.male_tags + r.female_tags, active: a.active + (r.observations ? 1 : 0) }), { c: 0, i: 0, p: 0, t: 0, active: 0 });
+  const totals = blocks.reduce((a, r) => ({ c: a.c + r.observations, i: a.i + (r.inflorescences ?? 0),
+    t: a.t + r.male_tags + r.female_tags, active: a.active + (r.observations ? 1 : 0) }), { c: 0, i: 0, t: 0, active: 0 });
 
   if (error) return <ErrorBox msg={error} />;
   if (!estateId) return <Card><Empty title="No estate yet">Add an estate and its blocks under Estates & blocks.</Empty></Card>;
@@ -131,8 +128,6 @@ export default function EstateMap() {
                   <div className="muted small" style={{ marginBottom: 8 }}>Latest captures{cur.last_observed ? ` · ${fmtDate(cur.last_observed)}` : ""}</div>
                   <div className="strip">{cur.latest_observation_ids.map((id) => <Link key={id} to={`/pollination/observations/${id}`} title={`Capture #${id}`}>
                     <AuthImg src={`/api/feature1/observations/${id}/thumb`} alt={`Capture ${id}`} /></Link>)}</div></div>}
-                {(cur.pending_reviews ?? 0) > 0 && can("agronomist", "admin") && <Link to="/pollination/review" className="notice amber" style={{ textDecoration: "none" }}>
-                  <Info size={16} /><span><b>{cur.pending_reviews}</b> detection{cur.pending_reviews === 1 ? "" : "s"} in this block await expert review</span></Link>}
                 <div className="actions">
                   {can("worker", "admin") && <Link to={`/pollination/capture?block=${cur.block_id}`} className="btn primary"><Camera size={15} />Capture here</Link>}
                   <Link to={`/pollination/observations?block=${cur.block_id}`} className="btn"><Images size={15} />Captures</Link>
@@ -148,7 +143,6 @@ export default function EstateMap() {
                 <div><b className="num">{totals.c}</b><span>captures</span></div>
                 <div><b className="num">{totals.i}</b><span>inflorescences</span></div>
                 <div><b className="num">{totals.t}</b><span>tagged inflorescences</span></div>
-                <div><b className="num">{totals.p}</b><span>awaiting review</span></div>
               </div>
               <div className="card-body" style={{ display: "flex", gap: 10, alignItems: "center", color: "var(--ink-3)" }}>
                 <MousePointerClick size={18} /><span className="small">Select a block to view details.</span>
@@ -156,7 +150,6 @@ export default function EstateMap() {
               <div className="card-body" style={{ paddingTop: 0 }}><Link to="/pollination" className="btn" style={{ width: "100%" }}>Open insights <ArrowRight size={15} /></Link></div>
             </section>
           )}
-          <WeatherCard estateId={estateId} end={today} title="Estate weather" />
         </aside>
       </div>
     </div>

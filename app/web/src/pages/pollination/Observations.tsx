@@ -31,7 +31,7 @@ export default function Observations() {
         <Card pad={false}>
           {loading && !data ? <Spinner /> : !data?.length ? <Empty title="No observations match" icon={<Images size={22} />}>Try another filter, or upload a new capture.</Empty> : (
             <div className="table-wrap"><table className="t">
-              <thead><tr><th>Capture</th><th>Block</th><th>Palm</th><th>Date</th><th>Inflorescences</th><th>Female / male</th><th>Source</th><th>Status</th><th>Reviewed</th></tr></thead>
+              <thead><tr><th>Capture</th><th>Block</th><th>Palm</th><th>Date</th><th>Inflorescences</th><th>Female / male</th><th>Source</th><th>Status</th></tr></thead>
               <tbody>{data.map((o) => (
                 <tr key={o.id} className="click" onClick={() => nav(`/pollination/observations/${o.id}`)}>
                   <td><div className="cell-main">

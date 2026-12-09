@@ -52,7 +52,7 @@ export default function Login() {
           <form onSubmit={submit} className="login-card">
             <div className="brand login-mobile-brand"><span className="brand-mark"><Sprout size={18} /></span><span className="brand-name">AgriNexa<small>Plantation Intelligence</small></span></div>
             {setup ? <div><span className="badge brand"><ShieldCheck size={13} />First-time setup</span>
-              <h1>Create administrator</h1><p className="muted small">This account manages users, estates and AI models. The screen appears only once.</p></div>
+              <h1>Create administrator</h1><p className="muted small">This account manages users, estates and blocks. The screen appears only once.</p></div>
               : <h1>Sign in</h1>}
             {!setup && (
               <div className="role-pills" role="tablist" aria-label="Portal" data-testid="role-pills">

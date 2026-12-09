@@ -21,12 +21,10 @@ import Observations from "./pages/pollination/Observations";
 import ObservationDetail from "./pages/pollination/ObservationDetail";
 import Census from "./pages/pollination/Census";
 import TagDetail from "./pages/pollination/TagDetail";
-import Review from "./pages/pollination/Review";
 import Conditions from "./pages/pollination/Conditions";
 import Report from "./pages/pollination/Report";
 import Estates from "./pages/settings/Estates";
 import Users from "./pages/settings/Users";
-import Models from "./pages/settings/Models";
 import MyTasks from "./pages/MyTasks";
 import { ENABLE_MODULE_5 } from "./features";
 import type { Role } from "./api";
@@ -62,12 +60,12 @@ function App() {
         <Route path="pollination/observations/:id" element={<ObservationDetail />} />
         <Route path="pollination/census" element={<Census />} />
         <Route path="pollination/census/:id" element={<TagDetail />} />
-        <Route path="pollination/review" element={<Guard roles={["agronomist", "admin"]}><Review /></Guard>} />
+        <Route path="pollination/review" element={<Navigate to="/pollination" replace />} />
         <Route path="pollination/conditions" element={<Guard roles={MGR}><Conditions /></Guard>} />
         <Route path="pollination/report" element={<Guard roles={MGR}><Report /></Guard>} />
         <Route path="settings/estates" element={<Guard roles={MGR}><Estates /></Guard>} />
         <Route path="settings/users" element={<Guard roles={["admin"]}><Users /></Guard>} />
-        <Route path="settings/models" element={<Guard roles={MGR}><Models /></Guard>} />
+        <Route path="settings/models" element={<Navigate to="/" replace />} />
         <Route path="learning" element={<Guard roles={MGR}><LearningDashboard /></Guard>} />
         <Route path="simulator" element={<Guard roles={MGR}><SimulatorDashboard /></Guard>} />
         <Route path="inspection" element={<Guard roles={MGR}><InspectionDashboard /></Guard>} />

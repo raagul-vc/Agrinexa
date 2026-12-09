@@ -93,8 +93,7 @@ export default function ExecutiveReport() {
           <Facts items={[["Captures analysed", fmt(m1.kpis.observations)], ["Inflorescences detected", fmt(m1.kpis.flowering_structures)],
             ["Tagged (male / female)", `${fmt(m1.census.male_tags)} / ${fmt(m1.census.female_tags)}${m1.census.sex_ratio_female_pct != null ? ` (${fmt(m1.census.sex_ratio_female_pct, 1)}% F)` : ""}`], ["Mean fruit set", m1.census.mean_fruit_set_pct == null ? "–" : `${fmt(m1.census.mean_fruit_set_pct, 1)}%`]]} />
           <p className="small" style={{ margin: "8px 0 0" }}>
-            {fmt(m1.kpis.palms_observed)} palms in {fmt(m1.kpis.blocks_covered)} blocks · {fmt(m1.census.visits)} census visits · {fmt(m1.census.bunch_analyses)} bunch analyses
-            · {fmt(m1.kpis.pending_reviews)} detections awaiting expert review.
+            {fmt(m1.kpis.palms_observed)} palms in {fmt(m1.kpis.blocks_covered)} blocks · {fmt(m1.census.visits)} census visits · {fmt(m1.census.bunch_analyses)} bunch analyses.
             {m1.model && <> Detector <b>{m1.model.name}</b>: box AP50 {fmt(m1.model.metrics.box_ap50, 2)}, image presence F1 {fmt(m1.model.metrics.image_presence_f1, 2)}, tree-count MAE {fmt(m1.model.metrics.tree_count_mae, 2)} ({m1.model.metrics.source ?? "held-out test"}).</>}
           </p>
           {Object.keys(m1.captures_by_data_class).length > 0 && <p className="small muted" style={{ margin: "4px 0 0" }}>Captures by data class: {Object.entries(m1.captures_by_data_class).map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}

@@ -5,7 +5,7 @@ export interface User { id: number; username: string; full_name: string; role: R
 export const ROLES: Role[] = ["admin", "manager", "agronomist", "worker"];
 export const ROLE_LABEL: Record<string, string> = { admin: "Admin", manager: "Manager", agronomist: "Agronomist", worker: "Worker", field: "Worker" };
 export const ROLE_SCOPE: Record<Role, string> = {
-  admin: "Users, estates & blocks, AI models, uploads and every module",
+  admin: "Users, estates & blocks, uploads and every module",
   manager: "Reviews M1–M3 solutions, assigns inspections to workers, verifies results",
   agronomist: "Plant & flower expert: AI flower review, leaf / DRIS nutrition, thresholds, verification",
   worker: "My assigned inspections, camera / Meta-glasses capture, field census, field record",
