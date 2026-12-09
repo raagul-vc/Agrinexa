@@ -25,8 +25,12 @@ def current_user(authorization: str | None = Header(default=None), db=Depends(ge
 
 
 def require_roles(*roles):
+    """Role gate. Accepts product names too: manager == agronomist, worker == field."""
+    from .models import normalise_role
+    allowed = {normalise_role(r) for r in roles}
+
     def dep(user: User = Depends(current_user)) -> User:
-        if user.role not in roles:
+        if normalise_role(user.role) not in allowed:
             raise HTTPException(403, f"this action needs role: {', '.join(roles)}")
         return user
     return dep

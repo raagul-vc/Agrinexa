@@ -8,7 +8,7 @@ Controls
   * One active task per block; dates cannot be in the future (reports) or the past (due dates).
   * Every write is recorded in the audit log.
 """
-import csv, io
+import csv, io, re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -21,7 +21,8 @@ from .. import feature4_service as f4
 from ..deps import audit, current_user, get_db, require_roles
 from ..media import IMAGE_EXT, UploadError, save_upload
 from ..models import AppSetting, Block, Estate, Media, User
-from ..models_f4 import ACTIVE_TASK, CATEGORIES, OUTCOMES, SEVERITIES, FieldReport, InspectionTask
+from ..models_f2 import FieldFeedbackLog, TreatmentLog
+from ..models_f4 import ACTIVE_TASK, CATEGORIES, EXECUTED, OUTCOMES, SEVERITIES, SOLUTIONS, FieldReport, InspectionTask
 
 router = APIRouter(prefix="/api/feature4")
 MANAGERS = ("agronomist", "admin")
@@ -77,7 +78,9 @@ def _task_out(t: InspectionTask, db=None, full=False) -> dict:
            "created_at": t.created_at.isoformat(), "outcome": t.outcome, "completed_by_id": t.completed_by,
            "completed_by": _name(t.completer), "completed_at": t.completed_at.isoformat() if t.completed_at else None,
            "verified_by": _name(t.verifier), "verified_at": t.verified_at.isoformat() if t.verified_at else None,
-           "reopen_count": t.reopen_count, "data_class": t.data_class, "reason_count": len(t.reasons or [])}
+           "reopen_count": t.reopen_count, "data_class": t.data_class, "reason_count": len(t.reasons or []),
+           "solution_code": t.solution_code or "", "solution_detail": t.solution_detail or "",
+           "solution_executed": t.solution_executed, "treatment_id": t.treatment_id}
     if full:
         out.update({
             "reasons": t.reasons or [], "instructions": t.instructions, "found_categories": t.found_categories or [],
@@ -232,6 +235,8 @@ class TaskIn(BaseModel):
     assigned_to: int
     due_on: date | None = None
     instructions: str = Field(default="", max_length=2000)
+    solution_code: str = Field(default="", max_length=24)
+    solution_detail: str = Field(default="", max_length=2000)
 
 
 @router.post("/tasks", status_code=201)
@@ -240,6 +245,8 @@ def create_task(body: TaskIn, request: Request, user=Depends(require_roles(*MANA
     who = db.get(User, body.assigned_to)
     if who is None or not who.active or who.role not in ("field", "agronomist"):
         raise HTTPException(422, "assign the task to an active field or agronomist user")
+    if body.solution_code and body.solution_code not in SOLUTIONS:
+        raise HTTPException(422, f"solution must be one of {', '.join(SOLUTIONS)}")
     if db.scalar(select(InspectionTask.id).where(InspectionTask.block_id == blk.id, InspectionTask.status.in_(ACTIVE_TASK))):
         raise HTTPException(409, f"block {blk.code} already has an active inspection task")
     pr = f4.priority_for_block(db, blk, request.app.state.settings)
@@ -250,13 +257,14 @@ def create_task(body: TaskIn, request: Request, user=Depends(require_roles(*MANA
         raise HTTPException(422, "due date must be within 180 days")
     t = InspectionTask(estate_id=est.id, block_id=blk.id, priority_score=pr["score"], priority_band=pr["band"],
                        reasons=pr["reasons"], instructions=body.instructions.strip(), due_on=due, assigned_to=who.id,
-                       created_by=user.id, data_class=est.data_class)
+                       created_by=user.id, data_class=est.data_class, solution_code=body.solution_code,
+                       solution_detail=body.solution_detail.strip())
     db.add(t); db.flush()
     linked = 0
     for r in db.scalars(select(FieldReport).where(FieldReport.block_id == blk.id, FieldReport.status == "open")):
         r.status, r.task_id = "linked", t.id; linked += 1
     audit(db, user, "create", "m4_task", t.id, block=blk.code, assignee=who.username, score=t.priority_score,
-          band=t.priority_band, due_on=due.isoformat(), linked_reports=linked)
+          band=t.priority_band, due_on=due.isoformat(), linked_reports=linked, solution=t.solution_code or None)
     db.commit()
     return _task_out(t, db, full=True)
 
@@ -311,6 +319,7 @@ def complete_task(task_id: int, request: Request, outcome: str = Form(...), foun
                   recommended_action: str = Form(default="", max_length=2000),
                   palms_checked: int | None = Form(default=None, ge=0, le=100000),
                   palms_affected: int | None = Form(default=None, ge=0, le=100000),
+                  solution_executed: str | None = Form(default=None),
                   photo: UploadFile | None = File(default=None),
                   user=Depends(require_roles(*ALL_ROLES)), db=Depends(get_db)):
     t = _task(db, task_id); _actor_ok(t, user)
@@ -318,6 +327,10 @@ def complete_task(task_id: int, request: Request, outcome: str = Form(...), foun
         raise HTTPException(409, f"only open or in-progress tasks can be completed (this one is {t.status})")
     if outcome not in OUTCOMES:
         raise HTTPException(422, f"outcome must be one of {', '.join(OUTCOMES)}")
+    if solution_executed is not None and solution_executed not in EXECUTED:
+        raise HTTPException(422, f"solution executed must be one of {', '.join(EXECUTED)}")
+    if outcome == "solution_applied_ok" and solution_executed in (None, "no_action"):
+        raise HTTPException(422, "say which solution was applied")
     cats = [c.strip() for c in found_categories.split(",") if c.strip()]
     bad = [c for c in cats if c not in CATEGORIES]
     if bad:
@@ -336,11 +349,13 @@ def complete_task(task_id: int, request: Request, outcome: str = Form(...), foun
     t.status, t.outcome, t.found_categories = "completed", outcome, cats
     t.finding_notes, t.recommended_action = finding_notes.strip(), recommended_action.strip()
     t.palms_checked, t.palms_affected = palms_checked, palms_affected
+    t.solution_executed = solution_executed
     if m is not None:
         t.finding_media_id = m.id
     t.started_at = t.started_at or f4.utc_now()
     t.completed_at, t.completed_by = f4.utc_now(), user.id
-    audit(db, user, "complete", "m4_task", t.id, outcome=outcome, categories=cats, photo_sha256=m.sha256 if m else None)
+    audit(db, user, "complete", "m4_task", t.id, outcome=outcome, categories=cats, solution_executed=solution_executed,
+          photo_sha256=m.sha256 if m else None)
     db.commit()
     return _task_out(t, db, full=True)
 
@@ -363,16 +378,53 @@ def verify_task(task_id: int, body: VerifyIn, user=Depends(require_roles(*MANAGE
         if len(body.note.strip()) < 3:
             raise HTTPException(422, "say what needs to be re-checked")
         t.status, t.reopen_count, t.verify_note = "in_progress", t.reopen_count + 1, body.note.strip()
-        t.completed_at = t.completed_by = t.outcome = None
+        t.completed_at = t.completed_by = t.outcome = t.solution_executed = None
         audit(db, user, "reopen", "m4_task", t.id, note=t.verify_note)
     else:
         t.status, t.verified_at, t.verified_by, t.verify_note = "verified", f4.utc_now(), user.id, body.note.strip()
         n = 0
         for r in db.scalars(select(FieldReport).where(FieldReport.task_id == t.id, FieldReport.status == "linked")):
             r.status = "resolved"; n += 1
-        audit(db, user, "verify", "m4_task", t.id, outcome=t.outcome, resolved_reports=n)
+        tr_id, fb_id = _log_to_module2(db, t, user)
+        audit(db, user, "verify", "m4_task", t.id, outcome=t.outcome, resolved_reports=n, m2_treatment_id=tr_id,
+              m2_feedback_id=fb_id)
     db.commit()
     return _task_out(t, db, full=True)
+
+
+# executed action -> (M2 treatment category, product label, M2 feedback issue category)
+_M2_MAP = {"pollen_spray": ("other", "Assisted pollination (pollen spray)", "pollination_deficit"),
+           "fertiliser": ("fertiliser", "Fertiliser (from inspection task)", "nutrient_imbalance"),
+           "moisture_pruning": ("ameliorant", "Moisture conservation / pruning", "moisture_stress"),
+           "pest_control": ("other", "Pest / disease control", "pest_disease")}
+_FOCUS = {"assisted_pollination": "pollination", "moisture_conservation": "moisture"}
+
+
+def _log_to_module2(db, t: InspectionTask, verifier: User) -> tuple[int | None, int | None]:
+    """A VERIFIED field action becomes a Module 2 treatment + feedback record (second-person checked)."""
+    if t.solution_executed not in _M2_MAP or t.treatment_id:
+        return None, None
+    cat, product, issue = _M2_MAP[t.solution_executed]
+    day = (t.completed_at or f4.utc_now()).date()
+    note = (f"Logged from verified Module 4 task #{t.id} (outcome {t.outcome}; palms checked {t.palms_checked}, "
+            f"affected {t.palms_affected}). Worker notes: {t.finding_notes}")[:2000]
+    focus = "NPK"
+    if t.solution_executed == "fertiliser":
+        mt = re.search(r"nutrient:\s*([A-Za-z]+)", t.solution_detail or "")
+        focus = mt.group(1)[:32] if mt else "NPK"
+    elif t.solution_code in _FOCUS:
+        focus = _FOCUS[t.solution_code]
+    tr = TreatmentLog(estate_id=t.estate_id, block_id=t.block_id, applied_on=day, category=cat, product_name=product,
+                      nutrient_focus=focus, notes=note, recorded_by=verifier.id)
+    db.add(tr); db.flush()
+    fb = FieldFeedbackLog(estate_id=t.estate_id, block_id=t.block_id, observed_on=day, treatment_id=tr.id,
+                          issue_category=issue, recommended_action=(t.solution_detail or t.instructions)[:200],
+                          action_taken=product[:200], outcome_status="pending", notes=note, recorded_by=verifier.id)
+    db.add(fb); db.flush()
+    t.treatment_id = tr.id
+    audit(db, verifier, "create", "m2_treatment", tr.id, source=f"m4_task:{t.id}", category=cat)
+    audit(db, verifier, "create", "m2_feedback", fb.id, source=f"m4_task:{t.id}", treatment_id=tr.id)
+    return tr.id, fb.id
 
 
 class CancelIn(BaseModel):

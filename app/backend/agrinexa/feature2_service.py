@@ -905,11 +905,18 @@ def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
     from .routers.feature1 import sex_ratio_female_pct
 
     ctx: dict[int, dict] = defaultdict(lambda: {
-        "captures": 0, "flowers": 0, "male_tags": 0, "female_tags": 0, "weevil_ratios": [], "fruit_sets": []
+        "captures": 0, "flowers": 0, "male_tags": 0, "female_tags": 0, "weevil_ratios": [], "fruit_sets": [],
+        "ai_female": 0, "ai_male": 0, "ai_sexed_captures": 0, "last_capture": None
     })
     for o in db.scalars(select(Observation).where(Observation.estate_id == estate_id, Observation.status == "done")):
-        ctx[o.block_id]["captures"] += 1
-        ctx[o.block_id]["flowers"] += (o.flower_count or 0)
+        c = ctx[o.block_id]
+        c["captures"] += 1
+        c["flowers"] += (o.flower_count or 0)
+        c["last_capture"] = max(filter(None, (c["last_capture"], o.observed_on)))
+        if o.female_count is not None:  # Stage-2 AI counts persisted by the worker
+            c["ai_sexed_captures"] += 1
+            c["ai_female"] += o.female_count
+            c["ai_male"] += (o.male_count or 0) + (o.male_dead_count or 0)
 
     tags = db.scalars(
         select(InflorescenceTag)
@@ -939,6 +946,9 @@ def _f1_context_by_block(db, estate_id: int) -> dict[int, dict]:
             "sex_ratio_female_pct": sex_ratio_female_pct(d["male_tags"], d["female_tags"]),
             "weevils_per_spikelet": round(sum(d["weevil_ratios"]) / len(d["weevil_ratios"]), 2) if d["weevil_ratios"] else None,
             "fruit_set_pct": round(sum(d["fruit_sets"]) / len(d["fruit_sets"]), 1) if d["fruit_sets"] else None,
+            "ai_female": d["ai_female"], "ai_male": d["ai_male"], "ai_sexed_captures": d["ai_sexed_captures"],
+            "ai_sex_ratio_female_pct": sex_ratio_female_pct(d["ai_male"], d["ai_female"]),
+            "last_capture": d["last_capture"].isoformat() if d["last_capture"] else None,
         }
     return out
 
@@ -1181,7 +1191,8 @@ def compute_estate_analytics(db, estate_id: int, settings) -> dict:
 
         f1 = f1_ctx.get(b.id, {
             "f1_captures": 0, "f1_flowers_per_capture": None, "male_tags": 0, "female_tags": 0,
-            "sex_ratio_female_pct": None, "weevils_per_spikelet": None, "fruit_set_pct": None
+            "sex_ratio_female_pct": None, "weevils_per_spikelet": None, "fruit_set_pct": None,
+            "ai_female": 0, "ai_male": 0, "ai_sexed_captures": 0, "ai_sex_ratio_female_pct": None, "last_capture": None
         })
         b_treats = treat_by_blk.get(b.id, [])
         b_fbs = fb_by_blk.get(b.id, [])

@@ -14,6 +14,17 @@ from .db import Base
 
 DATA_CLASSES = ("real", "demo", "test")
 ROLES = ("admin", "field", "agronomist")
+# Product role names. Stored values stay admin / agronomist / field so existing databases keep working;
+# "manager" and "worker" are accepted as aliases and normalised on write.
+ROLE_ALIASES = {"manager": "agronomist", "worker": "field"}
+ROLE_LABELS = {"admin": "Admin", "agronomist": "Manager", "field": "Worker"}
+CAPTURE_SOURCES = ("upload", "camera", "meta_glasses")
+SEX_CLASSES = ("female", "male", "male_dead", "other")
+
+
+def normalise_role(role: str) -> str:
+    r = (role or "").strip().lower()
+    return ROLE_ALIASES.get(r, r)
 REVIEW_LABELS = ("male_inflorescence", "female_inflorescence", "inflorescence_unsure", "young_bunch",
                  "abnormal_bunch", "dried_or_rotten_inflorescence", "not_inflorescence", "not_sure")
 STAGES = ("pre_anthesis", "anthesis", "post_anthesis", "not_sure")
@@ -141,6 +152,12 @@ class Observation(Base):
     data_class: Mapped[str] = mapped_column(String(8), default="real")
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    source: Mapped[str] = mapped_column(String(16), default="upload")  # upload | camera | meta_glasses
+    device_id: Mapped[str] = mapped_column(String(64), default="")
+    female_count: Mapped[int | None] = mapped_column(Integer, nullable=True)     # Stage-2 AI counts (persisted)
+    male_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    male_dead_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sex_model: Mapped[str | None] = mapped_column(String(80), nullable=True)
     media: Mapped[Media] = relationship()
     estate: Mapped[Estate] = relationship()
     block: Mapped[Block] = relationship()
@@ -163,6 +180,9 @@ class Detection(Base):
     y2: Mapped[float] = mapped_column(Float)
     score: Mapped[float] = mapped_column(Float)
     crop_path: Mapped[str] = mapped_column(String(512))
+    predicted_sex: Mapped[str | None] = mapped_column(String(12), nullable=True)   # female | male | male_dead | other
+    predicted_sex_prob: Mapped[float | None] = mapped_column(Float, nullable=True)
+    whole_frame: Mapped[bool] = mapped_column(Boolean, default=False)  # Stage-2 close-up fallback (no Stage-1 box)
     observation: Mapped[Observation] = relationship(back_populates="detections")
     reviews: Mapped[list["DetectionReview"]] = relationship(cascade="all, delete-orphan")
 

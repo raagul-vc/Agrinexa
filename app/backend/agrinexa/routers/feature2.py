@@ -465,3 +465,15 @@ def activate_model(model_id: int, admin=Depends(require_roles("admin")), db=Depe
     audit(db, admin, "activate_f2_model", "model_version", mv.id, name=mv.name)
     db.commit()
     return {"id": mv.id, "name": mv.name, "lifecycle": mv.lifecycle}
+
+
+@router.get("/deficits")
+def deficits(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    """Active field deficits per block (Module 1 + Module 2 signals) - the input to the Module 3 solution engine."""
+    from .. import solutions_service as sol
+    try:
+        res = sol.compute_solutions(db, estate_id, request.app.state.settings)
+    except LookupError as exc:
+        raise HTTPException(404, "estate not found") from exc
+    return {"estate": res["estate"], "rules": res["rules"], "rain": res["rain"],
+            "blocks": [{"block_id": b["block_id"], "code": b["code"], "deficits": b["deficits"]} for b in res["blocks"]]}

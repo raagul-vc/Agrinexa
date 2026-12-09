@@ -92,6 +92,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
             from .worker import Worker
             app.state.worker = Worker(app.state.sessionmaker, settings, det,
                                       register_model(app.state.sessionmaker, det.info, run_dir or getattr(det, "run_dir", None)))
+            app.state.worker.sex_classifier_getter = lambda: getattr(app.state, "sex_classifier", None)
             if not getattr(app.state, "manual_worker", False):
                 app.state.worker.start()
         yield
@@ -104,7 +105,9 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     app.include_router(core.router); app.include_router(feature1.router); app.include_router(census.router)
     app.include_router(models_api.router); app.include_router(conditions.router); app.include_router(reports.router)
     app.include_router(feature2.router); app.include_router(feature3.router); app.include_router(feature4.router)
-    app.include_router(feature5.router); app.include_router(executive.router)
+    if settings.enable_module_5:
+        app.include_router(feature5.router)
+    app.include_router(executive.router)
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):

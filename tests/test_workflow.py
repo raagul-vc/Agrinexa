@@ -1,0 +1,176 @@
+"""4-module workflow: M1 detection + persisted Stage-2 sex (camera / Meta-glasses ingestion), M3 solution rules,
+Admin / Manager / Worker roles and the M4 assignment -> worker field record -> verification -> M2 log flow.
+Fake detector + fake sex classifier, isolated tmp_path databases only."""
+from datetime import date, timedelta
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from test_api import PW, FakeDetector, jpg_bytes  # noqa: F401  (also puts app/backend on sys.path)
+from agrinexa.config import Settings
+from agrinexa.inference import ModelInfo
+from agrinexa.main import create_app
+from agrinexa.models import User
+from agrinexa.models_f2 import FieldFeedbackLog, TreatmentLog
+from agrinexa.security import hash_password
+from agrinexa.solutions_service import block_solutions
+
+
+class ZeroDetector(FakeDetector):
+    def detect(self, images):
+        return [(np.zeros((0, 4), np.float32), np.zeros(0, np.float32)) for _ in images]
+
+
+class FakeSex:
+    info = {"name": "fake-sex", "status": "beta", "classes": ["female", "male", "male_dead", "other"], "metrics": {}, "limitations": []}
+
+    def __init__(self, top="female", prob=0.9):
+        self.top, self.prob = top, prob
+
+    def classify(self, img):
+        rest = (1 - self.prob) / 3
+        probs = {c: (self.prob if c == self.top else rest) for c in self.info["classes"]}
+        return {"top": self.top, "top_prob": self.prob, "probs": probs, "sex": self.top, "male_prob": 0, "female_prob": 0}
+
+
+def _app(tmp_path, detector, sex):
+    s = Settings(data_dir=tmp_path / "data", db_url=f"sqlite:///{(tmp_path / 'w.db').as_posix()}", load_model=False,
+                 weather_enabled=False)
+    app = create_app(s, detector=detector)
+    app.state.manual_worker = True
+    app.state.sex_classifier = sex
+    return app
+
+
+def _login(c, app, users):
+    with app.state.sessionmaker() as db:
+        for n, role in users:
+            db.add(User(username=n, full_name=n.title(), password_hash=hash_password(PW), role=role))
+        db.commit()
+    return {n: {"Authorization": "Bearer " + c.post("/api/auth/login", json={"username": n, "password": PW}).json()["token"]}
+            for n, _ in users}
+
+
+def _estate(c, h):
+    e = c.post("/api/estates", json={"name": "W Estate", "data_class": "test"}, headers=h).json()
+    b = c.post(f"/api/estates/{e['id']}/blocks", json={"code": "W01"}, headers=h).json()
+    return e, b
+
+
+def _send(c, h, e, b, path="/api/feature1/observations", **extra):
+    data = {"estate_id": e["id"], "block_id": b["id"], **extra}
+    if path.endswith("/observations"):
+        data.setdefault("observed_on", date.today().isoformat())
+    return c.post(path, headers=h, data=data, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")})
+
+
+def test_stage2_sex_persisted_per_detection(tmp_path):
+    app = _app(tmp_path, FakeDetector(), FakeSex("male", 0.8))
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin")])["adm"]
+        e, b = _estate(c, h)
+        oid = _send(c, h, e, b).json()["id"]; app.state.worker.drain()
+        o = c.get(f"/api/feature1/observations/{oid}", headers=h).json()
+        assert o["flower_count"] == 1 and o["source"] == "upload"
+        d = o["detections"][0]
+        assert d["predicted_sex"] == "male" and d["predicted_sex_prob"] == pytest.approx(0.8) and d["whole_frame"] is False
+        assert (o["female_count"], o["male_count"], o["male_dead_count"]) == (0, 1, 0)
+        assert o["sex_ratio_female_pct"] == 0.0 and o["sex_model"] == "fake-sex"
+
+
+def test_closeup_whole_frame_fallback_and_meta_glasses_ingest(tmp_path):
+    app = _app(tmp_path, ZeroDetector(), FakeSex("female", 0.92))
+    with TestClient(app) as c:
+        h = _login(c, app, [("w1", "field")])["w1"]
+        with app.state.sessionmaker() as db:  # admin creates the estate; reuse a temp admin
+            db.add(User(username="adm", password_hash=hash_password(PW), role="admin")); db.commit()
+        ha = {"Authorization": "Bearer " + c.post("/api/auth/login", json={"username": "adm", "password": PW}).json()["token"]}
+        e, b = _estate(c, ha)
+        assert _send(c, h, e, b, "/api/feature1/ingest/camera", source="upload").status_code == 422
+        r = _send(c, h, e, b, "/api/feature1/ingest/camera", source="meta_glasses", device_id="glasses-07")
+        assert r.status_code == 202, r.text
+        app.state.worker.drain()
+        o = c.get(f"/api/feature1/observations/{r.json()['id']}", headers=h).json()
+        assert o["source"] == "meta_glasses" and o["device_id"] == "glasses-07" and o["observed_on"] == date.today().isoformat()
+        assert o["flower_count"] == 1 and o["detections"][0]["whole_frame"] is True       # never a silent 0
+        assert o["detections"][0]["predicted_sex"] == "female" and o["female_count"] == 1
+        assert _send(c, h, e, b, source="drone").status_code == 422
+
+
+@pytest.mark.parametrize("top,prob", [("other", 0.95), ("female", 0.55)])
+def test_no_fallback_for_bunch_or_low_confidence(tmp_path, top, prob):
+    app = _app(tmp_path, ZeroDetector(), FakeSex(top, prob))
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin")])["adm"]
+        e, b = _estate(c, h)
+        oid = _send(c, h, e, b).json()["id"]; app.state.worker.drain()
+        o = c.get(f"/api/feature1/observations/{oid}", headers=h).json()
+        assert o["flower_count"] == 0 and o["detections"] == [] and o["female_count"] == 0
+
+
+def test_solution_rules():
+    today = date(2026, 12, 9)
+    row = {"block_id": 1, "code": "B1", "vs_peer_pct": -15.0, "avg_12m_t_ha": 1.2,
+           "leaf": {"statuses": {"N": "optimal", "K": "low", "B_ppm": "low", "Ca": "low"}, "k_pct": 0.7, "b_ppm": 11.0,
+                    "sampled_on": "2026-06-01", "sampling_year": 2026, "dris_nbi": 80},
+           "f1_pollination": {"male_tags": 1, "female_tags": 9, "sex_ratio_female_pct": 90.0, "fruit_set_pct": 60.0,
+                              "last_capture": (today - timedelta(days=5)).isoformat()}}
+    d, s = block_solutions(row, {"mean_mm_month": 80.0, "months": ["2026-09", "2026-10", "2026-11"]}, today)
+    codes = {x["code"] for x in d}
+    assert {"low_male_ratio", "low_fruit_set", "low_leaf_k", "low_leaf_b", "moisture_stress", "below_peer_yield"} <= codes
+    assert "no_recent_capture" not in codes and "low_leaf_ca" not in codes   # Ca has no prescription rule
+    sols = [x["code"] for x in s]
+    assert sols.count("assisted_pollination") == 1 and sols.count("fertiliser") == 2 and "moisture_conservation" in sols
+    k = next(x for x in s if x.get("nutrient_focus") == "K")
+    assert "MOP" in k["product"] and k["dose_is_indicative"] is True
+    # low female ratio from the AI, stale captures, no lab data
+    row2 = {"block_id": 2, "code": "B2", "f1_pollination": {"ai_male": 6, "ai_female": 4, "ai_sex_ratio_female_pct": 40.0,
+                                                             "last_capture": "2026-01-01"}}
+    d2, s2 = block_solutions(row2, None, today)
+    assert {x["code"] for x in d2} == {"low_female_ratio", "no_recent_capture"}
+    assert {x["code"] for x in s2} == {"capture_inspection", "moisture_conservation"}
+    assert "AI Stage-2" in next(x for x in d2 if x["code"] == "low_female_ratio")["source"]
+    # too few sexed flowers -> no ratio call; no data at all -> only the capture prompt
+    d3, s3 = block_solutions({"block_id": 3, "code": "B3", "f1_pollination": {"male_tags": 1, "female_tags": 2}}, None, today)
+    assert [x["code"] for x in d3] == ["no_recent_capture"] and [x["code"] for x in s3] == ["capture_inspection"]
+
+
+def test_roles_and_task_record_flow(tmp_path):
+    app = _app(tmp_path, FakeDetector(), FakeSex())
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin"), ("mgr", "agronomist"), ("mgr2", "agronomist"), ("wk", "field")])
+        # product role names are accepted and stored as the existing values
+        r = c.post("/api/users", headers=h["adm"], json={"username": "newmgr", "full_name": "N", "password": "longpassword-1", "role": "manager"})
+        assert r.status_code in (200, 201), r.text
+        assert r.json()["role"] == "agronomist" and r.json()["role_label"] == "Manager"
+        assert c.get("/api/auth/me", headers=h["wk"]).json()["role_label"] == "Worker"
+        e, b = _estate(c, h["adm"])
+        sol = c.get(f"/api/feature3/solutions?estate_id={e['id']}", headers=h["mgr"])
+        assert sol.status_code == 200 and sol.json()["blocks"][0]["solutions"][0]["code"] == "capture_inspection"
+        assert c.get(f"/api/feature2/deficits?estate_id={e['id']}", headers=h["wk"]).status_code == 200
+        wk_id = c.get("/api/auth/me", headers=h["wk"]).json()["id"]
+        body = {"estate_id": e["id"], "block_id": b["id"], "assigned_to": wk_id, "instructions": "Check palms R10-R14",
+                "solution_code": "fertiliser", "solution_detail": "Apply MOP 1.5-2.5 kg/palm (nutrient: K)"}
+        assert c.post("/api/feature4/tasks", headers=h["wk"], json=body).status_code == 403   # worker cannot assign
+        assert c.post("/api/feature4/tasks", headers=h["mgr"], json={**body, "solution_code": "magic"}).status_code == 422
+        t = c.post("/api/feature4/tasks", headers=h["mgr"], json=body)
+        assert t.status_code == 201, t.text
+        tid = t.json()["id"]; assert t.json()["solution_code"] == "fertiliser"
+        mine = c.get(f"/api/feature4/tasks?estate_id={e['id']}&mine=true", headers=h["wk"]).json()
+        assert [x["id"] for x in mine] == [tid]
+        form = {"outcome": "solution_applied_ok", "finding_notes": "Applied MOP to 40 palms", "palms_checked": "40", "palms_affected": "12"}
+        assert c.post(f"/api/feature4/tasks/{tid}/complete", headers=h["wk"], data=form).status_code == 422   # which solution?
+        assert c.post(f"/api/feature4/tasks/{tid}/complete", headers=h["wk"], data={**form, "solution_executed": "dance"}).status_code == 422
+        r = c.post(f"/api/feature4/tasks/{tid}/complete", headers=h["wk"], data={**form, "solution_executed": "fertiliser"},
+                   files={"photo": ("p.jpg", jpg_bytes(), "image/jpeg")})
+        assert r.status_code == 200, r.text
+        assert r.json()["solution_executed"] == "fertiliser" and r.json()["has_photo"] is True
+        assert c.post(f"/api/feature4/tasks/{tid}/verify", headers=h["wk"], json={"decision": "accept"}).status_code == 403
+        v = c.post(f"/api/feature4/tasks/{tid}/verify", headers=h["mgr2"], json={"decision": "accept", "note": "checked"})
+        assert v.status_code == 200 and v.json()["status"] == "verified" and v.json()["treatment_id"]
+        with app.state.sessionmaker() as db:
+            tr = db.get(TreatmentLog, v.json()["treatment_id"])
+            assert tr.category == "fertiliser" and tr.nutrient_focus == "K" and f"task #{tid}" in tr.notes
+            fb = db.query(FieldFeedbackLog).filter_by(treatment_id=tr.id).one()
+            assert fb.issue_category == "nutrient_imbalance" and fb.outcome_status == "pending"

@@ -99,7 +99,14 @@ def executive(request: Request, estate_id: int = Query(...), user=Depends(curren
         m4["error"] = str(e)
     m4["hit_rate_detail"] = f4.hit_rates(db, estate_id)
 
-    # ---- Module 5: network & edge
+    # ---- Module 5: network & edge (hidden while the module is switched off)
+    if not settings.enable_module_5:
+        return {"estate": {"id": est.id, "name": est.name, "region": est.region, "country": est.country,
+                           "data_class": est.data_class, "blocks": len(est.blocks)},
+                "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "generated_by": user.full_name or user.username,
+                "open_modules": [m for m in card["open_modules"] if m != "m5"] if isinstance(card.get("open_modules"), list) else card["open_modules"],
+                "m1": m1, "m2": m2, "m3": m3, "m4": m4, "m5": None, "notes": notes}
     nodes = db.scalars(select(EdgeNode).where(EdgeNode.estate_id == estate_id).order_by(EdgeNode.node_code)).all()
     rounds = [r for r in db.scalars(select(FederatedSyncRound).order_by(FederatedSyncRound.id.desc())) if estate_id in (r.estate_ids or [])]
     status = Counter(f5.effective_status(n) for n in nodes)

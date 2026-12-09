@@ -9,11 +9,17 @@ from .models import Detection, Observation
 
 log = logging.getLogger("agrinexa.worker")
 
+# Stage-2 whole-photo fallback: when Stage-1 finds no box on a PHOTO, a close-up that the sex classifier calls a
+# flower (female / male / male_dead, not "other") with at least this probability is saved as one full-frame
+# detection, so a close-up filling the frame never silently counts as 0.
+WHOLE_FRAME_MIN_PROB = 0.70
+
 
 class Worker:
     def __init__(self, sessionmaker, settings, detector, model_version_id):
         self.sm, self.s, self.detector, self.mv = sessionmaker, settings, detector, model_version_id
         self.q: queue.Queue[int | None] = queue.Queue()
+        self.sex_classifier_getter = lambda: None  # set by main.py -> app.state.sex_classifier (may be None)
         self.thread = threading.Thread(target=self._loop, name="f1-worker", daemon=True)
         if str(settings.ml_dir) not in sys.path:
             sys.path.insert(0, str(settings.ml_dir))
@@ -48,6 +54,13 @@ class Worker:
                 return
             self.process(item)
 
+    def _classify(self, det: Detection, crop) -> None:
+        clf = self.sex_classifier_getter()
+        if clf is None or crop is None:
+            return
+        r = clf.classify(crop)
+        det.predicted_sex, det.predicted_sex_prob = r["top"], r["top_prob"]
+
     def process(self, obs_id: int):
         t0 = time.time()
         with self.sm() as db:
@@ -79,9 +92,27 @@ class Worker:
                         raise ValueError(f"could not crop detection {i}")
                     cv2.imwrite(str(self.s.data_dir / crop_rel), crop, [cv2.IMWRITE_JPEG_QUALITY, 92])
                     x1, y1, x2, y2 = d["box"]
-                    o.detections.append(Detection(frame_index=d["frame_index"], track_hits=d["track_hits"],
-                                                  x1=x1, y1=y1, x2=x2, y2=y2, score=d["score"], crop_path=crop_rel))
-                o.flower_count = len(found); o.model_version_id = self.mv; o.status = "done"
+                    det = Detection(frame_index=d["frame_index"], track_hits=d["track_hits"],
+                                    x1=x1, y1=y1, x2=x2, y2=y2, score=d["score"], crop_path=crop_rel)
+                    self._classify(det, crop)
+                    o.detections.append(det)
+                clf = self.sex_classifier_getter()
+                if clf is not None and o.media.kind == "image" and not found:
+                    img = frames[0]; r = clf.classify(img)
+                    if r["top"] != "other" and r["top_prob"] >= WHOLE_FRAME_MIN_PROB:
+                        h, w = img.shape[:2]
+                        crop_rel = (crop_dir / "000.jpg").relative_to(self.s.data_dir).as_posix()
+                        cv2.imwrite(str(self.s.data_dir / crop_rel), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+                        o.detections.append(Detection(frame_index=0, track_hits=None, x1=0.0, y1=0.0, x2=float(w), y2=float(h),
+                                                      score=r["top_prob"], crop_path=crop_rel, predicted_sex=r["top"],
+                                                      predicted_sex_prob=r["top_prob"], whole_frame=True))
+                sexes = [d.predicted_sex for d in o.detections]
+                if clf is not None:
+                    o.female_count, o.male_count = sexes.count("female"), sexes.count("male")
+                    o.male_dead_count, o.sex_model = sexes.count("male_dead"), clf.info["name"]
+                else:
+                    o.female_count = o.male_count = o.male_dead_count = o.sex_model = None
+                o.flower_count = len(o.detections); o.model_version_id = self.mv; o.status = "done"
             except Exception as e:  # keep the API alive; record the failure on the observation
                 log.exception("observation %s failed", obs_id)
                 db.rollback(); o = db.get(Observation, obs_id)

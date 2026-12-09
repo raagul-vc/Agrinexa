@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..deps import audit, current_user, get_db, require_roles
 from .. import weather
-from ..models import DATA_CLASSES, ROLES, Block, Estate, Palm, SessionToken, User, WeatherDaily
+from ..models import DATA_CLASSES, ROLE_LABELS, ROLES, normalise_role, Block, Estate, Palm, SessionToken, User, WeatherDaily
 from ..security import hash_password, new_token, token_hash, verify_password
 
 router = APIRouter(prefix="/api")
@@ -20,13 +20,17 @@ class LoginIn(BaseModel):
 
 
 def user_out(u: User):
-    return {"id": u.id, "username": u.username, "full_name": u.full_name, "role": u.role}
+    return {"id": u.id, "username": u.username, "full_name": u.full_name, "role": u.role,
+            "role_label": ROLE_LABELS.get(u.role, u.role)}
 
 
 @router.get("/health")
 def health(request: Request):
     det = request.app.state.detector
-    return {"status": "ok", "model_loaded": det is not None, "model": det.info.name if det else None}
+    clf = getattr(request.app.state, "sex_classifier", None)
+    return {"status": "ok", "model_loaded": det is not None, "model": det.info.name if det else None,
+            "sex_model": clf.info["name"] if clf else None,
+            "modules": {"m1": True, "m2": True, "m3": True, "m4": True, "m5": request.app.state.settings.enable_module_5}}
 
 
 class SetupIn(BaseModel):
@@ -92,6 +96,7 @@ class UserIn(BaseModel):
 
 @router.post("/users", status_code=201)
 def create_user(body: UserIn, admin=Depends(require_roles("admin")), db=Depends(get_db)):
+    body.role = normalise_role(body.role)
     if body.role not in ROLES:
         raise HTTPException(422, f"role must be one of {ROLES}")
     u = User(username=body.username, full_name=body.full_name, password_hash=hash_password(body.password), role=body.role)
@@ -120,6 +125,8 @@ def patch_user(user_id: int, body: UserPatch, admin=Depends(require_roles("admin
     u = db.get(User, user_id)
     if u is None:
         raise HTTPException(404, "user not found")
+    if body.role is not None:
+        body.role = normalise_role(body.role)
     if body.role is not None and body.role not in ROLES:
         raise HTTPException(422, f"role must be one of {ROLES}")
     if u.id == admin.id and (body.active is False or (body.role is not None and body.role != "admin")):

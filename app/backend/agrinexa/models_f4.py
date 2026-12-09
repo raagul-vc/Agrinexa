@@ -16,7 +16,11 @@ CATEGORIES = ("pest", "disease", "nutrient", "pollination", "water_drainage", "h
 SEVERITIES = ("low", "medium", "high")
 REPORT_STATUS = ("open", "linked", "resolved", "dismissed")
 TASK_STATUS = ("open", "in_progress", "completed", "verified", "cancelled")
-OUTCOMES = ("issue_confirmed", "no_issue", "could_not_access")
+OUTCOMES = ("issue_confirmed", "solution_applied_ok", "needs_followup", "no_issue", "could_not_access")
+# Prescribed solution (set by the manager when assigning) and the action the worker actually executed.
+SOLUTIONS = ("assisted_pollination", "fertiliser", "moisture_conservation", "pest_control", "capture_inspection",
+             "general_inspection")
+EXECUTED = ("pollen_spray", "fertiliser", "moisture_pruning", "pest_control", "no_action")
 ACTIVE_TASK = ("open", "in_progress", "completed")  # a block may hold only one of these at a time
 
 
@@ -76,6 +80,10 @@ class InspectionTask(Base):
     reopen_count: Mapped[int] = mapped_column(Integer, default=0)
     cancel_reason: Mapped[str] = mapped_column(Text, default="")
     data_class: Mapped[str] = mapped_column(String(8), default="real")
+    solution_code: Mapped[str] = mapped_column(String(24), default="")
+    solution_detail: Mapped[str] = mapped_column(Text, default="")
+    solution_executed: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    treatment_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # m2_treatments row logged on verification
     block: Mapped[Block] = relationship()
     assignee: Mapped[User] = relationship(foreign_keys=[assigned_to])
     creator: Mapped[User] = relationship(foreign_keys=[created_by])

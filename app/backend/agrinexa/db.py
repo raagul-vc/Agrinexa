@@ -18,6 +18,12 @@ def make_engine(url: str):
 
 
 MIGRATIONS = {  # table -> {column: DDL type/default}; additive only, never drops or rewrites data
+    "f1_observations": {"source": "VARCHAR(16) DEFAULT 'upload'", "device_id": "VARCHAR(64) DEFAULT ''",
+                        "female_count": "INTEGER", "male_count": "INTEGER", "male_dead_count": "INTEGER",
+                        "sex_model": "VARCHAR(80)"},
+    "f1_detections": {"predicted_sex": "VARCHAR(12)", "predicted_sex_prob": "FLOAT", "whole_frame": "BOOLEAN DEFAULT 0"},
+    "m4_tasks": {"solution_code": "VARCHAR(24) DEFAULT ''", "solution_detail": "TEXT DEFAULT ''",
+                 "solution_executed": "VARCHAR(24)", "treatment_id": "INTEGER"},
     "model_versions": {"run_dir": "VARCHAR(512)", "lifecycle": "VARCHAR(12) DEFAULT 'active'", "activated_at": "DATETIME",
                        "activated_by": "INTEGER", "notes": "TEXT DEFAULT ''"},
 }

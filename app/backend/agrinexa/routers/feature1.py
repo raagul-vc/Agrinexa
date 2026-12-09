@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from ..deps import audit, current_user, get_db, require_roles
 from ..media import UploadError, save_upload
-from ..models import (REVIEW_LABELS, STAGES, Block, Detection, DetectionReview, Estate, Media, ModelVersion,
+from ..models import (CAPTURE_SOURCES, REVIEW_LABELS, STAGES, Block, Detection, DetectionReview, Estate, Media, ModelVersion,
                       Observation, ObservationReview, Palm)
 
 router = APIRouter(prefix="/api/feature1")
@@ -25,6 +25,8 @@ def _det_out(d: Detection, reviewer_id=None):
     mine = next((r for r in d.reviews if r.reviewer_id == reviewer_id), None) if reviewer_id else None
     return {"id": d.id, "frame_index": d.frame_index, "box": [d.x1, d.y1, d.x2, d.y2], "score": round(d.score, 4),
             "track_hits": d.track_hits, "review_count": len(d.reviews),
+            "predicted_sex": d.predicted_sex, "predicted_sex_prob": round(d.predicted_sex_prob, 4) if d.predicted_sex_prob is not None else None,
+            "whole_frame": bool(d.whole_frame),
             "reviews": [{"reviewer": r.reviewer.username, "label": r.label, "stage": r.stage, "image_clear": r.image_clear,
                          "notes": r.notes} for r in d.reviews],
             "my_review": {"label": mine.label, "stage": mine.stage, "image_clear": mine.image_clear, "notes": mine.notes} if mine else None}
@@ -38,7 +40,12 @@ def _obs_out(o: Observation, full=False, reviewer_id=None, db=None):
            "created_at": o.created_at.isoformat(), "model": o.model_version.name if o.model_version else None,
            "model_status": o.model_version.status if o.model_version else None,
            "processing_seconds": o.processing_seconds, "notes": o.notes,
-           "detections_total": len(o.detections), "detections_reviewed": sum(1 for d in o.detections if d.reviews)}
+           "detections_total": len(o.detections), "detections_reviewed": sum(1 for d in o.detections if d.reviews),
+           "source": o.source or "upload", "device_id": o.device_id or "",
+           "female_count": o.female_count, "male_count": o.male_count, "male_dead_count": o.male_dead_count,
+           "sex_ratio_female_pct": (sex_ratio_female_pct((o.male_count or 0) + (o.male_dead_count or 0), o.female_count or 0)
+                                    if o.female_count is not None else None),
+           "sex_model": o.sex_model}
     if full:
         out["media"] = {"width": o.media.width, "height": o.media.height, "duration_s": o.media.duration_s,
                         "frames": o.media.frames, "sha256": o.media.sha256}
@@ -70,8 +77,27 @@ def model_info(request: Request, user=Depends(current_user)):
 @router.post("/observations", status_code=202)
 def create_observation(request: Request, file: UploadFile = File(...), estate_id: int = Form(...), block_id: int = Form(...),
                        observed_on: date = Form(...), palm_tag: str = Form(default="", max_length=64),
-                       notes: str = Form(default="", max_length=2000),
+                       notes: str = Form(default="", max_length=2000), source: str = Form(default="upload"),
+                       device_id: str = Form(default="", max_length=64),
                        user=Depends(require_roles("field", "admin")), db=Depends(get_db)):
+    return _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, source, device_id, user, db)
+
+
+@router.post("/ingest/camera", status_code=202)
+def ingest_camera(request: Request, file: UploadFile = File(...), estate_id: int = Form(...), block_id: int = Form(...),
+                  source: str = Form(...), device_id: str = Form(default="", max_length=64),
+                  observed_on: date | None = Form(default=None), palm_tag: str = Form(default="", max_length=64),
+                  notes: str = Form(default="", max_length=2000),
+                  user=Depends(require_roles("field", "admin")), db=Depends(get_db)):
+    """Field camera / Meta smart-glasses ingestion: same pipeline as an upload (Stage-1 detector -> Stage-2 sex)."""
+    if source not in ("camera", "meta_glasses"):
+        raise HTTPException(422, "source must be camera or meta_glasses")
+    return _ingest(request, file, estate_id, block_id, observed_on or date.today(), palm_tag, notes, source, device_id, user, db)
+
+
+def _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, source, device_id, user, db):
+    if source not in CAPTURE_SOURCES:
+        raise HTTPException(422, f"source must be one of {', '.join(CAPTURE_SOURCES)}")
     st = request.app.state
     if st.detector is None or st.worker is None:
         raise HTTPException(503, "analysis service not available")
@@ -92,9 +118,11 @@ def create_observation(request: Request, file: UploadFile = File(...), estate_id
         if palm is None:
             palm = Palm(block_id=blk.id, tag=palm_tag.strip()); db.add(palm); db.flush()
     o = Observation(estate_id=est.id, block_id=blk.id, palm_id=palm.id if palm else None, observed_on=observed_on,
-                    media_id=m.id, user_id=user.id, data_class=est.data_class, notes=notes.strip())
+                    media_id=m.id, user_id=user.id, data_class=est.data_class, notes=notes.strip(),
+                    source=source, device_id=device_id.strip())
     db.add(o); db.flush()
-    audit(db, user, "upload", "f1_observation", o.id, media_sha256=m.sha256, kind=m.kind)
+    audit(db, user, "upload", "f1_observation", o.id, media_sha256=m.sha256, kind=m.kind, source=source,
+          device_id=device_id.strip() or None)
     db.commit()
     st.worker.submit(o.id)
     return {"id": o.id, "status": o.status}

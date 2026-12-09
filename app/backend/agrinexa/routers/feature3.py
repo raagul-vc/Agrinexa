@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from .. import feature3_service as f3
+from .. import solutions_service as sol
 from ..deps import audit, current_user, get_db, require_roles
 
 router = APIRouter(prefix="/api/feature3")
@@ -68,3 +69,9 @@ def delete(scenario_id: int, user=Depends(require_roles("admin", "agronomist", "
     audit(db, user, "delete_f3_scenario", "scenario", scenario_id)
     db.commit()
     return Response(status_code=204)
+
+
+@router.get("/solutions")
+def solutions(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    """Rule-based block solution recommendations from Module 1 + Module 2 signals (read-only)."""
+    return _call(sol.compute_solutions, db, estate_id, request.app.state.settings)

@@ -69,7 +69,8 @@ def env(tmp_path):
     data_dir, f1_run = tmp_path / "data", tmp_path / "f1run"
     _write_artifacts(data_dir, f1_run)
     s = Settings(data_dir=data_dir, db_url=f"sqlite:///{(tmp_path / 'f5test.db').as_posix()}", model_run=f1_run,
-                 load_model=False, retrain_data_classes=("test",), weather_enabled=False)
+                 load_model=False, retrain_data_classes=("test",), weather_enabled=False,
+                 enable_module_5=True)  # Module 5 is off by default; these tests cover it switched on
     app = create_app(s)
     with TestClient(app) as c:
         with app.state.sessionmaker() as db:
@@ -366,3 +367,19 @@ def test_two_estate_consolidation_moves_samples_and_removes_extra_estates(tmp_pa
     con.close()
     again = cons.consolidate(dbp, backup=False)                          # idempotent
     assert again == out
+
+
+def test_module5_hidden_when_flag_off(tmp_path):
+    s = Settings(data_dir=tmp_path / "d", db_url=f"sqlite:///{(tmp_path / 'off.db').as_posix()}", load_model=False,
+                 weather_enabled=False)
+    assert s.enable_module_5 is False  # default
+    app = create_app(s)
+    with TestClient(app) as c:
+        with app.state.sessionmaker() as db:
+            db.add(User(username="adm", password_hash=hash_password(PW), role="admin")); db.commit()
+        h = {"Authorization": "Bearer " + c.post("/api/auth/login", json={"username": "adm", "password": PW}).json()["token"]}
+        assert c.get("/api/health").json()["modules"] == {"m1": True, "m2": True, "m3": True, "m4": True, "m5": False}
+        assert c.get("/api/feature5/overview", headers=h).status_code == 404
+        e = c.post("/api/estates", json={"name": "Flag Estate", "data_class": "test"}, headers=h).json()
+        r = c.get(f"/api/report/executive?estate_id={e['id']}", headers=h)
+        assert r.status_code == 200 and r.json()["m5"] is None and "m4" in r.json()
