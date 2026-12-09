@@ -1,84 +1,133 @@
-import { useState, type FormEvent } from "react";
-import { AlertTriangle, ClipboardPlus, Droplets, Flower2, Info, Leaf, Lightbulb } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, ChevronRight, ClipboardPlus, Droplets, Flower2, Info, Leaf, Lightbulb, Search } from "lucide-react";
 import { api, TEAM_LABEL, TEAM_SHORT, type Team } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
-import { Card, Empty, ErrorBox, Modal, Spinner } from "../../ui";
+import { Card, Empty, ErrorBox, Modal, Spinner, fmt } from "../../ui";
 import { WorkerPicker } from "../../WorkerPicker";
 
 type Group = "pollination" | "nutrition" | "water" | "health";
+type Severity = "high" | "medium" | "low";
 interface Deficit { code: string; module: string; group: Group; group_label: string; label: string; value: number | string | null; source: string }
 interface Item { nutrient: string; name: string; product: string; dose_kg_per_palm_range: string; how: string }
 interface Solution {
   code: string; team: Team; team_label: string; title: string; module: string; detail: string; steps: string[];
   deficit_codes: string[]; executed_as?: string; nutrient_focus?: string; items?: Item[]; dose_is_indicative?: boolean;
 }
-interface BlockSol { block_id: number; code: string; deficits: Deficit[]; solutions: Solution[]; groups: Group[] }
+interface BlockSol {
+  block_id: number; code: string; deficits: Deficit[]; solutions: Solution[]; groups: Group[];
+  severity: Severity; primary_issue: string; latest_yield_t_ha: number | null; vs_peer_pct: number | null; plant_age_years: number | null;
+}
 interface SolRes {
   estate: { id: number; name: string; data_class: string }; rules: Record<string, number>;
   rain: { mean_mm_month: number; months: string[]; latest_mm: number; latest_ym: string } | null;
   humidity: { rh_mean_pct: number | null } | null; analytics_error: string | null; blocks: BlockSol[];
-  summary: { blocks: number; blocks_with_deficits: number; by_team: Record<string, number> };
+  summary: { blocks: number; blocks_with_deficits: number; by_team: Record<string, number>; by_severity: Record<Severity, number> };
 }
 
 const TEAM_ICON: Record<string, typeof Leaf> = { pollination: Flower2, nutrition: Leaf, field_health: Droplets };
 const GROUP_TONE: Record<Group, string> = { pollination: "info", nutrition: "warn", water: "brand", health: "bad" };
+const GROUP_SHORT: Record<Group, string> = { pollination: "M1", nutrition: "M2", water: "Water", health: "Health" };
+const SEV_LABEL: Record<Severity, string> = { high: "HIGH", medium: "MEDIUM", low: "LOW" };
 const today = () => new Date().toISOString().slice(0, 10);
+const natural = (a: BlockSol, b: BlockSol) => a.code.localeCompare(b.code, undefined, { numeric: true });
+const peer = (v: number | null) => (v == null ? "–" : `${v > 0 ? "+" : ""}${fmt(v, 1)}%`);
 
-/** Module 3: per block, every detected problem + at most ONE bundled solution per worker team, assigned in one click (Module 4). */
+/** Module 3: every block as a compact risk tile; a click opens its problems + one bundled solution per worker team. */
 export default function Solutions({ estateId, focusBlock }: { estateId: number; focusBlock?: number | null }) {
-  const { can } = useAuth();
   const { data, error, loading } = useLoad(() => api<SolRes>(`/api/feature3/solutions?estate_id=${estateId}`), [estateId]);
-  const [assign, setAssign] = useState<{ b: BlockSol; s: Solution } | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [q, setQ] = useState("");
+  const [sev, setSev] = useState<Severity | "all">("all");
+  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => { if (focusBlock && data?.blocks.some((b) => b.block_id === focusBlock)) setOpen(focusBlock); }, [focusBlock, data]);
+  const all = useMemo(() => [...(data?.blocks ?? [])].sort(natural), [data]);
   if (error) return <ErrorBox msg={error} />;
-  if (loading || !data) return <Card title="Block solutions" icon={<Lightbulb size={16} />}><Spinner /></Card>;
-  const withDef = data.blocks.filter((b) => b.deficits.some((d) => d.code !== "no_recent_capture"));
-  const captureOnly = data.blocks.filter((b) => b.deficits.length && !withDef.includes(b));
-  let list = showAll ? data.blocks.filter((b) => b.deficits.length) : withDef.slice(0, 8);
-  if (focusBlock) list = [...data.blocks.filter((b) => b.block_id === focusBlock), ...list.filter((b) => b.block_id !== focusBlock)];
-  const manager = can("admin", "manager");
+  if (loading || !data) return <Card><Spinner label="Loading block solutions" /></Card>;
+
+  const by = data.summary.by_severity;
+  const needle = q.trim().toLowerCase();
+  const list = all.filter((b) => (sev === "all" || b.severity === sev) && (!needle || b.code.toLowerCase().includes(needle)));
+  const high = all.filter((b) => b.severity === "high");
   const r = data.rules;
+  const current = all.find((b) => b.block_id === open) ?? null;
+  const pills: [Severity | "all", string, number][] = [["all", "All Blocks", data.summary.blocks], ["high", "High Risk", by.high], ["medium", "Medium", by.medium], ["low", "Low Risk", by.low]];
   return (
-    <Card title="Block solutions" sub={`${data.summary.blocks_with_deficits} of ${data.summary.blocks} blocks have an active deficit`} icon={<Lightbulb size={16} />}>
-      <div className="grid" style={{ gap: 14 }} data-testid="solutions">
-        <div className="notice"><Info size={16} /><div className="small">
-          One plan per worker team for each block, from measured Module 1 (flowers, female / male ratio, fruit set, captures), Module 2
-          (leaf DRIS, soil pH, rainfall, yield vs peers) and open Module 4 field reports. Rules: female ratio &gt; {r.female_ratio_high_pct}% or
-          &lt; {r.female_ratio_low_pct}%, fruit set &lt; {r.fruit_set_low_pct}%, rain &lt; {r.rain_low_mm_month} or &gt; {r.rain_high_mm_month} mm/month
-          (with humidity ≥ {r.rh_high_pct}%), soil pH &lt; {r.soil_ph_low}, DRIS NBI ≥ {r.dris_nbi_high}, yield &lt; {r.below_peer_pct}% vs peers.
-          Fertiliser doses are indicative; the agronomist confirms them.
+    <div className="grid" style={{ gap: 12 }} data-testid="solutions">
+      <div className="card card-pad" style={{ display: "grid", gap: 10 }}>
+        <div className="sol-bar">
+          <label className="sol-search"><Search size={15} />
+            <input className="input" placeholder="Search Block ID (e.g. B001)" value={q} onChange={(e) => setQ(e.target.value)} data-testid="sol-search" aria-label="Search block" /></label>
+          <div className="sol-pills" role="tablist" data-testid="sev-pills">
+            {pills.map(([k, label, n]) => <button key={k} type="button" role="tab" aria-selected={sev === k} className={`sol-pill ${k}${sev === k ? " on" : ""}`}
+              onClick={() => setSev(k)} data-testid={`sev-${k}`}>{label} <b>({n})</b></button>)}
+          </div>
+        </div>
+        <details className="sol-rules"><summary><Info size={14} />How blocks are rated</summary><div>
+          <b>High</b>: low fruit set (&lt; {r.fruit_set_low_pct}%), few male flowers (female &gt; {r.female_ratio_high_pct}%), yield &lt; {r.below_peer_pct}% vs age peers,
+          DRIS NBI ≥ {r.dris_nbi_high}, an open pest / disease report, or 3+ active deficits. <b>Medium</b>: 1–2 active deficits. <b>Low</b>: none, or only a stale capture.
+          Other rules: female ratio &lt; {r.female_ratio_low_pct}%, rain &lt; {r.rain_low_mm_month} or &gt; {r.rain_high_mm_month} mm/month (with humidity ≥ {r.rh_high_pct}%),
+          soil pH &lt; {r.soil_ph_low}, low leaf nutrients. Fertiliser doses are indicative; the agronomist confirms them.
           {data.rain && <> Estate rain: <b>{data.rain.mean_mm_month} mm/month</b> (last 3 months), <b>{data.rain.latest_mm} mm</b> in {data.rain.latest_ym}.</>}
           {data.humidity?.rh_mean_pct != null && <> Humidity, last 7 days: <b>{data.humidity.rh_mean_pct}%</b>.</>}
-        </div></div>
-        {data.analytics_error && <div className="notice amber"><AlertTriangle size={16} /><div className="small">Module 2 data unavailable ({data.analytics_error}); only Module 1 rules were applied.</div></div>}
-        {!list.length ? <Empty title="No deficits found">{captureOnly.length ? `${captureOnly.length} blocks only need a fresh capture.` : "Every block is within the rules."}</Empty> :
-          <div className="grid g-2" style={{ gap: 12 }}>
-            {list.map((b) => (
-              <section key={b.block_id} className="card card-pad" style={{ display: "grid", gap: 10, alignContent: "start", borderColor: b.block_id === focusBlock ? "var(--brand)" : undefined }} data-testid="solution-block">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <b style={{ fontSize: 16 }}>Block {b.code}</b>
-                  <span className="small muted">{b.deficits.length} problem{b.deficits.length === 1 ? "" : "s"} · {b.solutions.length} team{b.solutions.length === 1 ? "" : "s"}</span>
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-testid="problem-pills">
-                  {b.deficits.map((d) => <span key={d.code} className={`badge ${GROUP_TONE[d.group] ?? ""}`} title={`${d.group_label} · ${d.source}`}>{d.label}</span>)}
-                </div>
-                {b.solutions.map((s) => { const I = TEAM_ICON[s.team] ?? Lightbulb; return (
-                  <div key={s.team} style={{ display: "grid", gap: 6, borderTop: "1px solid var(--line)", paddingTop: 10 }} data-testid="team-solution">
-                    <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><I size={16} /><b>{s.title}</b>
-                      <span className="badge outline">{s.team_label}</span></span>
-                    {s.items?.length ? <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>
-                      {s.items.map((it) => <li key={it.nutrient}><b>{it.name}</b>: {it.product}, {it.dose_kg_per_palm_range} kg/palm{it.nutrient === "pH" ? "" : "/yr"} – {it.how}</li>)}</ul>
-                      : <ul className="small muted" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>{s.steps.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-                    {manager && <div><button className="btn sm primary" onClick={() => setAssign({ b, s })} data-testid="assign-solution">
-                      <ClipboardPlus size={14} />Assign {TEAM_SHORT[s.team]} team (M4)</button></div>}
-                  </div>); })}
-              </section>))}
-          </div>}
-        {(withDef.length > 8 || captureOnly.length > 0) && <button className="btn sm ghost" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Show top blocks only" : `Show all ${data.blocks.filter((b) => b.deficits.length).length} blocks with deficits`}</button>}
+        </div></details>
+        {high.length > 0 && sev === "all" && !needle && <div className="sol-strip" data-testid="priority-strip">
+          <span className="sev high">PRIORITY</span>
+          {high.slice(0, 12).map((b) => <button key={b.block_id} type="button" className="badge bad" style={{ border: 0, cursor: "pointer" }} onClick={() => setOpen(b.block_id)}>{b.code}</button>)}
+          {high.length > 12 && <button type="button" className="btn ghost sm" onClick={() => setSev("high")}>+{high.length - 12} more</button>}
+        </div>}
       </div>
-      {assign && <AssignModal estateId={estateId} b={assign.b} s={assign.s} onClose={() => setAssign(null)} />}
-    </Card>
+      {data.analytics_error && <div className="notice amber"><AlertTriangle size={16} /><div className="small">Module 2 data unavailable ({data.analytics_error}); only Module 1 rules were applied.</div></div>}
+      {!list.length ? <Card><Empty title="No blocks match">{needle ? `No block code contains “${q}”.` : "No blocks at this risk level."}</Empty></Card> :
+        <div className="sol-grid" data-testid="sol-grid">
+          {list.map((b) => (
+            <button key={b.block_id} type="button" className={`sol-tile sev-${b.severity}`} onClick={() => setOpen(b.block_id)} data-testid="solution-block" title={b.primary_issue}>
+              <div className="top"><b>Block {b.code}</b><span className={`sev ${b.severity}`}>{SEV_LABEL[b.severity]}</span></div>
+              <div className="facts">
+                <span>Latest yield</span><b>{b.latest_yield_t_ha == null ? "–" : `${fmt(b.latest_yield_t_ha, 2)} t/Ha`}</b>
+                <span>vs Peer</span><b style={{ color: b.vs_peer_pct == null ? undefined : b.vs_peer_pct < 0 ? "var(--bad)" : "var(--good)" }}>{peer(b.vs_peer_pct)}</b>
+                <div className="issue">{b.primary_issue}</div>
+              </div>
+              <div className="foot"><span>{b.plant_age_years == null ? "–" : `${fmt(b.plant_age_years, 0)} yrs`}</span>
+                <span>{b.solutions.length ? `${b.solutions.length} team${b.solutions.length === 1 ? "" : "s"}` : "Healthy"}</span>
+                <em>Open solutions <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em></div>
+            </button>))}
+        </div>}
+      {current && <BlockDetail estateId={estateId} b={current} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function BlockDetail({ estateId, b, onClose }: { estateId: number; b: BlockSol; onClose(): void }) {
+  const { can } = useAuth();
+  const [assign, setAssign] = useState<Solution | null>(null);
+  const manager = can("admin", "manager");
+  if (assign) return <AssignModal estateId={estateId} b={b} s={assign} onClose={() => setAssign(null)} />;
+  return (
+    <Modal title={`Block ${b.code} · Solutions`} onClose={onClose} wide>
+      <div className="grid" style={{ gap: 14 }} data-testid="block-detail">
+        <div className="sol-facts">
+          <span className={`sev ${b.severity}`} style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 6 }}>{SEV_LABEL[b.severity]} RISK</span>
+          <span>Latest yield<b>{b.latest_yield_t_ha == null ? "–" : `${fmt(b.latest_yield_t_ha, 2)} t/Ha`}</b></span>
+          <span>vs Peer<b>{peer(b.vs_peer_pct)}</b></span>
+          <span>Palm age<b>{b.plant_age_years == null ? "–" : `${fmt(b.plant_age_years, 0)} yrs`}</b></span>
+        </div>
+        <div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Problems found</div>
+          {b.deficits.length ? <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-testid="problem-pills">
+            {b.deficits.map((d) => <span key={d.code} className={`badge ${GROUP_TONE[d.group] ?? ""}`} title={`${d.group_label} · ${d.source}`}><b style={{ marginRight: 4 }}>{GROUP_SHORT[d.group]}</b>{d.label}</span>)}
+          </div> : <span className="badge good">No active deficit – keep the routine round</span>}
+        </div>
+        {b.solutions.map((s) => { const I = TEAM_ICON[s.team] ?? Lightbulb; return (
+          <div key={s.team} style={{ display: "grid", gap: 6, borderTop: "1px solid var(--line)", paddingTop: 10 }} data-testid="team-solution">
+            <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><I size={16} /><b>{s.title}</b>
+              <span className="badge outline">{s.team_label}</span></span>
+            {s.items?.length ? <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>
+              {s.items.map((it) => <li key={it.nutrient}><b>{it.name}</b>: {it.product}, {it.dose_kg_per_palm_range} kg/palm{it.nutrient === "pH" ? "" : "/yr"} – {it.how}</li>)}</ul>
+              : <ul className="small muted" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>{s.steps.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            {manager && <div><button className="btn sm primary" onClick={() => setAssign(s)} data-testid="assign-solution">
+              <ClipboardPlus size={14} />Assign {TEAM_SHORT[s.team]} team (M4)</button></div>}
+          </div>); })}
+      </div>
+    </Modal>
   );
 }
 

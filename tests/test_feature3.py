@@ -244,3 +244,45 @@ def test_scenarios_crud_and_validation(f3_env):
     assert c.delete(f"/api/feature3/scenarios/{s['id']}", headers=hdr["agro1"]).status_code == 204
     assert c.delete(f"/api/feature3/scenarios/{s['id']}", headers=hdr["agro1"]).status_code == 404
     assert c.get(f"/api/feature3/scenarios?estate_id={mid}", headers=hdr["field1"]).json() == []
+
+
+def test_block_severity_and_primary_issue_rules():
+    from agrinexa.solutions_service import block_severity, primary_issue
+
+    def d(*codes):
+        return [{"code": c, "label": c} for c in codes]
+    assert block_severity(d()) == "low" and primary_issue(d()) == "No active deficit"
+    assert block_severity(d("no_recent_capture")) == "low" and primary_issue(d("no_recent_capture")) == "Capture needed"
+    assert block_severity(d("low_leaf_n", "no_recent_capture")) == "medium"
+    assert block_severity(d("water_deficit", "low_soil_ph")) == "medium"
+    assert block_severity(d("low_leaf_n", "low_leaf_p", "low_soil_ph")) == "high"  # 3 active deficits
+    for code in ("low_fruit_set", "low_male_ratio", "below_peer_yield", "dris_imbalance", "report_pest", "report_disease"):
+        assert block_severity(d(code)) == "high", code
+    assert primary_issue(d("low_leaf_n", "low_leaf_p", "low_leaf_k", "low_leaf_mg")) == "Low leaf N, P, K, Mg"
+    assert primary_issue(d("low_leaf_b", "low_fruit_set")) == "Assisted pollination needed"
+    assert primary_issue(d("water_deficit", "dris_imbalance")) == "Moisture & leaf health"
+    assert primary_issue(d("report_pest")) == "Open pest report"
+
+
+def test_solutions_api_keeps_all_blocks_with_severity(f3_env):
+    c, hdr, e = f3_env
+    for key, n in (("mon", 3), ("empty", 0)):
+        r = c.get(f"/api/feature3/solutions?estate_id={e[key]['id']}", headers=hdr["admin1"])
+        assert r.status_code == 200, r.text
+        res = r.json()
+        assert len(res["blocks"]) == res["summary"]["blocks"] == n
+        sev = res["summary"]["by_severity"]
+        assert set(sev) == {"high", "medium", "low"} and sum(sev.values()) == n
+        for b in res["blocks"]:
+            assert b["severity"] in ("high", "medium", "low") and b["primary_issue"]
+            assert {"latest_yield_t_ha", "vs_peer_pct", "plant_age_years"} <= set(b)
+            assert sev[b["severity"]] >= 1
+    mon = c.get(f"/api/feature3/solutions?estate_id={e['mon']['id']}", headers=hdr["admin1"]).json()
+    codes = sorted(b["code"] for b in mon["blocks"])
+    assert codes == ["M-0", "M-1", "M-2"]  # healthy blocks are kept, not filtered out
+    if mon["analytics_error"] is None:
+        assert all(b["latest_yield_t_ha"] is not None for b in mon["blocks"])
+    else:  # Module 2 unavailable: Module 1 fallback rows carry no yield, and an uncaptured block is only "Capture needed"
+        assert all(b["latest_yield_t_ha"] is None and b["severity"] == "low" and b["primary_issue"] == "Capture needed"
+                   for b in mon["blocks"])
+        assert mon["summary"]["by_severity"] == {"high": 0, "medium": 0, "low": 3}

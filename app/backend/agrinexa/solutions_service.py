@@ -197,6 +197,40 @@ def block_solutions(row: dict, rain: dict | None, today: date, wx: dict | None =
     return deficits, sols
 
 
+HIGH_RISK_CODES = ("low_fruit_set", "low_male_ratio", "below_peer_yield", "dris_imbalance", "report_pest", "report_disease")
+
+
+def block_severity(deficits: list[dict]) -> str:
+    """high / medium / low risk for one block (stale-capture alone never raises risk)."""
+    codes = [d["code"] for d in deficits]
+    active = [c for c in codes if c != "no_recent_capture"]
+    if any(c in HIGH_RISK_CODES for c in codes) or len(active) >= 3:
+        return "high"
+    return "medium" if active else "low"
+
+
+def primary_issue(deficits: list[dict]) -> str:
+    """One-line summary of the most important problem of a block."""
+    codes = [d["code"] for d in deficits]
+    active = [c for c in codes if c != "no_recent_capture"]
+    if not active:
+        return "Capture needed" if codes else "No active deficit"
+    if "low_fruit_set" in codes or "low_male_ratio" in codes:
+        return "Assisted pollination needed"
+    if "report_pest" in codes or "report_disease" in codes:
+        return "Open " + " & ".join(c[7:] for c in ("report_pest", "report_disease") if c in codes) + " report"
+    leaf = [c[9:].upper() if len(c) <= 10 else c[9:].capitalize() for c in codes if c.startswith("low_leaf_")]
+    if leaf:
+        return "Low leaf " + ", ".join(leaf) + (" + acidic soil" if "low_soil_ph" in codes else "")
+    if "low_soil_ph" in codes:
+        return "Acidic soil (lime)"
+    if "below_peer_yield" in codes:
+        return "Yield below age peers"
+    if any(c in codes for c in ("water_deficit", "wet_stress", "low_female_ratio", "dris_imbalance")) :
+        return "Moisture & leaf health"
+    return next(d["label"] for d in deficits if d["code"] != "no_recent_capture")
+
+
 def compute_solutions(db, estate_id: int, settings) -> dict:
     from .models_f4 import FieldReport
     from . import weather
@@ -228,11 +262,15 @@ def compute_solutions(db, estate_id: int, settings) -> dict:
     for r in rows:
         d, s = block_solutions(r, rain, today, wx, reports.get(r["block_id"]))
         blocks.append({"block_id": r["block_id"], "code": r["code"], "deficits": d, "solutions": s,
-                       "groups": sorted({x["group"] for x in d})})
-    blocks.sort(key=lambda b: (-sum(1 for x in b["deficits"] if x["code"] != "no_recent_capture"), -len(b["deficits"]), b["code"]))
+                       "groups": sorted({x["group"] for x in d}), "severity": block_severity(d),
+                       "primary_issue": primary_issue(d), "latest_yield_t_ha": r.get("latest_yield_t_ha"),
+                       "vs_peer_pct": r.get("vs_peer_pct"), "plant_age_years": r.get("plant_age_years")})
+    rank = {"high": 0, "medium": 1, "low": 2}
+    blocks.sort(key=lambda b: (rank[b["severity"]], -sum(1 for x in b["deficits"] if x["code"] != "no_recent_capture"), b["code"]))
     return {"estate": {"id": est.id, "name": est.name, "data_class": est.data_class}, "rules": RULES,
             "rain": rain, "humidity": wx, "analytics_error": error, "blocks": blocks, "teams": WORKER_TEAMS,
             "summary": {"blocks": len(blocks), "blocks_with_deficits": sum(1 for b in blocks if b["deficits"]),
+                        "by_severity": {v: sum(1 for b in blocks if b["severity"] == v) for v in ("high", "medium", "low")},
                         "by_team": {t: sum(1 for b in blocks if any(s["team"] == t for s in b["solutions"]))
                                     for t in ("pollination", "nutrition", "field_health")},
                         "by_solution": {c: sum(1 for b in blocks if any(s["code"] == c for s in b["solutions"]))

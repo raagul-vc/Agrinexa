@@ -14,8 +14,8 @@ const ALL_MODULES = [
     desc: "Field cameras, Meta glasses and uploads: flower detection with automatic female / male classification, census and weather." },
   { n: 2, key: "learning", name: "Field Environment & Nutrition", icon: Brain, live: true,
     desc: "Rainfall, leaf & soil DRIS nutrition, yield vs age peers and next-period forecast." },
-  { n: 3, key: "simulator", name: "Solutions & Impact Simulator", icon: FlaskConical, live: true,
-    desc: "Block solutions from Module 1 + 2 deficits, and what-if yield impact." },
+  { n: 3, key: "simulator", name: "Block Solutions", icon: FlaskConical, live: true,
+    desc: "Every block rated by risk, with one bundled solution per worker team." },
   { n: 4, key: "inspection", name: "Inspection & Field Record", icon: ScanSearch, live: true,
     desc: "Assign inspections with the solution to apply; workers record the result; a second person verifies." },
   { n: 5, key: "network", name: "Plantation Network", icon: Network, live: true,
@@ -133,7 +133,7 @@ export default function Shell() {
             </>}
             {inSimulator && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><FlaskConical size={15} />Solutions</span>
-              <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>Solutions &amp; what-if</Tab>
+              <Tab to="/simulator" end icon={<LayoutDashboard size={15} />}>Block solutions</Tab>
             </>}
             {inInspection && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><ScanSearch size={15} />Inspection</span>

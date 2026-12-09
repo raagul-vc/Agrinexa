@@ -7,7 +7,7 @@ export default function Modules() {
   return (
     <div className="grid" style={{ gap: 22 }}>
       <PageHead eyebrow={<><LayoutGrid size={14} />Platform</>} title="Modules"
-        sub="1. Field Vision (cameras & Meta glasses) → 2. Field Environment & Nutrition → 3. Solutions & Impact Simulator → 4. Inspection Assignment & Final Field Record." />
+        sub="1. Field Vision (cameras & Meta glasses) → 2. Field Environment & Nutrition → 3. Block Solutions → 4. Inspection Assignment & Final Field Record." />
       <div className="grid g-3">
         {LIVE_MODULES.map((m) => (
           <Link key={m.key} to={`/${m.key}`} className="card module live">
