@@ -60,6 +60,7 @@ def _estate(c, h):
 
 def _send(c, h, e, b, path="/api/feature1/observations", **extra):
     data = {"estate_id": e["id"], "block_id": b["id"], **extra}
+    data.setdefault("palm_tag", "P-1")
     if path.endswith("/observations"):
         data.setdefault("observed_on", date.today().isoformat())
     return c.post(path, headers=h, data=data, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")})
@@ -107,6 +108,54 @@ def test_no_fallback_for_bunch_or_low_confidence(tmp_path, top, prob):
         oid = _send(c, h, e, b).json()["id"]; app.state.worker.drain()
         o = c.get(f"/api/feature1/observations/{oid}", headers=h).json()
         assert o["flower_count"] == 0 and o["detections"] == [] and o["female_count"] == 0
+
+
+def test_capture_ids_are_mandatory_before_analysis(tmp_path):
+    app = _app(tmp_path, FakeDetector(), FakeSex("male", 0.8))
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin")])["adm"]
+        e, b = _estate(c, h)
+        cases = [({"palm_tag": ""}, "Palm ID"), ({"palm_tag": "   "}, "Palm ID"),
+                 ({"source": "camera", "device_id": ""}, "Device ID"),
+                 ({"source": "meta_glasses", "device_id": "  "}, "Device ID")]
+        for extra, msg in cases:
+            r = _send(c, h, e, b, **extra)
+            assert r.status_code == 422 and msg in r.text, (extra, r.text)
+        r = _send(c, h, e, b, "/api/feature1/ingest/camera", source="camera", device_id="", palm_tag="P-1")
+        assert r.status_code == 422 and "Device ID" in r.text
+        r = _send(c, h, e, b, "/api/feature1/ingest/camera", source="camera", device_id="cam-1", palm_tag=" ")
+        assert r.status_code == 422 and "Palm ID" in r.text
+        # nothing was stored or queued for the rejected requests
+        assert c.get("/api/feature1/observations", headers=h).json() == []
+        # the old one-off check (never saved) is retired
+        assert c.post("/api/feature1/sex-classify", headers=h, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")}).status_code == 410
+
+
+def test_valid_capture_saves_metadata_and_ai_results_without_manual_save(tmp_path):
+    app = _app(tmp_path, FakeDetector(), FakeSex("female", 0.9))
+    with TestClient(app) as c:
+        h = _login(c, app, [("adm", "admin")])["adm"]
+        e, b = _estate(c, h)
+        r = _send(c, h, e, b, source="camera", device_id=" cam-B12 ", palm_tag="  R12-P07 ")
+        assert r.status_code == 202, r.text
+        oid = r.json()["id"]
+        app.state.worker.drain()   # worker finishes -> results committed, no save call made
+        o = c.get(f"/api/feature1/observations/{oid}", headers=h).json()
+        assert o["status"] == "done" and o["palm"] == "R12-P07" and o["device_id"] == "cam-B12"
+        assert o["block_id"] == b["id"] and o["estate_id"] == e["id"] and o["source"] == "camera"
+        assert o["flower_count"] == len(o["detections"]) >= 1 and all(len(d["box"]) == 4 for d in o["detections"])
+        assert o["female_count"] == o["flower_count"] and o["male_count"] == 0 and o["male_dead_count"] == 0
+        assert o["sex_ratio_female_pct"] == 100.0
+        with app.state.sessionmaker() as db:   # straight from SQLite
+            from agrinexa.models import Observation
+            row = db.get(Observation, oid)
+            assert row.status == "done" and row.palm.tag == "R12-P07" and row.female_count == o["female_count"]
+            assert len(row.detections) == o["flower_count"]
+        # downstream lists and block summary see it immediately
+        assert [x["id"] for x in c.get("/api/feature1/observations", headers=h).json()] == [oid]
+        rows = c.get(f"/api/feature1/block-summary?estate_id={e['id']}", headers=h).json()["blocks"]
+        assert next(x for x in rows if x["block_id"] == b["id"])["observations"] >= 1
+
 
 
 def test_solution_rules_bundle_one_solution_per_team():

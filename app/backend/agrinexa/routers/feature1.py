@@ -95,9 +95,18 @@ def ingest_camera(request: Request, file: UploadFile = File(...), estate_id: int
     return _ingest(request, file, estate_id, block_id, observed_on or date.today(), palm_tag, notes, source, device_id, user, db)
 
 
+DEVICE_SOURCES = ("camera", "meta_glasses")
+
+
 def _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, source, device_id, user, db):
+    """Every analysis is tied to a saved estate, block and palm before any inference runs."""
     if source not in CAPTURE_SOURCES:
         raise HTTPException(422, f"source must be one of {', '.join(CAPTURE_SOURCES)}")
+    palm_tag, device_id = (palm_tag or "").strip(), (device_id or "").strip()
+    if not palm_tag:
+        raise HTTPException(422, "Palm ID (palm_tag) is required before analysis")
+    if source in DEVICE_SOURCES and not device_id:
+        raise HTTPException(422, "Device ID is required for camera and Meta glasses captures")
     st = request.app.state
     if st.detector is None or st.worker is None:
         raise HTTPException(503, "analysis service not available")
@@ -112,17 +121,15 @@ def _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, so
     except UploadError as e:
         raise HTTPException(422, str(e))
     m = Media(**meta); db.add(m); db.flush()
-    palm = None
-    if palm_tag.strip():
-        palm = db.scalar(select(Palm).where(Palm.block_id == blk.id, Palm.tag == palm_tag.strip()))
-        if palm is None:
-            palm = Palm(block_id=blk.id, tag=palm_tag.strip()); db.add(palm); db.flush()
-    o = Observation(estate_id=est.id, block_id=blk.id, palm_id=palm.id if palm else None, observed_on=observed_on,
+    palm = db.scalar(select(Palm).where(Palm.block_id == blk.id, Palm.tag == palm_tag))
+    if palm is None:
+        palm = Palm(block_id=blk.id, tag=palm_tag); db.add(palm); db.flush()
+    o = Observation(estate_id=est.id, block_id=blk.id, palm_id=palm.id, observed_on=observed_on,
                     media_id=m.id, user_id=user.id, data_class=est.data_class, notes=notes.strip(),
-                    source=source, device_id=device_id.strip())
+                    source=source, device_id=device_id)
     db.add(o); db.flush()
     audit(db, user, "upload", "f1_observation", o.id, media_sha256=m.sha256, kind=m.kind, source=source,
-          device_id=device_id.strip() or None)
+          palm_tag=palm_tag, device_id=device_id or None)
     db.commit()
     st.worker.submit(o.id)
     return {"id": o.id, "status": o.status}
@@ -305,18 +312,10 @@ def observation_sex(obs_id: int, request: Request, user=Depends(current_user), d
 
 
 @router.post("/sex-classify")
-def sex_classify(request: Request, file: UploadFile = File(...), user=Depends(current_user)):
-    """Beta: classify a close-up photo of ONE inflorescence. The photo is not saved."""
-    import cv2
-    import numpy as np
-    clf = _sex_clf(request)
-    raw = file.file.read(15 * 1024 * 1024 + 1)
-    if len(raw) > 15 * 1024 * 1024:
-        raise HTTPException(413, "photo larger than 15 MB")
-    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) if raw else None
-    if img is None:
-        raise HTTPException(400, "not a readable image (use JPG or PNG)")
-    return {**clf.classify(img), "model": clf.info["name"], "status": clf.info["status"]}
+def sex_classify(user=Depends(current_user)):
+    """Retired: one-off checks were never saved. Every analysis now goes through a capture with Estate, Block and
+    Palm ID (POST /observations), so its results are stored automatically."""
+    raise HTTPException(410, "One-off checks are retired - upload through New capture with a Palm ID so results are saved")
 
 
 @router.get("/detections/{det_id}/crop")

@@ -491,3 +491,5 @@ table.xm td { vertical-align: top; }
 .m2-nut-list { display: grid; gap: 6px; }
 .m2-nut-list > div { display: grid; grid-template-columns: minmax(130px, 1fr) auto 64px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .m2-nut-list > div .badge { justify-self: end; }
+.field-err { font-style: normal; font-size: 12px; color: var(--bad); }
+.field .input[aria-invalid="true"]:not(:focus) { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }

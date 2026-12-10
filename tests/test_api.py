@@ -234,13 +234,12 @@ def test_sex_classifier_endpoints(tmp_path):
         hdr = {"Authorization": f"Bearer {c.post('/api/auth/login', json={'username': 'admin1', 'password': PW}).json()['token']}"}
         # not loaded -> 503, never a made-up answer
         assert c.get("/api/feature1/sex-model", headers=hdr).status_code == 503
-        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")}).status_code == 503
+        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")}).status_code == 410
         app.state.sex_classifier = FakeSexClassifier()
         assert c.get("/api/feature1/sex-model").status_code == 401
         assert c.get("/api/feature1/sex-model", headers=hdr).json()["status"] == "beta"
-        r = c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")})
-        assert r.status_code == 200 and r.json()["sex"] == "female" and r.json()["model"] == "fake-sex-v0"
-        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", b"not an image", "image/jpeg")}).status_code == 400
+        # one-off unsaved checks are retired: analysis only runs on a saved capture with a Palm ID
+        assert c.post("/api/feature1/sex-classify", headers=hdr, files={"file": ("a.jpg", jpg_bytes(), "image/jpeg")}).status_code == 410
         est = c.post("/api/estates", json={"name": "Test Estate", "data_class": "test"}, headers=hdr).json()
         blk = c.post(f"/api/estates/{est['id']}/blocks", json={"code": "T01"}, headers=hdr).json()
         obs = upload(c, hdr, est, blk).json()

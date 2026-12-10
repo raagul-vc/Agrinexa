@@ -20,6 +20,7 @@ export default function Capture() {
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false); const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [touched, setTouched] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
@@ -44,14 +45,30 @@ export default function Capture() {
       return next.slice(0, MAX_FILES);
     });
     if (input.current) input.current.value = "";
+    setTouched(true);
   };
   const one = files.length === 1 ? files[0] : null;
-  const step = !blockId ? 1 : !files.length ? 2 : 3;
+  const today = new Date().toISOString().slice(0, 10);
+  const needDevice = source === "camera" || source === "meta_glasses";
+  const errs: Record<string, string> = {};
+  if (!estateId) errs.estate = "Choose an estate";
+  if (!blockId) errs.block = "Choose a block";
+  if (!palm.trim()) errs.palm = "Palm ID is required";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) errs.date = "Enter a valid date (not in the future)";
+  if (!source) errs.source = "Choose how it was captured";
+  if (needDevice && !device.trim()) errs.device = "Device ID is required for camera / Meta glasses";
+  if (!files.length) errs.files = "Add at least one photo or video";
+  const valid = Object.keys(errs).length === 0;
+  const show = (k: string) => (touched || k === "palm" && palm !== "" || k === "device" && device !== "") && errs[k]
+    ? <em className="field-err" data-testid={`err-${k}`}>{errs[k]}</em> : null;
+  const idsOk = !errs.estate && !errs.block && !errs.palm && !errs.date && !errs.source && !errs.device;
+  const step = !idsOk ? 1 : !files.length ? 2 : 3;
 
   if (!estates.length) return <Card><Empty title="No estates yet">An administrator needs to add an estate and its blocks first.</Empty></Card>;
 
   const submit = async () => {
-    if (!files.length || !blockId || !estateId) return;
+    setTouched(true);
+    if (!valid || !blockId || !estateId) { toast("Fill in all required fields (*) first", true); return; }
     setBusy(true);
     const ids: number[] = [];
     let failed = 0;
@@ -83,21 +100,21 @@ export default function Capture() {
       <div className="grid" style={{ gap: 18 }}>
         <Card title="Location">
           <div className="form-grid">
-            <label className="field"><span>Estate</span>
+            <label className="field"><span>Estate *</span>
               <select className="select" value={estateId ?? ""} onChange={(e) => setEstateId(Number(e.target.value))}>
                 {estates.map((e) => <option key={e.id} value={e.id}>{e.name}{e.data_class !== "real" ? ` (${e.data_class})` : ""}</option>)}
-              </select></label>
-            <label className="field"><span>Block</span>
+              </select>{show("estate")}</label>
+            <label className="field"><span>Block *</span>
               <select className="select" value={blockId} onChange={(e) => setBlockId(Number(e.target.value))} disabled={!estate?.blocks.length}>
                 {estate?.blocks.length ? estate.blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>) : <option value="">No blocks</option>}
-              </select></label>
-            <label className="field"><span>Palm tag (optional — leave blank for block sample)</span><input className="input" value={palm} onChange={(e) => setPalm(e.target.value)} maxLength={64} placeholder="e.g. R12-P07" /></label>
-            <label className="field"><span>Date</span><input className="input" type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} /></label>
-            <label className="field"><span>Captured with</span>
+              </select>{show("block")}</label>
+            <label className="field"><span>Palm ID / tag *</span><input className="input" value={palm} onChange={(e) => setPalm(e.target.value)} onBlur={() => setTouched(true)} maxLength={64} placeholder="e.g. R12-P07" required aria-invalid={!!errs.palm} data-testid="palm-tag" />{show("palm")}</label>
+            <label className="field"><span>Date *</span><input className="input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required aria-invalid={!!errs.date} data-testid="observed-on" />{show("date")}</label>
+            <label className="field"><span>Captured with *</span>
               <select className="select" value={source} onChange={(e) => setSource(e.target.value as CaptureSource)} data-testid="capture-source">
                 {Object.entries(SOURCE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select></label>
-            {source !== "upload" && <label className="field"><span>Device ID (optional)</span><input className="input" value={device} onChange={(e) => setDevice(e.target.value)} maxLength={64} placeholder={source === "meta_glasses" ? "e.g. glasses-07" : "e.g. cam-B12"} /></label>}
+              </select>{show("source")}</label>
+            {needDevice && <label className="field"><span>Device ID *</span><input className="input" value={device} onChange={(e) => setDevice(e.target.value)} onBlur={() => setTouched(true)} maxLength={64} placeholder={source === "meta_glasses" ? "e.g. glasses-07" : "e.g. cam-B12"} required aria-invalid={!!errs.device} data-testid="device-id" />{show("device")}</label>}
           </div>
         </Card>
         <Card title="Media">
@@ -132,11 +149,13 @@ export default function Capture() {
               </div>
             </div>
           )}
+          {show("files")}
           <input ref={input} type="file" accept=".jpg,.jpeg,.png,.mp4,.mov" multiple hidden onChange={(e) => pick(e.target.files)} data-testid="file-input" />
           <label className="field" style={{ marginTop: 16 }}><span>Notes</span>
             <textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Optional" /></label>
         </Card>
-        <div className="actions"><button className="btn primary lg" disabled={!files.length || !blockId || busy} onClick={submit} data-testid="upload-submit">
+        <div className="actions">{!valid && <span className="muted small" data-testid="required-hint">Fill in all fields marked * and add media to enable upload</span>}
+          <button className="btn primary lg" disabled={!valid || busy} onClick={submit} data-testid="upload-submit">
           {busy ? <Loader2 size={17} className="spin" /> : <UploadCloud size={17} />}
           {busy ? (progress && progress.total > 1 ? `Uploading ${progress.done} / ${progress.total}…` : "Uploading…") : files.length > 1 ? `Upload & analyse ${files.length} files` : "Upload & analyse"}</button></div>
       </div>

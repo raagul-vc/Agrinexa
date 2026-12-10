@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, CalendarDays, Clock, Flower2, Loader2, MapPin, RefreshCw, TriangleAlert, User } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, CheckCircle2, Clock, Flower2, Loader2, MapPin, RefreshCw, TriangleAlert, User } from "lucide-react";
 import { api, blobUrl, type Observation } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { AuthImg, Card, DataBadge, Empty, ErrorBox, PageHead, Spinner, StatusBadge, fmtDate, pct } from "../../ui";
@@ -73,8 +73,11 @@ export default function ObservationDetail() {
                 <span className="badge outline">Dead male {o.male_dead_count ?? 0}</span>
                 {o.sex_ratio_female_pct != null && <span className="badge brand">{o.sex_ratio_female_pct}% female</span>}
               </div>)}
-            {o.status === "done" && <div className="muted small" style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}>
-              <Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s</div>}
+            {o.status === "done" && <div style={{ marginTop: 14, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="badge good" data-testid="saved-badge"><CheckCircle2 size={13} /> Saved automatically</span>
+              <span className="muted small" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Clock size={13} />Analysed in {o.processing_seconds?.toFixed(1)} s</span></div>}
+            {o.status === "done" && <div className="muted small" style={{ marginTop: 6 }}>Capture, palm link and AI counts are stored – no save step needed. They already count in the Pollination dashboard, Block Solutions (M3) and Inspection priorities (M4).</div>}
+            {pending && <div className="muted small" style={{ marginTop: 10 }}>Results will be saved automatically when analysis finishes.</div>}
             {o.notes && <><div className="divider" /><div className="small"><b>Notes</b><div className="muted">{o.notes}</div></div></>}
           </section>
         </div>
