@@ -276,8 +276,31 @@ def test_export_blocks_csv(f2_env):
     c, _, hdr, est, _ = f2_env
     res = c.get(f"/api/feature2/export.csv?estate_id={est['id']}", headers=hdr["field1"])
     assert res.status_code == 200
-    assert "Block,Age_Years" in res.text
-    assert "BLK-01" in res.text
+    import csv as _csv, io as _io
+    rows = list(_csv.reader(_io.StringIO(res.text.lstrip("\ufeff"))))
+    assert rows[0][:3] == ["Estate", "Block", "Planted"] and "Leaf nutrients" in rows[0] and "Risk" in rows[0]
+    assert "DRIS" not in res.text and "Signal" not in rows[0]          # plain English only
+    blocks = c.get(f"/api/estates", headers=hdr["admin1"]).json()
+    codes = sorted(b["code"] for e in blocks if e["id"] == est["id"] for b in e["blocks"])
+    assert sorted(r[1] for r in rows[1:]) == codes                       # one row per block, every block
+
+
+def test_export_single_block_csv(f2_env):
+    c, _, hdr, est, blk = f2_env
+    res = c.get(f"/api/feature2/blocks/{blk['id']}/export.csv", headers=hdr["field1"])
+    assert res.status_code == 200, res.text
+    assert f'agrinexa_block_{blk["code"]}.csv' in res.headers["content-disposition"]
+    text = res.text.lstrip("\ufeff")
+    assert text.startswith(f"Block {blk['code']}")
+    for section in ("SUMMARY", "PROBLEMS FOUND", "MONTHLY HARVEST", "LEAF TESTS", "SOIL SAMPLES", "TREATMENTS",
+                    "POLLINATION PHOTOS"):
+        assert section in text
+    other = [b for e in c.get("/api/estates", headers=hdr["admin1"]).json() if e["id"] == est["id"] for b in e["blocks"]
+             if b["id"] != blk["id"]]
+    if other:
+        assert f"Block {other[0]['code']} -" not in text                  # only this block
+    assert c.get("/api/feature2/blocks/999999/export.csv", headers=hdr["field1"]).status_code == 404
+    assert c.get(f"/api/feature2/blocks/{blk['id']}/export.csv").status_code == 401
 
 
 def test_annual_cohort_analytics_and_soil_summary(f2_env):

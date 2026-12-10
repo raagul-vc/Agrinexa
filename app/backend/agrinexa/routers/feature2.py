@@ -152,35 +152,120 @@ def csv_template(kind: str, user=Depends(current_user)):
     )
 
 
-@router.get("/export.csv")
-def export_blocks_csv(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+NUT_NAME = {"N": "N", "P": "P", "K": "K", "Mg": "Mg", "Ca": "Ca", "B_ppm": "B"}
+STATUS_WORD = {"optimal": "OK", "low": "Low", "high": "High", "missing": "Not tested"}
+
+
+def _leaf_summary(leaf: dict | None) -> str:
+    """'OK' or e.g. 'Low: N, K; High: Ca' from the latest leaf test statuses."""
+    if not leaf or not leaf.get("statuses"):
+        return "No leaf test"
+    by = {}
+    for k, st in leaf["statuses"].items():
+        by.setdefault(st, []).append(NUT_NAME.get(k, k))
+    parts = [f"{STATUS_WORD.get(st, st)}: {', '.join(v)}" for st, v in sorted(by.items()) if st != "optimal"]
+    return "; ".join(parts) or "OK"
+
+
+def _soil_word(ph) -> str:
+    return "" if ph is None else ("Acidic" if ph < 4.5 else "Normal")
+
+
+def _csv_response(rows: list[list], filename: str) -> Response:
+    buf = io.StringIO()
+    csv.writer(buf).writerows(rows)
+    return Response(content="\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+def _analytics(db, estate_id, settings):
     try:
-        ov = f2.compute_estate_analytics(db, estate_id, request.app.state.settings)
+        return f2.compute_estate_analytics(db, estate_id, settings)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow([
-        "Estate", "Block", "Age_Years", "Yield_Unit", "Latest_Period", "Latest_Yield",
-        "Avg_Yield", "Vs_Peer_Pct", "Forecast_Target", "Forecast_Next",
-        "DRIS_Limiting", "DRIS_NBI", "Soil_pH", "F1_Flowers_Per_Capture",
-        "F1_Weevils_Per_Spikelet", "F1_Fruit_Set_Pct", "Treatments", "Verified_Feedback", "Signal",
-    ])
-    for b in ov["blocks"]:
-        w.writerow([
-            ov["estate"]["name"], b["code"], b["plant_age_years"], ov.get("yield_unit", "t/Ha"),
-            b["latest_year_month"], b["latest_yield_t_ha"], b["avg_12m_t_ha"], b["vs_peer_pct"],
-            b["forecast_target"], b["forecast_next_t_ha"],
-            b["leaf"]["most_limiting"] if b["leaf"] else "", b["leaf"]["dris_nbi"] if b["leaf"] else "",
-            b["soil_latest"]["ph_h2o"] if b.get("soil_latest") else "",
-            b["f1_pollination"]["f1_flowers_per_capture"], b["f1_pollination"]["weevils_per_spikelet"],
-            b["f1_pollination"]["fruit_set_pct"], b["treatments_count"], b["verified_feedback_count"], b["signal_label"],
-        ])
-    return Response(
-        content="\ufeff" + buf.getvalue(),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="agrinexa_module2_estate_{estate_id}.csv"'},
-    )
+
+
+@router.get("/export.csv")
+def export_blocks_csv(request: Request, estate_id: int = Query(...), user=Depends(current_user), db=Depends(get_db)):
+    """Estate overview: one short plain-English row per block."""
+    from .. import solutions_service as sol
+    settings = request.app.state.settings
+    ov = _analytics(db, estate_id, settings)
+    risk = {b["block_id"]: b for b in sol.compute_solutions(db, estate_id, settings, analytics=ov)["blocks"]}
+    unit = ov.get("yield_unit", "t/Ha")
+    out = [["Estate", "Block", "Planted", "Age (years)", "Area (ha)", "Latest harvest month", f"Latest harvest ({unit})",
+            f"12-month average ({unit})", "Vs similar-age blocks (%)", f"Expected next ({unit})", "Leaf test date",
+            "Leaf nutrients", "Soil pH", "Soil", "Female flowers (%)", "Photos analysed", "Last photo", "Fruit set (%)",
+            "Treatments logged", "Risk", "Main issue"]]
+    for b in sorted(ov["blocks"], key=lambda x: (len(x["code"]), x["code"])):
+        f1 = b.get("f1_pollination") or {}
+        leaf = b.get("leaf") or None
+        ph = (b.get("soil_latest") or {}).get("ph_h2o")
+        r = risk.get(b["block_id"], {})
+        out.append([ov["estate"]["name"], b["code"], b.get("planting_year"), b["plant_age_years"], b.get("area_ha"),
+                    b["latest_year_month"], b["latest_yield_t_ha"], b["avg_12m_t_ha"], b["vs_peer_pct"],
+                    b["forecast_next_t_ha"], (leaf or {}).get("sampled_on", ""), _leaf_summary(leaf), ph, _soil_word(ph),
+                    r.get("female_pct"), f1.get("f1_captures", 0), f1.get("last_capture") or "", f1.get("fruit_set_pct"),
+                    b["treatments_count"], (r.get("severity") or "").upper(), r.get("primary_issue", "")])
+    return _csv_response(out, f"agrinexa_field_overview_estate_{estate_id}.csv")
+
+
+@router.get("/blocks/{block_id}/export.csv")
+def export_block_csv(block_id: int, request: Request, user=Depends(current_user), db=Depends(get_db)):
+    """Everything recorded for ONE block, in labelled sections (opens in Excel)."""
+    from .. import solutions_service as sol
+    from ..models import Observation
+    det = block_detail(block_id, request, user, db)
+    blk = det["block"]
+    settings = request.app.state.settings
+    ov = _analytics(db, blk["estate_id"], settings)
+    row = next((b for b in ov["blocks"] if b["block_id"] == block_id), {})
+    r = next((b for b in sol.compute_solutions(db, blk["estate_id"], settings, analytics=ov)["blocks"]
+              if b["block_id"] == block_id), {})
+    leaf = row.get("leaf") or None
+    ph = (row.get("soil_latest") or {}).get("ph_h2o")
+    unit = ov.get("yield_unit", "t/Ha")
+    out: list[list] = [[f"Block {blk['code']} - {ov['estate']['name']}"], []]
+    out += [["SUMMARY"], ["Planted", blk["planting_year"]], ["Age (years)", row.get("plant_age_years")],
+            ["Area (ha)", blk["area_ha"]], [f"Latest harvest ({unit})", row.get("latest_yield_t_ha"), row.get("latest_year_month")],
+            [f"12-month average ({unit})", row.get("avg_12m_t_ha")], ["Vs similar-age blocks (%)", row.get("vs_peer_pct")],
+            [f"Expected next ({unit})", row.get("forecast_next_t_ha"), row.get("forecast_target")],
+            ["Leaf nutrients", _leaf_summary(leaf)], ["Soil pH", ph, _soil_word(ph)],
+            ["Female flowers (%)", r.get("female_pct")], ["Risk", (r.get("severity") or "").upper()],
+            ["Main issue", r.get("primary_issue", "")], []]
+    out += [["PROBLEMS FOUND (Block Solutions)"], ["Problem", "Source"]]
+    out += [[d["label"], d["source"]] for d in r.get("deficits", [])] or [["None"]]
+    out += [[], ["RECOMMENDED SOLUTIONS"], ["Team", "Solution", "What to do"]]
+    out += [[s["team_label"], s["title"], " ".join(s["steps"])] for s in r.get("solutions", [])] or [["None"]]
+    out += [[], ["MONTHLY HARVEST"], ["Month", f"Harvest ({unit})", "Palm age", "Source"]]
+    out += [[y["ym"], y["yield_t_ha"], y["plant_age_years"], y["data_source"]] for y in det["yields"]] or [["No records"]]
+    if det["cohort_annual"]:
+        out += [[], ["YEARLY HARVEST"], ["Year", "Harvest (t/Ha/yr)", "Bunches per palm", "Bunch weight (kg)", "Fertiliser (kg/palm)"]]
+        out += [[a["year"], a["yield_t_ha"], a["bunch_no_per_palm"], a["abw_kg"], a["fert_kg_per_palm"]] for a in det["cohort_annual"]]
+    st = (leaf or {}).get("statuses") or {}
+    word = lambda k: STATUS_WORD.get(st.get(k), "")  # noqa: E731 - status of the latest test only
+    out += [[], ["LEAF TESTS (status shown for the latest test)"], ["Date", "N %", "P %", "K %", "Mg %", "Ca %", "B ppm"]]
+    for i, ls in enumerate(det["leaf_samples"]):
+        out.append([ls["sampled_on"], ls["n_pct"], ls["p_pct"], ls["k_pct"], ls["mg_pct"], ls["ca_pct"], ls["b_ppm"]])
+        if i == 0 and st:
+            out.append(["status", word("N"), word("P"), word("K"), word("Mg"), word("Ca"), word("B_ppm")])
+    if not det["leaf_samples"]:
+        out.append(["No leaf test"])
+    out += [[], ["SOIL SAMPLES"], ["Date", "pH", "Soil", "Organic C %", "Available P ppm", "Exch. K", "CEC", "Base sat. %"]]
+    out += [[s["sampled_on"], s["ph_h2o"], _soil_word(s["ph_h2o"]), s["c_org_pct"], s["p_avail_ppm"], s["k_exch"], s["cec"],
+             s["base_sat_pct"]] for s in det["soil_samples"]] or [["No soil sample"]]
+    out += [[], ["TREATMENTS"], ["Date", "Type", "Product", "Nutrient", "Dose (kg/palm)", "Area (ha)", "Notes"]]
+    out += [[t["applied_on"], t["category"], t["product_name"], t["nutrient_focus"], t["dose_kg_per_palm"], t["area_treated_ha"],
+             t["notes"]] for t in det["treatments"]] or [["None logged"]]
+    out += [[], ["FIELD OUTCOME FEEDBACK"], ["Date", "Issue", "Action", "Outcome", "Helpful", "Notes"]]
+    out += [[f["observed_on"], f["issue_category"], f["action_taken"], f["outcome_status"], f["recommendation_helpful"], f["notes"]]
+            for f in det["feedback"]] or [["None"]]
+    obs = db.scalars(select(Observation).where(Observation.block_id == block_id, Observation.status == "done")
+                     .order_by(Observation.observed_on.desc(), Observation.id.desc())).all()
+    out += [[], ["POLLINATION PHOTOS (Module 1)"], ["Date", "Palm", "Captured with", "Flowers", "Female", "Male", "Dead male"]]
+    out += [[o.observed_on.isoformat(), o.palm.tag if o.palm else "", o.source or "upload", o.flower_count, o.female_count,
+             o.male_count, o.male_dead_count] for o in obs] or [["No photos"]]
+    return _csv_response(out, f"agrinexa_block_{blk['code']}.csv")
 
 
 @router.get("/blocks/{block_id}")

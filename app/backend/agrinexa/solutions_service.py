@@ -240,7 +240,7 @@ def primary_issue(deficits: list[dict]) -> str:
     return next(d["label"] for d in deficits if d["code"] != "no_recent_capture")
 
 
-def compute_solutions(db, estate_id: int, settings) -> dict:
+def compute_solutions(db, estate_id: int, settings, analytics: dict | None = None) -> dict:
     from .models_f4 import FieldReport
     from . import weather
     est = db.get(Estate, estate_id)
@@ -248,7 +248,7 @@ def compute_solutions(db, estate_id: int, settings) -> dict:
         raise LookupError("estate not found")
     error = None
     try:
-        a = f2.compute_estate_analytics(db, estate_id, settings)
+        a = analytics if analytics is not None else f2.compute_estate_analytics(db, estate_id, settings)
         rows = a["blocks"]
     except Exception as e:  # noqa: BLE001 - no yield/leaf data still allows Module 1 rules
         error, a = str(e), {"monthly_series": []}

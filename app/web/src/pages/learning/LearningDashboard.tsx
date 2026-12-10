@@ -108,8 +108,9 @@ export default function LearningDashboard() {
         sub={<>{estate?.name ?? "Select an estate"} {estate && <DataBadge c={estate.data_class} />} · Rainfall, soil health, leaf nutrients, and monthly harvest by block</>}
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {estateId && <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_field_conditions_estate_${estateId}.csv`)}>
-              <Download size={14} />Export CSV</button>}
+            {estateId && <button className="btn sm" onClick={() => download(`/api/feature2/export.csv?estate_id=${estateId}`, `agrinexa_field_overview_estate_${estateId}.csv`)}
+              title="One short row per block: harvest, leaf nutrients, soil, flowers and risk" data-testid="export-overview">
+              <Download size={14} />Export all blocks (CSV)</button>}
             {allowed.length > 0 && (estate?.blocks.length ?? 0) > 0 && (
               <button className="btn primary sm" onClick={() => setEntry({ k: allowed[0].k })} data-testid="update-field-data"><Plus size={14} />Update field data</button>)}
           </div>
@@ -385,6 +386,10 @@ function BlockDetail({ row, det, unit, estateId, canLeaf, onLeaf, onClose }: {
           <button className="btn sm primary" onClick={() => navigate(`/simulator?block_id=${id}`)}><Lightbulb size={14} />Block Solutions (M3)</button>
           <button className="btn sm" onClick={() => navigate(`/inspection?block_id=${id}&tab=queue`)}><ScanSearch size={14} />Flag for Inspection (M4)</button>
           {estateId && <Link className="btn sm ghost" to={`/pollination/observations?estate_id=${estateId}&block=${id}`}><Images size={14} />Photos (M1)</Link>}
+          {id && <button className="btn sm ghost" style={{ marginLeft: "auto" }} data-testid="export-block"
+            title="Everything for this block: harvest history, leaf tests, soil, treatments, photos and solutions"
+            onClick={() => download(`/api/feature2/blocks/${id}/export.csv`, `agrinexa_block_${row?.code ?? det?.block?.code ?? id}.csv`)}>
+            <Download size={14} />Download Block {row?.code ?? det?.block?.code ?? ""} (CSV)</button>}
         </div>
         <div className="small muted">Planted <b>{det?.block?.planting_year ?? row?.planting_year ?? "–"}</b> · Age <b>{row?.plant_age_years != null ? `${row.plant_age_years} years` : "–"}</b> · Area <b>{det?.block?.area_ha ?? row?.area_ha ?? "–"} Ha</b></div>
 
