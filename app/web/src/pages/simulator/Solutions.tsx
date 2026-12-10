@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronRight, ClipboardPlus, Droplets, Flower2, Info, Le
 import { api, TEAM_LABEL, TEAM_SHORT, type Team } from "../../api";
 import { useAuth, useLoad, useToast } from "../../state";
 import { Card, Empty, ErrorBox, Modal, Spinner, fmt } from "../../ui";
+import { AskForm, ConsultStatus, ReplyForm, type Consultation } from "../expert/Consult";
 import { WorkerPicker } from "../../WorkerPicker";
 
 type Group = "pollination" | "nutrition" | "water" | "health";
@@ -12,10 +13,12 @@ interface Item { nutrient: string; name: string; product: string; dose_kg_per_pa
 interface Solution {
   code: string; team: Team; team_label: string; title: string; module: string; detail: string; steps: string[];
   deficit_codes: string[]; executed_as?: string; nutrient_focus?: string; items?: Item[]; dose_is_indicative?: boolean;
+  rounds?: string;
 }
 interface BlockSol {
   block_id: number; code: string; deficits: Deficit[]; solutions: Solution[]; groups: Group[];
   severity: Severity; primary_issue: string; latest_yield_t_ha: number | null; vs_peer_pct: number | null; plant_age_years: number | null;
+  female_pct?: number | null;
 }
 interface SolRes {
   estate: { id: number; name: string; data_class: string }; rules: Record<string, number>;
@@ -38,6 +41,9 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
   const [q, setQ] = useState("");
   const [sev, setSev] = useState<Severity | "all">("all");
   const [open, setOpen] = useState<number | null>(null);
+  const [consults, setConsults] = useState<Consultation[]>([]);
+  const loadConsults = () => api<Consultation[]>(`/api/feature3/consultations?estate_id=${estateId}`).then(setConsults).catch(() => setConsults([]));
+  useEffect(() => { loadConsults(); }, [estateId]); // eslint-disable-line
   useEffect(() => { if (focusBlock && data?.blocks.some((b) => b.block_id === focusBlock)) setOpen(focusBlock); }, [focusBlock, data]);
   const all = useMemo(() => [...(data?.blocks ?? [])].sort(natural), [data]);
   if (error) return <ErrorBox msg={error} />;
@@ -62,7 +68,7 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
           </div>
         </div>
         <details className="sol-rules"><summary><Info size={14} />How blocks are rated</summary><div>
-          <b>High</b>: low fruit set (&lt; {r.fruit_set_low_pct}%), few male flowers (female &gt; {r.female_ratio_high_pct}%), harvest yield &lt; {r.below_peer_pct}% vs age peers,lt; {r.below_peer_pct}% vs similar-age blocks,
+          <b>High</b>: low fruit set (&lt; {r.fruit_set_low_pct}%), few male flowers (female &gt; {r.female_ratio_high_pct}%), harvest &lt; {r.below_peer_pct}% vs similar-age blocks,
           a strong nutrient imbalance in the leaf test, an open pest / disease report, or 3+ active deficits. <b>Medium</b>: 1–2 active deficits. <b>Low</b>: none, or only a stale capture.
           Other rules: female ratio &lt; {r.female_ratio_low_pct}%, rain &lt; {r.rain_low_mm_month} or &gt; {r.rain_high_mm_month} mm/month (with humidity ≥ {r.rh_high_pct}%),
           soil pH &lt; {r.soil_ph_low}, low leaf nutrients. Fertiliser doses are indicative; the agronomist confirms them.
@@ -81,18 +87,24 @@ export default function Solutions({ estateId, focusBlock }: { estateId: number; 
           {list.map((b) => (
             <button key={b.block_id} type="button" className={`sol-tile sev-${b.severity}`} onClick={() => setOpen(b.block_id)} data-testid="solution-block" title={b.primary_issue}>
               <div className="top"><b>Block {b.code}</b><span className={`sev ${b.severity}`}>{SEV_LABEL[b.severity]}</span></div>
-              <div className="foot"><em>Open solutions <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em></div>
+              <div className="foot"><em>Open solutions <ChevronRight size={12} style={{ verticalAlign: -2 }} /></em>
+                {(() => { const c = consults.find((x) => x.block_id === b.block_id); return c ? <span className={`ask ${c.status}`} data-testid="tile-consult">{c.status === "pending" ? "· Asked agronomist" : "· Agronomist replied"}</span> : null; })()}</div>
             </button>))}
         </div>}
-      {current && <BlockDetail estateId={estateId} b={current} onClose={() => setOpen(null)} />}
+      {current && <BlockDetail estateId={estateId} b={current} consults={consults.filter((c) => c.block_id === current.block_id)} onChanged={loadConsults} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function BlockDetail({ estateId, b, onClose }: { estateId: number; b: BlockSol; onClose(): void }) {
+const SOL_ORDER: Record<string, number> = { assisted_pollination: 0, fertiliser: 1, moisture_conservation: 2, crop_health: 3, capture_inspection: 4 };
+
+function BlockDetail({ estateId, b, consults, onChanged, onClose }: { estateId: number; b: BlockSol; consults: Consultation[]; onChanged(): void; onClose(): void }) {
   const { can } = useAuth();
   const [assign, setAssign] = useState<Solution | null>(null);
   const manager = can("admin", "manager");
+  const expert = can("agronomist", "admin");
+  const sols = [...b.solutions].sort((x, y) => (SOL_ORDER[x.code] ?? 9) - (SOL_ORDER[y.code] ?? 9));
+  const general = consults.filter((c) => !b.solutions.some((s) => s.code === c.solution_code));
   if (assign) return <AssignModal estateId={estateId} b={b} s={assign} onClose={() => setAssign(null)} />;
   return (
     <Modal title={`Block ${b.code} · Solutions`} onClose={onClose} wide>
@@ -102,6 +114,7 @@ function BlockDetail({ estateId, b, onClose }: { estateId: number; b: BlockSol; 
           <span>Latest yield<b>{b.latest_yield_t_ha == null ? "–" : `${fmt(b.latest_yield_t_ha, 2)} t/Ha`}</b></span>
           <span>vs Peer<b>{peer(b.vs_peer_pct)}</b></span>
           <span>Palm age<b>{b.plant_age_years == null ? "–" : `${fmt(b.plant_age_years, 0)} yrs`}</b></span>
+          <span>Female flowers<b>{b.female_pct == null ? "–" : `${fmt(b.female_pct, 0)}%`}</b></span>
         </div>
         <div>
           <div className="small muted" style={{ marginBottom: 6 }}>Problems found</div>
@@ -109,16 +122,27 @@ function BlockDetail({ estateId, b, onClose }: { estateId: number; b: BlockSol; 
             {b.deficits.map((d) => <span key={d.code} className={`badge ${GROUP_TONE[d.group] ?? ""}`} title={`${d.group_label} · ${d.source}`}><b style={{ marginRight: 4 }}>{GROUP_SHORT[d.group]}</b>{d.label}</span>)}
           </div> : <span className="badge good">No active deficit – keep the routine round</span>}
         </div>
-        {b.solutions.map((s) => { const I = TEAM_ICON[s.team] ?? Lightbulb; return (
-          <div key={s.team} style={{ display: "grid", gap: 6, borderTop: "1px solid var(--line)", paddingTop: 10 }} data-testid="team-solution">
+        {sols.map((s) => { const I = TEAM_ICON[s.team] ?? Lightbulb; const poll = s.code === "assisted_pollination";
+          const mine = consults.filter((c) => c.solution_code === s.code); const pending = mine.some((c) => c.status === "pending"); return (
+          <div key={s.team} className={poll ? "sol-poll" : undefined} style={{ display: "grid", gap: 6, borderTop: poll ? undefined : "1px solid var(--line)", paddingTop: 10 }} data-testid={poll ? "pollination-plan" : "team-solution"}>
             <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><I size={16} /><b>{s.title}</b>
+              {poll && <span className="badge info">Pollen spray · {s.rounds ?? "2-4"} rounds</span>}
               <span className="badge outline">{s.team_label}</span></span>
+            {poll && <div className="small">Few male flowers or low fruit set in this block: the AI recommends assisted pollination with a pollen + talc spray on receptive female flowers.</div>}
             {s.items?.length ? <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>
               {s.items.map((it) => <li key={it.nutrient}><b>{it.name}</b>: {it.product}, {it.dose_kg_per_palm_range} kg/palm{it.nutrient === "pH" ? "" : "/yr"} – {it.how}</li>)}</ul>
               : <ul className="small muted" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>{s.steps.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-            {manager && <div><button className="btn sm primary" onClick={() => setAssign(s)} data-testid="assign-solution">
-              <ClipboardPlus size={14} />Assign {TEAM_SHORT[s.team]} team (M4)</button></div>}
+            {mine.map((c) => <div key={c.id} style={{ display: "grid", gap: 6 }}><ConsultStatus c={c} compact />
+              {expert && c.status === "pending" && <ReplyForm c={c} onDone={onChanged} />}</div>)}
+            {manager && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+              <button className="btn sm primary" onClick={() => setAssign(s)} data-testid="assign-solution">
+                <ClipboardPlus size={14} />Assign {TEAM_SHORT[s.team]} team (M4)</button>
+              {!pending && <AskForm estateId={estateId} blockId={b.block_id} code={s.code} title={s.title} onDone={onChanged} />}</div>}
           </div>); })}
+        {general.map((c) => <div key={c.id} style={{ display: "grid", gap: 6 }}><ConsultStatus c={c} />
+          {expert && c.status === "pending" && <ReplyForm c={c} onDone={onChanged} />}</div>)}
+        {manager && !b.solutions.length && !general.some((c) => c.status === "pending") &&
+          <AskForm estateId={estateId} blockId={b.block_id} code="" title="Block plan" onDone={onChanged} />}
       </div>
     </Modal>
   );

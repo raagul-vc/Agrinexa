@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Brain, Building2, Camera, ChevronDown, ClipboardCheck, ClipboardList, FileText, FlaskConical, Flower2,
-  Home, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Users,
+  Home, Inbox, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Target, Users,
 } from "lucide-react";
 import { roleLabel } from "./api";
 import { ENABLE_MODULE_5 } from "./features";
 import { useAuth, useEstate } from "./state";
-import { initials } from "./ui";
+import { estateLabel, initials } from "./ui";
 
 const ALL_MODULES = [
   { n: 1, key: "pollination", name: "Field Vision", icon: Flower2, live: true,
@@ -80,7 +80,7 @@ export default function Shell() {
             <label className="estate-pill" title="Estate shown on this page">
               <MapPin size={15} />
               <select value={estateId ?? ""} onChange={(e) => setEstateId(Number(e.target.value))} aria-label="Select estate">
-                {estates.map((e) => <option key={e.id} value={e.id}>{e.name}{e.data_class !== "real" ? ` (${e.data_class})` : ""}</option>)}
+                {estates.map((e) => <option key={e.id} value={e.id}>{estateLabel(e)}</option>)}
               </select>
             </label>
           )}
@@ -94,6 +94,7 @@ export default function Shell() {
                   <span><b>{m.name}</b><span>{m.desc}</span></span>
                 </Link>))}
               <div className="dd-sep" />
+              {!can("admin") && <Link to="/overview" className="dd-item" onClick={close}><span className="ic"><Home size={17} /></span><span><b>Estate overview</b><span>All four modules at a glance</span></span></Link>}
               <Link to="/modules" className="dd-item" onClick={close}><span className="ic"><LayoutGrid size={17} /></span><span><b>All modules</b><span>{PLANNED_MODULES.length ? `${PLANNED_MODULES.length} modules planned` : `${LIVE_MODULES.length} modules live`}</span></span></Link>
             </>}
           </Menu>}
@@ -119,7 +120,9 @@ export default function Shell() {
         )}
         {!settings && !worker && (
           <nav className="topnav-row r2" aria-label="Primary navigation">
-            <Tab to="/" end icon={<Home size={15} />}>Overview</Tab>
+            {user?.role === "agronomist" ? <Tab to="/expert" icon={<Inbox size={15} />}>Expert inbox</Tab>
+              : user?.role === "manager" ? <Tab to="/priorities" icon={<Target size={15} />}>Priorities</Tab>
+              : <Tab to="/" end icon={<Home size={15} />}>Overview</Tab>}
             {inPollination && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><Flower2 size={15} />Field Vision</span>
               <Tab to="/pollination" end icon={<LayoutDashboard size={15} />}>Dashboard</Tab>

@@ -3,14 +3,31 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Camera, FileVideo, ImagePlus, Loader2, Plus, Trash2, UploadCloud, X } from "lucide-react";
 import { SOURCE_LABEL, api, type CaptureSource } from "../../api";
 import { useEstate, useToast } from "../../state";
-import { Card, Empty, PageHead } from "../../ui";
+import { Card, Empty, PageHead, estateLabel } from "../../ui";
+import BatchCapture from "./BatchCapture";
 
 const MAX_MB = 200;
 const MAX_FILES = 30;
 const isVid = (f: File) => /\.(mp4|mov)$/i.test(f.name);
 const mb = (f: File) => `${(f.size / 1048576).toFixed(1)} MB`;
 
+/** New capture: one palm at a time, or a smart batch that routes every file to its block + palm automatically. */
 export default function Capture() {
+  const [sp, setSp] = useSearchParams();
+  const batch = sp.get("mode") === "batch";
+  const set = (b: boolean) => { const n = new URLSearchParams(sp); if (b) n.set("mode", "batch"); else n.delete("mode"); setSp(n, { replace: true }); };
+  return (
+    <div className="grid" style={{ gap: 20, maxWidth: batch ? 1100 : 860 }}>
+      <PageHead eyebrow={<><Camera size={14} />Pollination</>} title="New capture"
+        actions={<div className="seg" role="tablist" data-testid="capture-mode">
+          <button type="button" className={batch ? "" : "on"} onClick={() => set(false)} data-testid="mode-single">One palm</button>
+          <button type="button" className={batch ? "on" : ""} onClick={() => set(true)} data-testid="mode-batch">Smart batch (glasses / camera)</button></div>} />
+      {batch ? <BatchCapture /> : <SingleCapture />}
+    </div>
+  );
+}
+
+function SingleCapture() {
   const { estates, estate, estateId, setEstateId } = useEstate();
   const toast = useToast(); const nav = useNavigate();
   const [blockId, setBlockId] = useState<number | "">("");
@@ -90,8 +107,7 @@ export default function Capture() {
   };
 
   return (
-    <div className="grid" style={{ gap: 20, maxWidth: 860 }}>
-      <PageHead eyebrow={<><Camera size={14} />Pollination</>} title="New capture" />
+    <div className="grid" style={{ gap: 20 }}>
       <div className="steps">
         <div className={`step ${step >= 1 ? "on" : ""}`}><i>1</i>Location</div>
         <div className={`step ${step >= 2 ? "on" : ""}`}><i>2</i>Photos or videos</div>
@@ -102,7 +118,7 @@ export default function Capture() {
           <div className="form-grid">
             <label className="field"><span>Estate *</span>
               <select className="select" value={estateId ?? ""} onChange={(e) => setEstateId(Number(e.target.value))}>
-                {estates.map((e) => <option key={e.id} value={e.id}>{e.name}{e.data_class !== "real" ? ` (${e.data_class})` : ""}</option>)}
+                {estates.map((e) => <option key={e.id} value={e.id}>{estateLabel(e)}</option>)}
               </select>{show("estate")}</label>
             <label className="field"><span>Block *</span>
               <select className="select" value={blockId} onChange={(e) => setBlockId(Number(e.target.value))} disabled={!estate?.blocks.length}>

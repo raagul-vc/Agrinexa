@@ -71,7 +71,7 @@ export default function Home() {
     },
     ...(!ENABLE_MODULE_5 ? [] : [{
       key: "network", n: 5, name: "Plantation Network", icon: Network, to: "/network",
-      does: "Compares real estates without mixing units or demo data, learns one monthly Ridge across estates from aggregates only (FedRidge), and packages models for field devices.",
+      does: "Compares real estates without mixing units or sample data, learns one monthly Ridge across estates from aggregates only (FedRidge), and packages models for field devices.",
       facts: m5.data ? [
         `${fmt(m5.data.real.length)} real estates`,
         `${fmt(m5.data.pooling.compatible.length)} pool-ready (monthly schema)`,

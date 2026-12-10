@@ -26,6 +26,8 @@ import Report from "./pages/pollination/Report";
 import Estates from "./pages/settings/Estates";
 import Users from "./pages/settings/Users";
 import MyTasks from "./pages/MyTasks";
+import ExpertInbox from "./pages/expert/ExpertInbox";
+import ManagerPriorities from "./pages/ManagerPriorities";
 import { ENABLE_MODULE_5 } from "./features";
 import type { Role } from "./api";
 
@@ -39,10 +41,14 @@ function Guard({ children, roles }: { children: React.ReactNode; roles?: Role[] 
 
 const MGR: Role[] = ["admin", "manager", "agronomist"];
 
-/** Workers land on their task list; managers and admins on the overview. */
+/** Each role lands on its own actionable view: worker -> My tasks, agronomist -> Expert Inbox,
+ *  manager -> Priorities, admin -> the full overview. Every module stays reachable from the Modules menu. */
 function HomeOrTasks() {
   const { user } = useAuth();
-  return user?.role === "worker" ? <Navigate to="/tasks" replace /> : <Home />;
+  if (user?.role === "worker") return <Navigate to="/tasks" replace />;
+  if (user?.role === "agronomist") return <Navigate to="/expert" replace />;
+  if (user?.role === "manager") return <Navigate to="/priorities" replace />;
+  return <Home />;
 }
 
 function App() {
@@ -52,6 +58,9 @@ function App() {
       <Route element={<Guard><EstateProvider><Shell /></EstateProvider></Guard>}>
         <Route index element={<HomeOrTasks />} />
         <Route path="tasks" element={<MyTasks />} />
+        <Route path="expert" element={<Guard roles={["agronomist", "admin"]}><ExpertInbox /></Guard>} />
+        <Route path="priorities" element={<Guard roles={["manager", "admin"]}><ManagerPriorities /></Guard>} />
+        <Route path="overview" element={<Guard roles={MGR}><Home /></Guard>} />
         <Route path="map" element={<Guard roles={MGR}><EstateMap /></Guard>} />
         <Route path="modules" element={<Guard roles={MGR}><Overview /></Guard>} />
         <Route path="pollination" element={<Guard roles={MGR}><Dashboard /></Guard>} />

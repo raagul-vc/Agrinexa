@@ -21,3 +21,26 @@ class ScenarioRun(Base):
     summary: Mapped[dict] = mapped_column(JSON, default=dict)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+CONSULT_STATUS = ("pending", "answered")
+CONSULT_DECISIONS = ("confirmed", "adjusted")
+
+
+class Consultation(Base):
+    """'Ask Agronomist': a manager's question about a Block Solutions recommendation and the agronomist's reply."""
+    __tablename__ = "m3_consultations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    estate_id: Mapped[int] = mapped_column(ForeignKey("estates.id", ondelete="CASCADE"), index=True)
+    block_id: Mapped[int] = mapped_column(ForeignKey("blocks.id", ondelete="CASCADE"), index=True)
+    solution_code: Mapped[str] = mapped_column(String(40), default="")
+    solution_title: Mapped[str] = mapped_column(String(200), default="")
+    question: Mapped[str] = mapped_column(String(2000), default="")
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    asked_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    asked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    reply: Mapped[str] = mapped_column(String(2000), default="")
+    decision: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    answered_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

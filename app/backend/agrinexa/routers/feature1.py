@@ -1,6 +1,7 @@
 """Feature 1 - Pollination Intelligence (prototype scope: inflorescence detection & counting + expert review)."""
-import csv, io
-from datetime import date
+import csv, io, json, re, zipfile
+from datetime import date, datetime
+from pathlib import Path, PurePosixPath
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -120,6 +121,14 @@ def _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, so
                            st.settings.max_upload_mb * 1024 * 1024, st.settings.max_video_seconds)
     except UploadError as e:
         raise HTTPException(422, str(e))
+    o = _store_observation(db, user, est, blk, meta, palm_tag, observed_on, notes, source, device_id)
+    db.commit()
+    st.worker.submit(o.id)
+    return {"id": o.id, "status": o.status}
+
+
+def _store_observation(db, user, est, blk, meta, palm_tag, observed_on, notes, source, device_id, extra_audit=None):
+    """Media row + palm link + queued observation + audit (caller commits and submits to the worker)."""
     m = Media(**meta); db.add(m); db.flush()
     palm = db.scalar(select(Palm).where(Palm.block_id == blk.id, Palm.tag == palm_tag))
     if palm is None:
@@ -129,10 +138,189 @@ def _ingest(request, file, estate_id, block_id, observed_on, palm_tag, notes, so
                     source=source, device_id=device_id)
     db.add(o); db.flush()
     audit(db, user, "upload", "f1_observation", o.id, media_sha256=m.sha256, kind=m.kind, source=source,
-          palm_tag=palm_tag, device_id=device_id or None)
+          palm_tag=palm_tag, device_id=device_id or None, **(extra_audit or {}))
+    return o
+
+
+# ---------- smart batch auto-route (Meta glasses / field camera bundles) ----------
+MEDIA_EXT = (".jpg", ".jpeg", ".png", ".mp4", ".mov")
+MAX_BATCH_FILES = 200
+_BLOCK_RE = re.compile(r"(?<![A-Za-z0-9])B[-_ ]?0*(\d{1,3})(?!\d)", re.I)
+_PALM_RE = re.compile(r"(?<![A-Za-z0-9])(?:(R)[-_ ]?0*(\d{1,3})[-_ ]?)?P[-_ ]?0*(\d{1,4})(?![0-9])", re.I)
+_DEVICE_RE = re.compile(r"(?<![A-Za-z0-9])((?:meta[-_]?)?glasses|cam(?:era)?|gopro|dev(?:ice)?)[-_ ]?(\d{1,4}|[A-Za-z]\d{1,3})(?![A-Za-z0-9])", re.I)
+
+
+def parse_route(name: str) -> dict:
+    """Block code / palm tag / device id from a file name and its folders.
+
+    Examples: 'B001_R12-P07.jpg' -> B001, R12-P07;  'B005/P14.jpg' -> B005, P14;
+    'B012-R03-P02_glasses07.jpg' -> B012, R03-P02, glasses07. The file name wins over folder names."""
+    parts = [p for p in PurePosixPath(name.replace("\\", "/")).parts if p not in ("", "/")]
+    if not parts:
+        return {"block_code": None, "palm_tag": None, "device_id": None}
+    stem = Path(parts[-1]).stem
+    segs = [stem] + list(reversed(parts[:-1]))      # file name first, then the closest folder outwards
+    block = palm = device = None
+    for seg in segs:
+        if device is None and (m := _DEVICE_RE.search(seg)):
+            device = (m.group(1) + m.group(2)).lower().replace("_", "").replace("-", "")
+            seg = seg[:m.start()] + " " + seg[m.end():]
+        if block is None and (m := _BLOCK_RE.search(seg)):
+            block = f"B{int(m.group(1)):03d}"
+            seg = seg[:m.start()] + " " + seg[m.end():]
+        if palm is None and (m := _PALM_RE.search(seg)):
+            palm = (f"R{int(m.group(2)):02d}-" if m.group(1) else "") + f"P{int(m.group(3)):02d}"
+    return {"block_code": block, "palm_tag": palm, "device_id": device}
+
+
+def _exif_date(path) -> date | None:
+    """DateTimeOriginal from a photo's EXIF, if present."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            ex = im.getexif()
+            raw = ex.get_ifd(0x8769).get(0x9003) or ex.get(0x0132)
+        return datetime.strptime(str(raw)[:19], "%Y:%m:%d %H:%M:%S").date() if raw else None
+    except Exception:  # noqa: BLE001 - EXIF is optional
+        return None
+
+
+def _route_files(est_blocks: dict, names: list[str], overrides: dict, source: str, default_device: str) -> list[dict]:
+    out = []
+    for n in names:
+        auto = parse_route(n)
+        ov = overrides.get(n) or {}
+        code = (ov.get("block_code") or auto["block_code"] or "").strip().upper()
+        palm = (ov.get("palm_tag") or auto["palm_tag"] or "").strip()
+        device = (ov.get("device_id") or auto["device_id"] or default_device or "").strip()
+        blk = est_blocks.get(code)
+        missing = []
+        if blk is None:
+            missing.append("block" if not code else f"block {code} not in this estate")
+        if not palm:
+            missing.append("palm ID")
+        if source in DEVICE_SOURCES and not device:
+            missing.append("device ID")
+        out.append({"name": n, "block_code": code or None, "block_id": blk.id if blk else None, "palm_tag": palm or None,
+                    "device_id": device or None, "auto": {k: v for k, v in auto.items() if v},
+                    "matched": not missing, "missing": missing})
+    return out
+
+
+class BatchPreviewIn(BaseModel):
+    estate_id: int
+    names: list[str] = Field(max_length=MAX_BATCH_FILES)
+    source: str = "meta_glasses"
+    device_id: str = ""
+
+
+@router.post("/ingest/batch/preview")
+def batch_preview(body: BatchPreviewIn, user=Depends(require_roles("worker", "admin")), db=Depends(get_db)):
+    """Auto-routing preview: what block / palm / device each file name maps to. Nothing is stored."""
+    est = db.get(Estate, body.estate_id)
+    if est is None:
+        raise HTTPException(404, "estate not found")
+    blocks = {b.code.upper(): b for b in db.scalars(select(Block).where(Block.estate_id == est.id))}
+    return {"files": _route_files(blocks, body.names, {}, body.source, body.device_id.strip())}
+
+
+@router.post("/ingest/batch", status_code=202)
+def ingest_batch(request: Request, files: list[UploadFile] = File(...), estate_id: int = Form(...),
+                 source: str = Form(default="meta_glasses"), device_id: str = Form(default="", max_length=64),
+                 observed_on: date | None = Form(default=None), notes: str = Form(default="", max_length=2000),
+                 routes: str = Form(default="{}"), use_exif_date: bool = Form(default=True),
+                 user=Depends(require_roles("worker", "admin")), db=Depends(get_db)):
+    """Many photos / videos (or .zip bundles) at once. Each file is routed to its block + palm from its name
+    (or an explicit override in `routes`); if ANY file is missing a block or palm ID nothing is stored (422)."""
+    if source not in CAPTURE_SOURCES:
+        raise HTTPException(422, f"source must be one of {', '.join(CAPTURE_SOURCES)}")
+    st = request.app.state
+    if st.detector is None or st.worker is None:
+        raise HTTPException(503, "analysis service not available")
+    est = db.get(Estate, estate_id)
+    if est is None:
+        raise HTTPException(422, "estate not found")
+    when = observed_on or date.today()
+    if when > date.today():
+        raise HTTPException(422, "observation date cannot be in the future")
+    try:
+        overrides = json.loads(routes or "{}")
+        assert isinstance(overrides, dict)
+    except Exception:  # noqa: BLE001
+        raise HTTPException(422, "routes must be a JSON object {file name: {block_code, palm_tag, device_id}}")
+    max_bytes = st.settings.max_upload_mb * 1024 * 1024
+    entries = []   # (name, opener)
+    zips = []
+    try:
+        for f in files:
+            fname = f.filename or ""
+            if fname.lower().endswith(".zip"):
+                try:
+                    zf = zipfile.ZipFile(f.file)
+                except zipfile.BadZipFile:
+                    raise HTTPException(422, f"{fname}: not a readable .zip file")
+                zips.append(zf)
+                for info in zf.infolist():
+                    n = info.filename
+                    if info.is_dir() or n.startswith("__MACOSX/") or PurePosixPath(n).name.startswith("."):
+                        continue
+                    if not n.lower().endswith(MEDIA_EXT):
+                        continue
+                    if info.file_size > max_bytes:
+                        raise HTTPException(422, f"{n}: larger than {st.settings.max_upload_mb} MB")
+                    entries.append((n, (lambda zf=zf, n=n: zf.open(n))))
+            elif fname.lower().endswith(MEDIA_EXT):
+                entries.append((fname, (lambda f=f: f.file)))
+            else:
+                raise HTTPException(422, f"{fname}: use JPG, PNG, MP4, MOV or a .zip of them")
+        if not entries:
+            raise HTTPException(422, "no photos or videos found in the upload")
+        if len(entries) > MAX_BATCH_FILES:
+            raise HTTPException(422, f"up to {MAX_BATCH_FILES} files per batch")
+        names = [n for n, _ in entries]
+        if len(set(names)) != len(names):
+            raise HTTPException(422, "two files have the same name - rename one so each file routes on its own")
+        blocks = {b.code.upper(): b for b in db.scalars(select(Block).where(Block.estate_id == est.id))}
+        routed = _route_files(blocks, names, overrides, source, device_id.strip())
+        bad = [r for r in routed if not r["matched"]]
+        if bad:
+            listed = "; ".join(f"{r['name']} ({', '.join(r['missing'])})" for r in bad[:5])
+            raise HTTPException(422, f"{len(bad)} file(s) need a block / palm ID before analysis: {listed}"
+                                     + (f" and {len(bad) - 5} more" if len(bad) > 5 else ""))
+        saved = []
+        try:
+            for (n, opener), r in zip(entries, routed):
+                fh = opener()
+                try:
+                    meta = save_upload(fh, PurePosixPath(n).name, st.settings.media_dir, st.settings.data_dir,
+                                       max_bytes, st.settings.max_video_seconds)
+                finally:
+                    if isinstance(fh, zipfile.ZipExtFile):
+                        fh.close()
+                saved.append((meta, r))
+        except UploadError as e:
+            for meta, _ in saved:
+                (st.settings.data_dir / meta["path"]).unlink(missing_ok=True)
+            raise HTTPException(422, f"{n}: {e}")
+    finally:
+        for zf in zips:
+            zf.close()
+    created = []
+    for meta, r in saved:
+        day = when
+        if use_exif_date and observed_on is None and meta["kind"] == "image":
+            ex = _exif_date(st.settings.data_dir / meta["path"])
+            if ex is not None and ex <= date.today():
+                day = ex
+        o = _store_observation(db, user, est, blocks[r["block_code"]], meta, r["palm_tag"], day, notes, source,
+                               r["device_id"] or "", {"batch": True, "file": r["name"]})
+        created.append({"id": o.id, "name": r["name"], "block": r["block_code"], "palm": r["palm_tag"],
+                        "device_id": r["device_id"], "observed_on": day.isoformat()})
     db.commit()
-    st.worker.submit(o.id)
-    return {"id": o.id, "status": o.status}
+    for c in created:
+        st.worker.submit(c["id"])
+    return {"count": len(created), "observations": created}
+
 
 
 @router.get("/observations")

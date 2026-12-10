@@ -45,7 +45,7 @@ export default function Estates() {
             <label className="field"><span>Longitude</span><input className="input" type="number" step="0.0001" min={-180} max={180} value={f.lon ?? ""} onChange={(e) => setF({ ...f, lon: e.target.value })} /></label>
           </div>
           <label className="field"><span>Data type</span><select className="select" value={f.dc ?? "real"} onChange={(e) => setF({ ...f, dc: e.target.value })}>
-            <option value="real">Real estate</option><option value="demo">Demo</option></select></label>
+            <option value="real">Real estate</option><option value="demo">Sample / training data</option></select></label>
           <div className="actions"><button className="btn primary">Add estate</button></div>
         </form></Modal>}
 

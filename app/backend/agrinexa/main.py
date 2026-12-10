@@ -18,7 +18,7 @@ from . import models_f4  # noqa: F401  (registers feature4 tables before create_
 from . import models_f5  # noqa: F401  (registers feature5 tables before create_all)
 from .models import ModelVersion
 from .retrain import JobManager, subprocess_runner
-from .routers import census, conditions, core, executive, feature1, feature2, feature3, feature4, feature5, models_api, reports
+from .routers import census, conditions, core, executive, feature1, feature2, feature3, feature4, feature5, models_api, reports, roles
 
 log = logging.getLogger("agrinexa")
 
@@ -107,7 +107,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     app.include_router(feature2.router); app.include_router(feature3.router); app.include_router(feature4.router)
     if settings.enable_module_5:
         app.include_router(feature5.router)
-    app.include_router(executive.router)
+    app.include_router(executive.router); app.include_router(roles.router)
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):

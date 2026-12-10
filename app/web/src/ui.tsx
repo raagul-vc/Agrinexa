@@ -43,10 +43,13 @@ export function StatusBadge({ s }: { s: string }) {
   const [tone, text] = STATUS[s] ?? ["", s];
   return <span className={`badge ${tone}`}><span className="dot" />{text}</span>;
 }
+/** Only automated-test data is flagged in the UI; real and sample data show no badge (data_class stays in the API). */
 export function DataBadge({ c }: { c: string }) {
-  if (c === "real") return null;
-  return <span className="badge warn" title={c === "test" ? "Test data - not from a real estate" : "Demo data - not real"}>{c === "test" ? "Test data" : "Demo data"}</span>;
+  if (c !== "test") return null;
+  return <span className="badge warn" title="Test data - not from a real estate">Test data</span>;
 }
+/** Estate name for selectors: only test estates get a suffix. */
+export const estateLabel = (e: { name: string; data_class: string }) => e.name + (e.data_class === "test" ? " (test)" : "");
 
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return <div className="empty"><Loader2 className="spin" size={22} /><span>{label}…</span></div>;

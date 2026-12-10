@@ -493,3 +493,27 @@ table.xm td { vertical-align: top; }
 .m2-nut-list > div .badge { justify-self: end; }
 .field-err { font-style: normal; font-size: 12px; color: var(--bad); }
 .field .input[aria-invalid="true"]:not(:focus) { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+/* Ask Agronomist */
+.consult { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #f8fafc; }
+.consult.answered { background: #f0fdf4; border-color: #bbf7d0; }
+.consult.pending { background: #fffbeb; border-color: #fde68a; }
+.consult-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.consult-reply { border-left: 3px solid var(--good); padding-left: 8px; }
+.consult-form { display: grid; gap: 8px; }
+.consult-form .actions { justify-content: flex-end; }
+.sol-tile .ask { font-size: 11px; font-weight: 600; }
+.sol-tile .ask.pending { color: #b45309; } .sol-tile .ask.answered { color: var(--good); }
+.sol-poll { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 12px; padding: 12px !important; }
+/* Role landing pages */
+.inbox-row { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.inbox-row:first-child { border-top: 0; padding-top: 0; }
+.inbox-row.line { grid-template-columns: 1fr auto; align-items: center; }
+.inbox-row.link { color: inherit; text-decoration: none; } .inbox-row.link:hover { background: #f8fafc; }
+.inbox-row .actions { margin: 0; }
+.prio-list { display: grid; gap: 6px; }
+.prio-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; flex-wrap: wrap; }
+.prio-item:hover { border-color: var(--brand); background: #f8fafc; }
+.prio-item .sev { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+@media (max-width: 720px) { .inbox-row.line { grid-template-columns: 1fr; } }
+.input.sm, .select.sm { height: 32px; padding: 0 8px; font-size: 13px; min-width: 96px; }
+.route-bad td { background: #fffbeb; }

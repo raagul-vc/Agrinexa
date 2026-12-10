@@ -68,6 +68,15 @@ def _rain_signal(analytics: dict) -> dict | None:
             "latest_mm": round(pts[-1]["rain_mm"], 1), "latest_ym": pts[-1]["ym"]}
 
 
+def _ratio(f1: dict):
+    """The female % the pollination rule uses (census first, then AI Stage-2), or None when the sample is too small."""
+    if (f1.get("male_tags") or 0) + (f1.get("female_tags") or 0) >= RULES["min_sexed_flowers"]:
+        return f1.get("sex_ratio_female_pct")
+    if (f1.get("ai_male") or 0) + (f1.get("ai_female") or 0) >= RULES["min_sexed_flowers"]:
+        return f1.get("ai_sex_ratio_female_pct")
+    return None
+
+
 def block_solutions(row: dict, rain: dict | None, today: date, wx: dict | None = None,
                     reports: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
     """Deficits + AT MOST ONE bundled solution per worker team for one analytics block row (pure, unit-tested).
@@ -264,7 +273,10 @@ def compute_solutions(db, estate_id: int, settings) -> dict:
         blocks.append({"block_id": r["block_id"], "code": r["code"], "deficits": d, "solutions": s,
                        "groups": sorted({x["group"] for x in d}), "severity": block_severity(d),
                        "primary_issue": primary_issue(d), "latest_yield_t_ha": r.get("latest_yield_t_ha"),
-                       "vs_peer_pct": r.get("vs_peer_pct"), "plant_age_years": r.get("plant_age_years")})
+                       "vs_peer_pct": r.get("vs_peer_pct"), "plant_age_years": r.get("plant_age_years"),
+                       "leaf_year": (r.get("leaf") or {}).get("sampling_year"),
+                       "soil_ph": (r.get("soil_latest") or {}).get("ph_h2o"),
+                       "female_pct": _ratio(r.get("f1_pollination") or {})})
     rank = {"high": 0, "medium": 1, "low": 2}
     blocks.sort(key=lambda b: (rank[b["severity"]], -sum(1 for x in b["deficits"] if x["code"] != "no_recent_capture"), b["code"]))
     return {"estate": {"id": est.id, "name": est.name, "data_class": est.data_class}, "rules": RULES,

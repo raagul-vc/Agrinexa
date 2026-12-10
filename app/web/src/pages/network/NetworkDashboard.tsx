@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { api, download } from "../../api";
 import { useAuth, useEstate, useLoad, useToast } from "../../state";
-import { DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, fmt, fmtDate, human } from "../../ui";
+import { DataBadge, Empty, ErrorBox, Kpi, Modal, PageHead, Spinner, estateLabel, fmt, fmtDate, human } from "../../ui";
 
 // ---------------------------------------------------------------- API types
 const NUTRIENTS = ["N", "P", "K", "Ca", "Mg"] as const;
@@ -78,7 +78,7 @@ export default function NetworkDashboard() {
       <PageHead eyebrow={<><Network size={14} /> Module 5</>} title="Plantation Network"
         sub="Compare estates on the same footing, learn one yield model across estates without sharing raw rows, and package models for field devices." />
       <div className="grid g-4">
-        <Kpi icon={<Boxes size={18} />} label="Real estates" value={fmt(o?.real.length)} hint={o ? `${o.non_real.length} demo / test listed separately` : undefined} />
+        <Kpi icon={<Boxes size={18} />} label="Real estates" value={fmt(o?.real.length)} hint={o ? `${o.non_real.length} sample / test listed separately` : undefined} />
         <Kpi icon={<GitMerge size={18} />} tone="blue" label="Can pool (monthly schema)" value={fmt(o?.pooling.compatible.length)} hint="real estates only" />
         <Kpi icon={<Brain size={18} />} tone="amber" label="Leaf & soil labs (real)" value={o ? fmt(o.real_totals.leaf_labs + o.real_totals.soil_labs) : "–"}
           hint={o ? `${fmt(o.real_totals.treatments)} treatments logged` : undefined} />
@@ -110,7 +110,7 @@ const MOD_TITLE: Record<string, string> = { m1: "Pollination Intelligence", m2: 
 const KIND_BADGE: Record<string, string> = { monthly: "Monthly yield", annual: "Annual cohorts", nutrient_only: "Nutrient labs", pollination_only: "Pollination", empty: "No data" };
 const POOL_SHORT = (p: Pooling) => p.compatible ? "Pool-ready"
   : p.reason.startsWith("annual") ? "Annual schema" : p.reason.startsWith("no monthly") ? "No yield data"
-  : p.reason.includes("excluded") ? "Excluded (demo)" : p.reason.startsWith("only") ? "Too few months" : p.reason;
+  : p.reason.includes("excluded") ? "Excluded (sample)" : p.reason.startsWith("only") ? "Too few months" : p.reason;
 
 function useOpen() {
   const { setEstateId } = useEstate();
@@ -303,7 +303,7 @@ function Federated({ o }: { o: Overview }) {
       <div className="notice"><Info size={16} /><div>
         <b>How FedRidge works.</b> Each estate computes, on its own rows, the count, feature sums, X<sup>T</sup>X and X<sup>T</sup>y (centred on the shared mean)
         and sends only those aggregates. Solving Ridge on the summed aggregates gives exactly the same weights as fitting on all rows together;
-        every round measures that difference. Only real estates with the monthly Ridge schema can join; annual cohorts (t/Ha/yr) and demo data cannot.</div></div>
+        every round measures that difference. Only real estates with the monthly Ridge schema can join; annual cohorts (t/Ha/yr) and sample data cannot.</div></div>
       <section className="card">
         <div className="card-head"><h3><GitMerge size={16} />New round</h3></div>
         <div className="card-body grid" style={{ gap: 12 }}>
@@ -475,7 +475,7 @@ function RegisterModal({ o, onClose, onDone }: { o: Overview; onClose(): void; o
       <form className="grid" style={{ gap: 12 }} onSubmit={submit}>
         <div className="form-grid">
           <label className="field"><span>Estate</span><select className="input" value={f.estate_id} onChange={(e) => setF({ ...f, estate_id: Number(e.target.value), block_id: "" })}>
-            {all.map((e) => <option key={e.id} value={e.id}>{e.name}{e.data_class !== "real" ? ` (${e.data_class})` : ""}</option>)}</select></label>
+            {all.map((e) => <option key={e.id} value={e.id}>{estateLabel(e)}</option>)}</select></label>
           <label className="field"><span>Block (optional)</span><select className="input" value={f.block_id} onChange={(e) => setF({ ...f, block_id: e.target.value })}>
             <option value="">Whole estate</option>{blocks.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></label>
           <label className="field"><span>Node code</span><input className="input" required maxLength={64} value={f.node_code} onChange={(e) => setF({ ...f, node_code: e.target.value })} placeholder="e.g. GW-B031-01" /></label>
