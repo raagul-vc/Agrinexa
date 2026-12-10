@@ -15,6 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     AGRINEXA_DATA_DIR=/data \
     AGRINEXA_F1_MODEL_RUN=/data/runs/feature1/frcnn_mbv3_v5 \
+    AGRINEXA_F1_SEX_RUN=/data/runs/feature1/sex_classifier_v2 \
     AGRINEXA_F1_RUNS_DIR=/data/runs/feature1 \
     AGRINEXA_F1_BASE_DATASET=/data/datasets/d1_flower_v1 \
     AGRINEXA_D1_VIDEOS=/data/videos \
@@ -34,10 +35,10 @@ COPY app/ ./app/
 COPY ml/ ./ml/
 COPY --from=web-build /build/app/web/dist ./app/web/dist
 
-RUN mkdir -p /data
+RUN mkdir -p /data && chmod 777 /data
 EXPOSE 8600
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
   CMD curl -fsS "http://127.0.0.1:${PORT}/api/health" || exit 1
 
-CMD ["sh", "-c", "exec uvicorn --app-dir app/backend agrinexa.main:app --host 0.0.0.0 --port ${PORT:-8600}"]
+CMD ["python", "app/scripts/docker_entrypoint.py"]

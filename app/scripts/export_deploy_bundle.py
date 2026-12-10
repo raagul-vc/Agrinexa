@@ -17,8 +17,11 @@ import sys
 import tarfile
 from pathlib import Path
 
-F1_RUNTIME_FILES = ("best.pt", "eval_test.json", "count_val.json", "count_test.json", "eval_local.json")
-F1_RUNS = ("frcnn_mbv3_v5", "frcnn_mbv3_v4")
+F1_RUNTIME_FILES = (
+    "best.pt", "best_sex.pt", "config.json", "eval_sex.json",
+    "eval_domains.json", "eval_test.json", "count_val.json", "count_test.json", "eval_local.json",
+)
+F1_RUNS = ("frcnn_mbv3_v5", "sex_classifier_v2", "frcnn_mbv3_v4")
 F2_RUNTIME_FILES = (
     "ridge_model.json", "eval_summary.json", "peer_curves.json",
     "ridge_annual_model.json", "phc_eval_summary.json",
@@ -86,7 +89,7 @@ def export_bundle(
         if f1_src.exists():
             f1_dst.mkdir(parents=True, exist_ok=True)
             for fn in F1_RUNTIME_FILES:
-                if lite and fn == "best.pt":
+                if lite and fn in ("best.pt", "best_sex.pt"):
                     continue
                 if (f1_src / fn).exists():
                     shutil.copy2(f1_src / fn, f1_dst / fn)

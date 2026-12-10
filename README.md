@@ -1,3 +1,13 @@
+---
+title: AgriNexa
+emoji: 🌴
+colorFrom: green
+colorTo: emerald
+sdk: docker
+app_port: 8600
+pinned: false
+---
+
 <div align="center">
   <img src="docs/assets/agrinexa-banner.svg" alt="AgriNexa — Tech Stack Circuit Hub" width="100%"/>
   <br/><br/>
