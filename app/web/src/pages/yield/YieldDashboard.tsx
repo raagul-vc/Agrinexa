@@ -97,20 +97,20 @@ export default function YieldDashboard() {
             </ul></div></details>
         </div>
         <Card pad={false}>
-          <div className="table-wrap"><table className="table" data-testid="yield-table">
-            <thead><tr><th>Block</th><th className="num">Latest actual</th><th className="num">AI predicted</th><th className="num">M1 loss</th><th className="num">M2 loss</th>
-              <th className="num">After solutions</th><th className="num">Gain / yr</th><th>Range</th></tr></thead>
+          <div className="table-wrap"><table className="t yd-table" data-testid="yield-table">
+            <thead><tr><th>Block</th><th className="r">Latest actual</th><th className="r">AI predicted</th><th className="r">M1 loss</th><th className="r">M2 loss</th>
+              <th className="r">After solutions</th><th className="r">Gain / yr</th><th className="r">Range</th></tr></thead>
             <tbody>{list.map((b) => (
               <tr key={b.block_id} className="click" onClick={() => setOpen(b.block_id)} data-testid="yield-row">
-                <td><b>{b.code}</b> {b.severity && <span className={`sev ${b.severity}`} style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 5 }}>{b.severity.toUpperCase()}</span>}</td>
-                <td className="num">{f3(b.latest_actual_t_ha)}<div className="small muted">{b.latest_period ?? ""}</div></td>
+                <td><span className="yd-block"><b>{b.code}</b>{b.severity && <span className={`sev yd-sev ${b.severity}`}>{b.severity.toUpperCase()}</span>}</span></td>
+                <td className="r">{f3(b.latest_actual_t_ha)}<div className="yd-sub">{b.latest_period ?? " "}</div></td>
                 {b.available ? <>
-                  <td className="num"><b>{f3(b.predicted_t_ha_mo)}</b><div className="small muted">{f2(b.predicted_t_ha_yr)} /yr</div></td>
-                  <td className="num">{b.m1_loss_t_ha ? <span style={{ color: "var(--bad)" }}>−{f3(b.m1_loss_t_ha)}</span> : <span className="muted">0</span>}</td>
-                  <td className="num">{b.m2_loss_t_ha ? <span style={{ color: "var(--warn)" }}>−{f3(b.m2_loss_t_ha)}</span> : <span className="muted">0</span>}</td>
-                  <td className="num" style={{ color: "var(--good)" }}><b>{f3(b.potential_t_ha_mo)}</b></td>
-                  <td className="num">+{f2(b.recoverable_gain_t_ha_yr)}</td>
-                  <td className="small muted">{f2(b.low_t_ha)} – {f2(b.high_t_ha)}</td></>
+                  <td className="r"><b>{f3(b.predicted_t_ha_mo)}</b><div className="yd-sub">{f2(b.predicted_t_ha_yr)} /yr</div></td>
+                  <td className="r">{b.m1_loss_t_ha ? <span style={{ color: "var(--bad)" }}>−{f3(b.m1_loss_t_ha)}</span> : <span className="yd-zero">–</span>}</td>
+                  <td className="r">{b.m2_loss_t_ha ? <span style={{ color: "var(--warn)" }}>−{f3(b.m2_loss_t_ha)}</span> : <span className="yd-zero">–</span>}</td>
+                  <td className="r" style={{ color: "var(--good)" }}><b>{f3(b.potential_t_ha_mo)}</b></td>
+                  <td className="r">+{f2(b.recoverable_gain_t_ha_yr)}</td>
+                  <td className="r muted">{f2(b.low_t_ha)} – {f2(b.high_t_ha)}</td></>
                   : <td colSpan={6} className="small muted">{b.reason}</td>}
               </tr>))}</tbody>
           </table></div>
