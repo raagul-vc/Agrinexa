@@ -28,6 +28,7 @@ import Users from "./pages/settings/Users";
 import MyTasks from "./pages/MyTasks";
 import ExpertInbox from "./pages/expert/ExpertInbox";
 import ManagerPriorities from "./pages/ManagerPriorities";
+import YieldDashboard from "./pages/yield/YieldDashboard";
 import { ENABLE_MODULE_5 } from "./features";
 import type { Role } from "./api";
 
@@ -77,6 +78,7 @@ function App() {
         <Route path="settings/models" element={<Navigate to="/" replace />} />
         <Route path="learning" element={<Guard roles={MGR}><LearningDashboard /></Guard>} />
         <Route path="simulator" element={<Guard roles={MGR}><SimulatorDashboard /></Guard>} />
+        <Route path="yield" element={<Guard roles={MGR}><YieldDashboard /></Guard>} />
         <Route path="inspection" element={<Guard roles={MGR}><InspectionDashboard /></Guard>} />
         {ENABLE_MODULE_5 && <Route path="network" element={<Guard roles={MGR}><NetworkDashboard /></Guard>} />}
         <Route path="report" element={<Guard roles={MGR}><ExecutiveReport /></Guard>} />

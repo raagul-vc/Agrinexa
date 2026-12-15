@@ -42,7 +42,8 @@ def health(request: Request):
     clf = getattr(request.app.state, "sex_classifier", None)
     return {"status": "ok", "model_loaded": det is not None, "model": det.info.name if det else None,
             "sex_model": clf.info["name"] if clf else None,
-            "modules": {"m1": True, "m2": True, "m3": True, "m4": True, "m5": request.app.state.settings.enable_module_5}}
+            "modules": {"m1": True, "m2": True, "m3": True, "m4": True, "m5": request.app.state.settings.enable_module_5},
+            "yield": True}
 
 
 class SetupIn(BaseModel):

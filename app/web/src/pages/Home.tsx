@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Network, Rocket, ScanSearch } from "lucide-react";
+import { ArrowDown, ArrowRight, Brain, CheckCircle2, FileText, FlaskConical, Flower2, Leaf, Network, Rocket, ScanSearch, TrendingUp } from "lucide-react";
 import { api, type Dashboard, type User } from "../api";
 import { PLANNED_MODULES } from "../Shell";
 import { ENABLE_MODULE_5 } from "../features";
@@ -22,6 +22,7 @@ export default function Home() {
   const m2 = useLoad(() => (estateId ? api<F2Summary>(`/api/feature2/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
   const m3 = useLoad(() => (estateId ? api<unknown[]>(`/api/feature3/scenarios?estate_id=${estateId}`) : Promise.resolve([])), [estateId]);
   const m4 = useLoad(() => (estateId ? api<M4Summary>(`/api/feature4/summary?estate_id=${estateId}`) : Promise.resolve(null)), [estateId]);
+  const yp = useLoad(() => (estateId ? api<{ kpis: { predicted_t_ha_yr: number | null; potential_t_ha_yr: number | null; recoverable_gain_t_ha_yr: number | null } }>(`/api/yield/overview?estate_id=${estateId}`).catch(() => null) : Promise.resolve(null)), [estateId]);
   const m5 = useLoad(() => (ENABLE_MODULE_5 ? api<M5Overview>("/api/feature5/overview") : Promise.resolve(null)), [estateId]);
   const users = useLoad(() => (can("admin") ? api<User[]>("/api/users") : Promise.resolve([])), [user?.id]);
   const hour = new Date().getHours();
@@ -68,6 +69,13 @@ export default function Home() {
         `${fmt(m4.data.tasks.verified)} verified`,
       ] : [],
       feeds: "Verified field actions are logged back to Module 2 as treatments and feedback.",
+    },
+    {
+      key: "yield", n: 0, name: "Yield Prediction", icon: TrendingUp, to: "/yield",
+      does: "Forecasts every block's yield with the Module 2 AI model, subtracts what pollination (M1) and nutrition / climate (M2) issues cost, and shows the yield expected after Module 3 solutions.",
+      facts: yp.data ? [`Predicted ${fmt(yp.data.kpis.predicted_t_ha_yr, 2)} t/Ha/yr`, `After solutions ${fmt(yp.data.kpis.potential_t_ha_yr, 2)} t/Ha/yr`,
+        `+${fmt(yp.data.kpis.recoverable_gain_t_ha_yr, 2)} t/Ha/yr recoverable`] : [],
+      feeds: null,
     },
     ...(!ENABLE_MODULE_5 ? [] : [{
       key: "network", n: 5, name: "Plantation Network", icon: Network, to: "/network",
@@ -127,7 +135,7 @@ export default function Home() {
                     <m.icon size={18} />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <b>{m.n}. {m.name}</b>
+                    <b>{m.n ? `${m.n}. ` : ""}{m.name}</b>
                     <div className="small muted">{m.does}</div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                       {m.facts.map((f) => <span key={f} className="badge outline">{f}</span>)}

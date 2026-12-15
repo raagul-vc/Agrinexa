@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Brain, Building2, Camera, ChevronDown, ClipboardCheck, ClipboardList, FileText, FlaskConical, Flower2,
-  Home, Inbox, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Target, Users,
+  Home, Inbox, Images, LayoutDashboard, LayoutGrid, LogOut, Map as MapIcon, MapPin, Network, ScanSearch, Sprout, Target, TrendingUp, Users,
 } from "lucide-react";
 import { roleLabel } from "./api";
 import { ENABLE_MODULE_5 } from "./features";
@@ -18,6 +18,8 @@ const ALL_MODULES = [
     desc: "Every block rated by risk, with one bundled solution per worker team." },
   { n: 4, key: "inspection", name: "Inspection & Field Record", icon: ScanSearch, live: true,
     desc: "Assign inspections with the solution to apply; workers record the result; a second person verifies." },
+  { n: 6, key: "yield", name: "Yield Prediction", icon: TrendingUp, live: true,
+    desc: "AI yield forecast per block, the yield lost to pollination and nutrition issues, and the gain after Block Solutions." },
   { n: 5, key: "network", name: "Plantation Network", icon: Network, live: true,
     desc: "Cross-estate comparison, federated Ridge learning without sharing raw rows, and edge model packaging." },
 ] as const;
@@ -65,6 +67,7 @@ export default function Shell() {
   const inSimulator = loc.pathname.startsWith("/simulator");
   const inInspection = loc.pathname.startsWith("/inspection");
   const inNetwork = loc.pathname.startsWith("/network");
+  const inYield = loc.pathname.startsWith("/yield");
   const inReport = loc.pathname === "/report";
   const globalPage = settings || inNetwork;
   const worker = user?.role === "worker";
@@ -141,6 +144,10 @@ export default function Shell() {
             {inInspection && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><ScanSearch size={15} />Inspection</span>
               <Tab to="/inspection" end icon={<LayoutDashboard size={15} />}>Assign &amp; verify</Tab>
+            </>}
+            {inYield && <>
+              <span className="tab-module" style={{ marginLeft: 8 }}><TrendingUp size={15} />Yield</span>
+              <Tab to="/yield" end icon={<LayoutDashboard size={15} />}>Yield prediction</Tab>
             </>}
             {inNetwork && <>
               <span className="tab-module" style={{ marginLeft: 8 }}><Network size={15} />Network</span>
