@@ -110,3 +110,17 @@
 - **Detector v5** (`ml/feature1/build_flower_det_v5.py`, `train.py --init`, `eval_domains.py`): D1 + Roboflow close-up boxes, D1 test split unchanged. D1 AP50 0.544 → 0.557, D1 video MAE 0.54 → 0.44 (±1: 89 % → 95 %), close-up AP50 0.073 → 0.665. Activated with `manage.py activate-model` (v4 retired, kept for rollback); `config.py`, Docker and Render defaults point to v5.
 - Verified: `pytest tests -q` 84 passed; `npm run build` clean; Playwright role / login / Module 1 checks on a scratch DB copy.
 
+## 2026-12-10 – Mandatory IDs, Role Inboxes, 42-Block M1 Coverage & Full Bundle
+- **Module 1 Mandatory IDs & Batch Auto-Route (`Capture.tsx`, `feature1.py`):** Enforced non-empty `palm_tag` (and `device_id` for camera/Meta-glasses ingest, returning `422` when missing), confirmed automatic observation persistence after background inference, and added multi-file/ZIP batch auto-routing (`POST /api/feature1/ingest/batch`).
+- **Role-Focused Landing Views & Ask Agronomist (`main.tsx`, `Shell.tsx`, `expert/`, `feature3.py`):** Dedicated `/expert` Agronomist inbox (M1 review captures, M2 DRIS/soil alerts, M3 Ask Agronomist questions, M4 pending verifications) and Manager priority landing, while keeping full modules in the header menu. Added M3 consultation persistence (`m3_consultations`).
+- **42-Block M1 Coverage & M2 Exports:** Populated held-out sample M1 captures across all 42 Estate 1 blocks (`206` observations, `seed_m1_coverage.py`) using live `v5` + `v2` models, hid `"Demo data"` UI badges, and added M2 all-blocks / per-block CSV exports.
+- **Full AI Deployment Packaging (`Dockerfile`, `export_deploy_bundle.py`, `README.md`):** Added `sex_classifier_v2` weights + `docker_entrypoint.py` + writable `/data` to full Docker packaging (`100` tests passing).
+
+## 2026-12-15 – Issue-Adjusted Yield Prediction Module
+- **Yield Prediction (`yield_prediction_service.py`, `routers/yield_prediction.py`, `YieldDashboard.tsx`, `tests/test_yield_prediction.py`):** Added `/yield` combining M2 Ridge baseline (`feature2_service`), Ridge counterfactual + documented M2 weights, and bounded rule-based M1 pollination adjustments to report baseline vs untreated predicted vs post-M3 recovery yield (`t/Ha/mo` and `t/Ha/yr`), interactive recovery simulator (`/api/yield/simulate`), and CSV export; fixed table alignment (`table.t`, right-aligned tabular numbers).
+
+## 2026-12-16 – Full Module Verification & Plantation Reference Guide
+- **End-to-End Verification:** Verified Render live deployment (`https://agrinexa-apz2.onrender.com`, `/api/health` returning `yield: true`, `m1..m4: true`), local Estate 1 real-DB smoke checks across all 42 blocks (M1–M4 + Yield Prediction), frontend `tsc --noEmit && vite build` (`5.15s`), and full backend suite (**`104 passed`**).
+- **Plantation Playbook (`docs/PLANTATION_GUIDE.md`):** Documented oil palm lifecycle, Frond #17 DRIS sampling, flowering/weevil biological lag, nutrient/climate rules, harvest KPIs (`FFB`, `OER`), and direct AgriNexa module mapping.
+
+
