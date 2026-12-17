@@ -13,7 +13,7 @@ pinned: false
   <br/><br/>
 
   **AI-Powered Oil Palm Plantation Intelligence Platform**  
-  *Live scope: **Modules 1–4** (Field Vision · Field Environment & Nutrition · Solutions & Impact Simulator · Inspection & Field Record) with four portals (Admin · Manager · Agronomist · Worker). Module 5 (Plantation Network) is behind the `AGRINEXA_ENABLE_MODULE_5` / `VITE_ENABLE_MODULE_5` flags.*
+  *Live scope: **Modules 1–4 + Yield Prediction** (Field Vision · Field Conditions & Nutrition · Block Solutions · Inspection & Field Record · M1/M2 Issue-Adjusted Yield Prediction) with four role-focused portals (Admin · Manager · Agronomist · Worker). Module 5 (Plantation Network) is behind the `AGRINEXA_ENABLE_MODULE_5` / `VITE_ENABLE_MODULE_5` flags.*
 </div>
 
 <p align="center">
@@ -41,18 +41,19 @@ flowchart LR
 
 | # | Module | Status | Scope |
 |---|---|---|---|
-| **1** | **Pollination Intelligence** | **Live (Prototype)** | Inflorescence detection & counting (photo/video), field census (male/female tags, weevil counts, measured fruit-set), 7-day weather context, block map, expert review |
-| **2** | **Self-Learning Intelligence** | **Live (Prototype)** | Block yield & age-peer analytics, causal next-month yield forecast, Beaufils DRIS leaf nutrient scoring, treatments & verified field feedback loop, candidate retraining |
-| **3** | **Scenario Simulator** | **Live (Prototype)** | Counterfactual what-if yield modelling for rainfall / water deficit, fertiliser / DRIS balance, and harvest round recovery using Module 2 Ridge models, residual uncertainty bands, and OOD warnings |
-| **4** | **Inspection Agent** | **Live (Prototype)** | Rule-based, evidence-ranked block inspection queue from worker field reports (with photos) plus Module 1 fruit set and Module 2 leaf / yield / treatment signals; assigned inspections, recorded findings, second-person verification, audited rules, measured hit rate |
-| **5** | **Plantation Network** | **Live (Prototype)** | Cross-estate matrix (real vs demo kept apart, monthly vs annual units never mixed, DRIS nutrient alignment), exact federated Ridge (FedRidge) from per-estate sufficient statistics with a measured equivalence check, edge model packages (on-disk size + SHA-256), downloadable edge manifests, CPU benchmark of the Ridge packages, and edge-node registry with reported heartbeats |
+| **1** | **Field Vision (Pollination)** | **Live (Prototype)** | Inflorescence detection & counting (photo/video + smart batch auto-route, mandatory Block/Palm IDs), Stage-2 male/female classification, field census, block map, 7-day weather context |
+| **2** | **Field Conditions & Nutrition** | **Live (Prototype)** | 42-block yield & age-peer analytics, causal Ridge forecast, Beaufils DRIS leaf nutrient scoring, soil pH, treatments, verified field feedback, all-blocks / per-block CSV exports |
+| **3** | **Block Solutions** | **Live (Prototype)** | Risk-rated block plans (High / Medium / Low) bundling assisted pollination, fertiliser/lime & water/crop-health actions per specialist team, plus **Ask Agronomist** consultations |
+| **4** | **Inspection & Field Record** | **Live (Prototype)** | Evidence-ranked inspection queue, team-filtered worker task assignment, mobile/dictated field records with photo proof, second-person verification, audited rules, hit rate |
+| **Yield** | **Yield Prediction (`/yield`)** | **Live** | Three-layer block & estate yield forecast (`t/Ha/mo` & `/yr`): M2 Ridge baseline + M2 counterfactual/agronomic penalties + M1 rule-based pollination losses + post-M3 recovery & what-if simulator |
+| **5** | **Plantation Network** | **Hidden (Flagged)** | Cross-estate comparison, federated Ridge (`FedRidge`), edge packages & heartbeats (behind `AGRINEXA_ENABLE_MODULE_5` / `VITE_ENABLE_MODULE_5`) |
 
 ### Estates
 
 | Estate | Data | Modules |
 |---|---|---|
-| **Estate 1** (real) | 42 blocks, 6,552 block-months of yield (2012–2024), 156 weather months, 294 leaf + 8 soil labs; 12 **sample** D1 captures with census on B001–B004 (marked `demo`, never used for training) | M1–M5 (monthly Ridge) |
-| **Estate 2** (real) | 66 cohorts, 198 cohort-years (2021–2023), 137 fertiliser logs | M2–M5 (annual Ridge) |
+| **Estate 1** (real) | 42 blocks, 6,552 block-months of yield (2012–2024), 156 weather months, 294 leaf + 8 soil labs; 206 held-out M1 captures across all 42/42 blocks + census (kept out of retraining) | M1–M4 + Yield Prediction |
+| **Estate 2** (optional) | 66 cohorts, 198 cohort-years (2021–2023), 137 fertiliser logs | Annual Ridge compatible |
 
 Details, provenance and the 2026-12-07 consolidation: [docs/DATASETS_AND_DEMO_GUIDE.md](docs/DATASETS_AND_DEMO_GUIDE.md).
 
@@ -158,10 +159,10 @@ See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/phase5_app_report.md](doc
 ## Repository Structure
 
 ```text
-app/backend/agrinexa/   FastAPI backend (core, M1 pollination, M2 self-learning, M3 simulator, M4 inspection, M5 network, executive report)
+app/backend/agrinexa/   FastAPI backend (core, M1 pollination, M2 self-learning, M3 solutions/consultations, M4 inspection, Yield Prediction, M5 network, executive report)
 app/web/                React 18 + TypeScript + Vite web application
 app/scripts/manage.py   Admin CLI (users, estates, blocks)
-app/scripts/export_deploy_bundle.py    Export slim ~146 MB portable runtime bundle (/data) for Docker/cloud
+app/scripts/export_deploy_bundle.py    Export portable runtime bundles (`bundle.tar.gz` full AI / `lite.tar.gz` 512 MB tier)
 Dockerfile / docker-compose.yml / render.yaml / railway.toml   Container & cloud deployment configs
 ml/feature1/            Leakage-free dataset prep, Faster R-CNN training, evaluation, video counting
 ml/feature2/            Beaufils DRIS scoring, monthly & annual (PHC) causal Ridge yield forecasting
@@ -173,6 +174,7 @@ reports/                Measured outputs, confusion sheets, E2E & UI screenshots
 
 ## Documentation & Citations
 
+- **Plantation Agronomy Guide:** [docs/PLANTATION_GUIDE.md](docs/PLANTATION_GUIDE.md) (oil palm lifecycle, `Tenera DxP`, Frond #17 DRIS, 30-month biological lag, harvest KPIs & AgriNexa mapping)
 - **Deployment:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (slim `/data` bundle export, Docker Compose with SQLite/PostgreSQL, Render & Railway blueprints)
 - **Reviewers / live demo:** [docs/DATASETS_AND_DEMO_GUIDE.md](docs/DATASETS_AND_DEMO_GUIDE.md) (estates, datasets, licences, metrics, demo script)
 - **Start here:** [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/FEATURE1_COMPLETION_REPORT.md](docs/FEATURE1_COMPLETION_REPORT.md) · [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
