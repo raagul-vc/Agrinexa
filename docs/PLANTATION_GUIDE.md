@@ -65,32 +65,56 @@ A practical field-to-platform reference linking core oil palm agronomy directly 
 
 ---
 
-## 4. Nutrition, Soil, Weather & Field Operations
+## 4. Soil Science, Nutrition (DRIS), Water & Crop Protection
 
-* **Key Nutrients (Leaf Frond #17 DRIS & Soil):**
-  * **Nitrogen (`N`, Urea 46%):** Canopy growth, chlorophyll, frond production.
-  * **Phosphorus (`P`, Rock Phosphate / CIRP):** Root growth and flowering energy.
-  * **Potassium (`K`, MOP 60% K₂O):** Crucial for bunch weight, oil synthesis, and drought tolerance.
-  * **Magnesium (`Mg`, Kieserite 27% MgO):** Photosynthesis and preventing orange frond symptoms.
-  * **Boron (`B`, Borate):** Flower/pollen viability, fruit set, and preventing hook-leaf.
-  * **Soil pH (`< 4.5` acidic):** Locks up nutrients; corrected with **GML / agricultural lime** (not mixed directly with urea).
-* **Beaufils DRIS (`NBI`):** Nutrient Balance Index measures overall imbalance across nutrients (`NBI >= 60` flags marked imbalance in `M2` / `M3`).
-* **Water Stress:** `< 100 mm/month` 3-month mean rainfall triggers `M3` moisture conservation (EFB mulching, silt pits, potassium upkeep); `> 350 mm/month` with high humidity (`>= 85%`) raises fungal/bunch-rot & pollen wash-out risk (`wet_stress`).
-* **Field Rounds & Crop Health:**
-  * **Harvesting round:** Standard `10–14 days` interval; collect all loose fruits for peak oil recovery.
-  * **Major Pests & Diseases:** *Ganoderma* basal stem rot, bagworm / nettle caterpillar (defoliation), rhinoceros beetle, and rat damage -> logged via `M4` Field Reports & Inspections.
+### Mineral vs Peat Soils
+* **Mineral Soils (Alluvial / Clay-Loam):** Strong trunk anchorage and good moisture/nutrient retention. High tropical rainfall leaches Calcium/Magnesium, lowering **soil pH (`< 4.5`)** and locking up Phosphorus — corrected with **GML (Ground Magnesium Limestone)** broadcast in the palm circle *(never mixed directly with Urea, which volatilizes ammonia)*.
+* **Peat Soils (Organic Swamps):** Very acidic (`pH 3.0–4.0`); require strict water-table control (`40–60 cm` depth) and mechanical compaction before planting to reduce palm leaning and micronutrient lockups (`Cu`, `Zn`, `B`).
+
+### Five Core Nutrients & Visual Deficiency Signs (`~50–60%` of Estate Cost)
+* **Nitrogen (`N`, Urea 46%):** Canopy growth & chlorophyll. *Sign:* Uniform pale-green to yellow older/mid fronds. Apply on moist soil (avoid midday heat or heavy rain washout).
+* **Phosphorus (`P`, Rock Phosphate / CIRP):** Root branching & floral energy. *Sign:* Purple-tinted stunted fronds. Apply near the frond-heap edge where feeder roots concentrate.
+* **Potassium (`K`, MOP 60% K₂O):** Primary driver of **bunch weight, oil synthesis, and drought tolerance**. *Sign:* Confluent orange spotting turning brown on older fronds.
+* **Magnesium (`Mg`, Kieserite 27% MgO):** Core of chlorophyll. *Sign:* Bright orange yellowing strictly on the **sun-exposed top surface** of older leaflets while shaded portions stay green.
+* **Boron (`B`, Borate, `~50–150 g/palm/yr`):** Essential for pollen viability and young leaf formation. *Sign:* Hook-leaf, crinkled, or little-leaf malformation near the spear.
+
+### Beaufils DRIS (`NBI`), Moisture & Selective Weeding
+* **Ion Antagonism & DRIS:** Excess Potassium (`K`) suppresses Magnesium (`Mg`) uptake; **Beaufils DRIS** evaluates pairwise ratios (`N/K`, `K/Mg`, `N/P`) on `Frond #17` into the **Nutrient Balance Index (`NBI`)** (`NBI >= 60` flags marked imbalance in `M2` / `M3`).
+* **Water Stress:** `< 100 mm/month` 3-month mean rainfall triggers `M3` moisture conservation (**EFB mulching** at `30–40 t/Ha`, silt pits, potassium upkeep); `> 350 mm/month` with high humidity (`>= 85%`) raises fungal/bunch-rot & pollen wash-out risk (`wet_stress`).
+* **Selective Weeding:** Keep the **2 m palm circle** and harvesting paths clean so fertilisers feed palm roots and fallen loose fruits are recovered; preserve soft ferns (*Nephrolepis*) and legumes in inter-rows to suppress aggressive *Lalang* grass and shelter beneficial insects.
+
+### Major Pests & Diseases (`M4` Field Reports & Inspections)
+* **Ganoderma Basal Stem Rot (*BSM*):** Soil-borne fungus rotting the trunk base internally. *Early:* `3+` unopened spear leaves stuck together + drooping lower skirt fronds; *Late:* white/brown bracket mushrooms (conks) at the base causing trunk collapse. Managed via soil mounding, trench isolation, and old-stump sanitation at replanting.
+* **Rhinoceros Beetle (*Oryctes rhinoceros*):** Breeds in decaying trunks/piled EFB and chews into unopened spears, leaving characteristic **V-shaped fan cuts** when fronds open (fatal if apical bud is destroyed).
+* **Bagworms & Nettle Caterpillars:** Leaf-eating defoliators capable of cutting yield `30–40%+` over 1–2 years. Controlled with targeted sprays (*Bt*) and estate roadside nectar plants (*Turnera subulata*, *Antigonon*) supporting natural predator wasps.
+* **Rats (*Rattus tiomanicus*):** Consume `5–10%` of ripe fruit oil; naturally controlled with **Barn Owl (*Tyto alba*)** nest boxes (`1` box per `10–20 Ha`).
 
 ---
 
-## 5. Key Estate Metrics (KPIs)
+## 5. Harvesting, Milling & Estate Economics
 
-* **FFB (`t/Ha/mo` & `t/Ha/yr`):** Fresh Fruit Bunches harvested per hectare — primary field output tracked in `M2` and `Yield Prediction`.
-* **Yield = Bunch Count × Average Bunch Weight (ABW):** Pollination controls fruit set & bunch weight; female flower share and stress drive bunch count.
-* **OER (`%`):** Oil Extraction Rate (`~18–22%` crude palm oil extracted per ton of FFB at the mill).
+* **Harvesting Rounds & Ripeness Standard:** Blocks are harvested every **`10–14 days`** (chisel on short palms, sickle on aluminium poles for tall palms). Cutters follow a **Minimum Ripeness Standard** (e.g., `>= 1–5` detached loose fruits on the ground/circle before cutting; over-cutting unripe green bunches lowers OER).
+* **Loose Fruit Recovery:** Loose fruitlets contain the highest oil percentage (`~35–40%` oil!) — missing them on the ground directly drops mill OER.
+* **24-Hour Mill Delivery & FFA Rule:** Harvested bunches must reach the mill within **`24 hours`** (avoiding bruising) to keep **Free Fatty Acids (`FFA`) below `3.5–5%`** (high FFA degrades oil quality & refining price).
+* **Milling Flow (`FFB -> CPO & PKO`):**
+  1. **Sterilization (Steam):** Halts FFA-splitting enzymes and loosens fruitlets.
+  2. **Threshing (Stripping):** Separates fruitlets from **Empty Fruit Bunches (`EFB` -> returned to fields as mulch)**.
+  3. **Digestion & Screw Pressing:** Squeezes **Crude Palm Oil (`CPO`)** from outer mesocarp fiber + separates nuts.
+  4. **Nut Cracking & Kernel Extraction:** Cracks inner kernel for **Palm Kernel Oil (`PKO`)** and kernel meal; fiber & shells burn cleanly as mill boiler fuel.
 
 ---
 
-## 6. Module Cross-Reference in AgriNexa
+## 6. Key Estate Metrics (KPIs)
+
+* **FFB (`t/Ha/mo` & `t/Ha/yr`):** Fresh Fruit Bunches harvested per hectare (`Yield = Bunch Count × Average Bunch Weight`).
+* **OER (`%`):** Oil Extraction Rate — tons of CPO extracted per ton of FFB (`~18–22%` good commercial range).
+* **KER (`%`):** Kernel Extraction Rate (`~4–6%` of FFB).
+* **CPO Yield (`t Oil/Ha/yr`):** `FFB Yield × OER` — true oil productivity per hectare.
+* **FFA (`%`):** Free Fatty Acid quality metric (`< 3.5–5%` standard export grade).
+
+---
+
+## 7. Module Cross-Reference in AgriNexa
 
 | Plantation Question | AgriNexa Module |
 |---|---|
